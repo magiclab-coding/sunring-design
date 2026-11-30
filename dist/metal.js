@@ -6,12 +6,14 @@ uniform vec2 size,orbit;
 uniform vec4 geom,optics,lightRay,other;
 uniform float zoom,mode,clearance,split,valid,hook,shape,conic,baseAngle,sweep,pivot;
 uniform vec3 bodyColor,bandColor;
-uniform sampler2D innerMap,outerMap;
+uniform sampler2D innerMap,outerMap,bandA,bandB;
+uniform vec4 trackSize; // optical radius, half collar width, collar centre, window half width
 const float pi=3.14159265;
 float R,I,W,G,lip;
 float shell(vec3 p,float inner,float outer,float mid,float halfWidth){
  vec2 d=vec2(abs(length(p.xy)-(outer+inner)*.5)-(outer-inner)*.5,abs(p.z-mid)-halfWidth);
- return length(max(d,0.))+min(max(d.x,d.y),0.);
+ float bevel=min(.12,min((outer-inner)*.14,halfWidth*.12));
+ d+=bevel;return length(max(d,0.))+min(max(d.x,d.y),0.)-bevel;
 }
 float wire(vec3 p,vec3 a,vec3 b){vec3 v=b-a;return length(p-a-v*clamp(dot(p-a,v)/dot(v,v),0.,1.));}
 float cut(vec3 p,float a,float rad,float z,float depth){
@@ -25,54 +27,31 @@ float windowCut(vec3 p,float a,float z){
  float arc=abs(atan(sin(atan(p.y,p.x)-a),cos(atan(p.y,p.x)-a)));
  float track=mode>1.5?W*.5:W;
  float height=min(.72*track,max(max(1.25,(shape>1.5?2.4:1.)*optics.x+1.2),.5*track));
- return max((arc-sweep)*I,abs(p.z-z)-height*.5);
+ return max((arc-sweep)*I,abs(p.z-z)-trackSize.w);
 }
 float notch(vec3 p,float a,float z,float r){
  vec2 n=vec2(cos(a),sin(a));return max(max(abs(dot(p.xy,vec2(-n.y,n.x)))-.14,r-dot(p.xy,n)),abs(p.z-z)-.24);
 }
 vec2 scene(vec3 p){
- float wireR=min(geom.y*.21,.4),dr=R+clearance;
- float body=shell(p,I,R,0.,W*.5),band=1000.,fitting=1000.;
- if(mode<.5){
-   body=max(body,-cut(p,lightRay.x,I,0.,geom.y));
-   if(hook<.5){
-     float bore=length(p.xy-vec2(0.,R-geom.y*.5));
-     body=max(body,wireR+clearance-bore);
-     vec3 q=vec3(p.xy,abs(p.z)-split);
-     float y=R-geom.y*.5,h=R+2.6,z=W*.5+wireR+.18;
-     body=max(body,wireR+clearance-wire(vec3(p.xy,abs(p.z)),vec3(0,y,W*.5),vec3(0,R+.01,W*.5)));
-     vec2 rel=p.xy-vec2(0.,y+split);
-     q=vec3(mat2(cos(pivot),-sin(pivot),sin(pivot),cos(pivot))*rel+vec2(0.,y),abs(p.z)); 
-     fitting=min(wire(q,vec3(0,y,0),vec3(0,y,z)),wire(q,vec3(0,y,z),vec3(0,h-.9,z)));
-     fitting=min(fitting,wire(q,vec3(0,h-.9,z),vec3(0,h,z-.9)));
-     fitting=min(fitting,wire(q,vec3(0,h,z-.9),vec3(0,h,wireR+.08)))-wireR;
-   }
- }else{
-   float end=dr+G+.35,stepR=min(.4*geom.y,.65);
-   body=min(shell(p,I,R,lip*.5,(W-lip)*.5),shell(p,I,R-stepR,-W*.5+lip*.5,lip*.5));
-   body=min(body,shell(p,I,end,W*.5-lip*.5,lip*.5));
-   body=min(body,shell(p,R-stepR+.06,end,-W*.5+lip*.5-split*3.,lip*.5));
-   body=max(body,-windowCut(p,baseAngle,mode>1.5?W*.25:0.));
-   if(mode>1.5)body=max(body,-windowCut(p,pi-baseAngle,-W*.25));
-   float halfBand=(mode>1.5?W*.25-lip*.5:W*.5-lip)-.18;
-   float center=mode>1.5?W*.25-lip*.5:0.;
-   vec3 q=p;q.z+=split;
-   band=max(shell(q,dr,dr+G,center,halfBand),-cut(q,other.x,dr,mode>1.5?W*.25:0.,G));
-   band=max(band,-notch(q,other.x,center+halfBand-.18,dr+G-min(.24,G/3.)));
-   if(mode>1.5){q.z+=split;float second=max(shell(q,dr,dr+G,-center,halfBand),-cut(q,other.y,dr,-W*.25,G));
-      band=min(band,max(second,-notch(q,other.y,-center-halfBand+.18,dr+G-min(.24,G/3.))));}
+ float body=shell(p,I,R,0.,W*.5),band=1000.;
+ float dr=trackSize.x,halfBand=trackSize.y,center=trackSize.z;
+ vec3 endPoint=p;
+ if(mode<.5)body=max(body,-cut(p,lightRay.x,I,0.,geom.y)*.5);
+ else{
+   float track=dr-clearance,seat=track-min(.28,(track-I)*.38);
+   body=min(shell(p,I,track,lip*.5,(W-lip)*.5),shell(p,I,seat,-W*.5+lip*.5,lip*.5));
+   body=min(body,shell(p,I,R,W*.5-lip*.5,lip*.5));
+   body=max(body,-windowCut(p,baseAngle,center));
+   if(mode>1.5)body=max(body,-windowCut(p,pi-baseAngle,-center));
+   vec3 q=p;q.z+=split*3.;
+   float ret=shell(q,seat+.06,R,-W*.5+lip*.5,lip*.5);
+   if(ret<body){body=ret;endPoint=q;}
+   q=p;q.z+=split;
+   band=max(shell(q,dr,dr+G,center,halfBand),-cut(q,other.x,dr,center,G)*.5);
+   if(mode>1.5){q.z+=split;band=min(band,max(shell(q,dr,dr+G,-center,halfBand),-cut(q,other.y,dr,-center,G)*.5));}
  }
- if(mode>.5||hook>.5){
-   float z=mode>.5?min(abs(p.z-(W-lip)*.5),abs(p.z+(W-lip)*.5+split*3.)):abs(p.z);
-   float ry=hook>1.5&&hook<2.5?.092:.073;
-   vec2 q=(p.xy-vec2(0.,R+geom.x*(ry>.08?.10:.075)))/geom.x;
-   float outline=hook>2.5?max(abs(q.x)+q.y*.8-.076,-q.y-.09):length(q/vec2(.078,ry))-1.;
-   float wall=max(outline*(hook>2.5?1.:.07),(.039-length(q/vec2(1.,ry>.08?1.36:.87))))*geom.x;
-   body=min(body,max(wall,z-(mode>.5?lip*.5:.115*W)));
- }
- vec2 best=band<body?vec2(band,2.):vec2(body,1.);
- if(fitting<best.x)best=vec2(fitting,3.);
- return best;
+ if(endPoint.y>0.)body=max(body,min(1.05,.072*W)-length(vec2(endPoint.x,abs(endPoint.z)-W*.5)));
+ return band<body?vec2(band,2.):vec2(body,1.);
 }
 vec2 trace(vec3 o,vec3 d,float limit){
  float t=0.;for(int i=0;i<150;i++){vec2 s=scene(o+d*t);if(s.x<.012)return vec2(t,s.y);t+=max(.009,s.x*.83);if(t>limit)break;}return vec2(t,0.);
@@ -83,7 +62,7 @@ vec3 environment(vec3 d){
  return vec3(.14,.16,.18)+vec3(.89,.86,.78)*(strips+.42*max(d.y,0.));
 }
 void main(){
- R=geom.x*.5;I=R-geom.y;W=geom.z;G=geom.w;lip=W*.08;
+ R=geom.x*.5;I=R-geom.y;W=geom.z;G=geom.w;lip=W*(mode>1.5?.30:.34);
  vec3 eye=vec3(sin(orbit.x)*cos(orbit.y),sin(orbit.y),cos(orbit.x)*cos(orbit.y));
  vec3 right=vec3(cos(orbit.x),0.,-sin(orbit.x)),up=cross(eye,right);
  vec2 uv=(gl_FragCoord.xy-size*.5)/min(size.x,size.y);
@@ -100,6 +79,12 @@ void main(){
    bool inside=dot(n.xy,p.xy)<-.65*I;
    float ink=0.;
    if(hit.y<1.5&&abs(n.z)<.65)ink=inside?texture2D(innerMap,tex).a:texture2D(outerMap,tex).a;
+   if(hit.y>1.5&&abs(n.z)<.65){
+     bool second=mode>1.5&&abs(p.z+2.*split+trackSize.z)<abs(p.z+split-trackSize.z);
+     float theta=second?other.y:other.x;
+     vec2 uvBand=vec2(fract(u-theta/(2.*pi)+1.),clamp(.5-(p.z+(second?2.:1.)*split)/W,0.,1.));
+     ink=second?texture2D(bandB,uvBand).a:texture2D(bandA,uvBand).a;
+   }
    float grain=sin(z*170.+sin(a*13.)*.6)*.018;
    vec3 illumination=environment(ref);vec2 bounce=trace(p+n*.06,ref,geom.x*1.8);
    if(bounce.y>.5)illumination=mix(illumination,(bounce.y<1.5?bodyColor:bandColor)*.35,.65);
@@ -133,9 +118,9 @@ function studio(canvas){
  const a=gl.getAttribLocation(program,'position');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
  const loc=name=>gl.getUniformLocation(program,name);
  const u=(name,...values)=>gl['uniform'+values.length+'f'](loc(name),...values);
- let params,yaw=-.94,pitch=.29,zoom=1,frame=0,prevView,prevReset;
+ let params,yaw=.93,pitch=.55,zoom=1,frame=0,prevView,prevReset;
  const queue=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(draw)};
- const maps=['innerMap','outerMap'].map((name,i)=>{
+ const maps=['innerMap','outerMap','bandA','bandB'].map((name,i)=>{
    const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex);
    for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));gl.uniform1i(loc(name),i);
@@ -147,15 +132,15 @@ function studio(canvas){
    };
  });
  function draw(){
-   if(!params||!canvas.clientWidth)return;const [p,s,o]=params,deg=Math.PI/180;
+   if(!params||!canvas.clientWidth)return;const [p,s,o]=params,deg=Math.PI/180,g=ringGeometry(p);
    canvas.width=canvas.clientWidth;canvas.height=canvas.clientHeight;gl.viewport(0,0,canvas.width,canvas.height);
-   u('size',canvas.width,canvas.height);u('orbit',yaw,pitch);u('geom',p.d,p.t,p.w,p.g);u('optics',p.ap,p.g,0,(s.hit||0)*deg);
+   u('size',canvas.width,canvas.height);u('orbit',yaw,pitch);u('geom',p.d,p.t,p.w,g.bandWall);u('trackSize',g.optical,g.halfBand,g.center,g.windowHalf);u('optics',p.ap,p.g,0,(s.hit||0)*deg);
    u('lightRay',s.angle*deg,s.targetZ,s.rg,s.z);u('other',(sunringAngle(p,p.month,'A')+p.trimA)*deg,(sunringAngle(p,p.month,'B')+p.trimB)*deg,0,0);u('pivot',p.pivot*deg);
    u('shape',['circular','cuadrado','ranura'].indexOf(p.shape));u('hook',['muescas','redondo','oval','triangular'].indexOf(p.hook));u('conic',Number(p.gnomon==='cónico'));
-   u('clearance',p.clearance);u('mode',['fijo','movil1','movil2'].indexOf(p.mode));u('valid',Number(s.valid&&o.rays));
-   u('baseAngle',p.angle*deg);u('sweep',Math.min(175*deg,Math.abs(p.offset)*deg+Math.acos(s.ri/(p.d/2+p.clearance))+Math.asin(Math.min(.95,p.ap/(2*s.ri)))+deg));
+   u('clearance',g.gap);u('mode',['fijo','movil1','movil2'].indexOf(p.mode));u('valid',Number(s.valid&&o.rays));
+   u('baseAngle',p.angle*deg);u('sweep',Math.min(175*deg,sunringSweep(p)*deg));
    const split=o.explode?p.w*.56:0;u('split',split);
-   u('zoom',(p.d*1.48+p.w*.27+split*2.4)/(zoom*o.zoom));
+   u('zoom',(p.d*1.26+p.w*.23+split*2.4)/(zoom*o.zoom));
    u('bodyColor',...(p.metal==='bronce'?[.84,.53,.29]:[.78,.83,.87]));u('bandColor',...(p.band==='acero'?[.8,.85,.88]:[.99,.72,.31]));
    gl.drawArrays(gl.TRIANGLES,0,3);
  }
@@ -171,13 +156,13 @@ function studio(canvas){
  canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>fingers.delete(e.pointerId);
  canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.4,Math.min(3,zoom*Math.exp(-e.deltaY*.001)));queue()},{passive:false});
  new ResizeObserver(queue).observe(canvas);
- return (p,s,o)=>{if(prevView!==o.view||prevReset!==o.reset){yaw=o.view==='front'?0:-.94;pitch=o.view==='front'?0:.29;zoom=1;prevView=o.view;prevReset=o.reset}
-   params=[p,s,o];maps[0](s.svg);maps[1](s.calendarSvg);queue()};
+ return (p,s,o)=>{if(prevView!==o.view||prevReset!==o.reset){yaw=o.view==='front'?0:.93;pitch=o.view==='front'?0:.55;zoom=1;prevView=o.view;prevReset=o.reset}
+   params=[p,s,o];maps[0](s.svg);maps[1](s.calendarSvg);maps[2](s.bandSvg[0]);maps[3](s.bandSvg[1]||s.bandSvg[0]);queue()};
 }
 window.drawRing=(canvas,p,s,o)=>{
  if(render===undefined){try{render=studio(canvas)}catch(err){console.error(err);render=null}}
  if(render)return render(p,s,o);
  if(canvas.getContext('2d')===null){const copy=canvas.cloneNode();canvas.replaceWith(copy);canvas=copy}
- document.getElementById('vunit').textContent='Vista básica / mm';legacy(canvas,p,s,o);
+ if(!canvas.closest('[hidden]'))document.getElementById('vunit').textContent='3D / mm';legacy(canvas,p,s,o);
 };
 })();
