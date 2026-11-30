@@ -54,250 +54,89 @@
     let st=states.get(canvas);
     if (!st) {st=setup(canvas);states.set(canvas,st);}
     if (options.view!==st.options.view || options.reset!==st.options.reset) {
-      st.yaw=options.view==='front'?0:.67;
-      st.pitch=options.view==='front'?0:.24;
+      st.yaw=options.view==='front'?0:.93;
+      st.pitch=options.view==='front'?0:.55;
       st.magnify=1;
     }
     Object.assign(st,{p,s,options:{...options}});
     tick(st);
   };
-  function render(st) {
-    const {canvas,p,s,options}=st;
-    if (!p || !s) return;
-    const box=canvas.getBoundingClientRect(), W=box.width,H=box.height;
-    if (!W || !H) return;
-    const dpr=Math.min(window.devicePixelRatio || 1,2);
-    if(canvas.width!==Math.round(W*dpr) || canvas.height!==Math.round(H*dpr)) {
-      canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
-    }
-    const ctx=canvas.getContext('2d');
-    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
-    ctx.fillStyle='#f4f3ec';ctx.fillRect(0,0,W,H);
-    const R=p.d/2, Ri=R-p.t, half=p.w/2;
+  const cached=new Map();
+  function texture(svg,refresh){
+    if(cached.has(svg))return cached.get(svg);
+    if(cached.size>20)cached.clear();
+    const img=new Image();cached.set(svg,null);
+    const [,w,h]=svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)/);
+    img.onload=()=>{cached.set(svg,img);refresh()};
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace(/width="[^"]+" height="[^"]+"/,'width="2048" height="'+Math.ceil(2048*h/w)+'"'));
+    return null;
+  }
+  function render(st){
+    const {canvas,p,s,options}=st;if(!p||!canvas.clientWidth)return;
+    const W=canvas.clientWidth,H=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,2);
+    if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr)}
+    const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+    const g=ringGeometry(p),dual=p.mode==='movil2',mobile=p.mode!=='fijo',half=p.w/2;
+    const gap=mobile&&options.explode?p.w*.56:0;
+    const scale=Math.min(W,H)/(1.26*p.d+.23*p.w+gap*2)*st.magnify*(options.zoom||1);
     const cy=Math.cos(st.yaw),sy=Math.sin(st.yaw),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch);
-    const vx=[cy,0,-sy],vy=[-sp*sy,cp,-sp*cy],eye=[cp*sy,sp,cp*cy];
-    const scale=Math.min(W*.72/(p.d+p.w*.4),H*.68/(p.d*1.15))*st.magnify*(options.zoom||1);
-    const cx=W*.5,ccy=H*.535;
-    const project=q=>[cx+scale*dot(q,vx),ccy-scale*dot(q,vy),dot(q,eye)];
-    const point=(r,a,z)=>[r*Math.cos(a),r*Math.sin(a),z];
-    const parts=[];
-    const grid=22;
-    for(let i=0;i<W+grid;i+=grid) for(let j=0;j<H+grid;j+=grid) {
-      ctx.fillStyle=i%(grid*5)===0 && j%(grid*5)===0?'#c4c5b9':'#d7d8cd';
-      ctx.fillRect(i,j,1.05,1.05);
+    const eye=[cp*sy,sp,cp*cy],vx=[cy,0,-sy],vy=[-sp*sy,cp,-sp*cy];
+    function proj(x,y,z){const q=[x,y,z+gap];return [W/2+scale*dot(q,vx),H*.51-scale*dot(q,vy),dot(q,eye)]}
+    const pt=(r,a,z)=>proj(r*Math.cos(a),r*Math.sin(a),z);
+    const back=ctx.createRadialGradient(W*.5,H*.43,0,W*.5,H*.5,W*.75);back.addColorStop(0,'#556168');back.addColorStop(1,'#152126');ctx.fillStyle=back;ctx.fillRect(0,0,W,H);
+    const parts=[],img=svg=>texture(svg,()=>tick(st)),ext=img(s.calendarSvg),interior=img(s.svg);
+    function face(v,color,map,uv){parts.push({v,color,map,uv,depth:v.reduce((n,q)=>n+q[2],0)/v.length})}
+    function shade(n,metal){
+      const e=dot(n,eye),r=n.map((x,j)=>2*e*x-eye[j]);
+      const a=Math.atan2(r[2],r[0]),light=.29+.18*Math.max(n[1],0)+.70*Math.pow(Math.max(0,Math.cos(a*2.7+.6*r[1])),8)+.53*Math.pow(Math.max(0,Math.cos(a*2-1.6)),17);
+      const tint=metal==='oro'?[237,185,91]:metal==='bronce'?[203,148,101]:[212,222,228];
+      return 'rgb('+tint.map(x=>Math.min(255,Math.round(x*Math.sqrt(light)))).join(',')+')';
     }
-    const shadowY=Math.min(H*.965,ccy+scale*(R+.10*p.w));
-    ctx.save();ctx.translate(cx,shadowY);ctx.scale(1,.105);
-    const rad=R*scale*.86;
-    const shadow=ctx.createRadialGradient(0,0,0,0,0,rad);
-    shadow.addColorStop(0,'rgba(54,43,24,.22)');shadow.addColorStop(.48,'rgba(54,43,24,.10)');shadow.addColorStop(1,'rgba(54,43,24,0)');
-    ctx.fillStyle=shadow;ctx.fillRect(-rad,-rad,rad*2,rad*2);ctx.restore();
-    function finishColor(n,a,material,band=0) {
-      const facing=dot(n,eye);
-      const rx=2*facing*n[0]-eye[0],ry=2*facing*n[1]-eye[1],rz=2*facing*n[2]-eye[2];
-      const soft=.5+.5*(n[0]*-.48+n[1]*.69+n[2]*.53);
-      const strip=Math.exp(-Math.pow((rx*.68+ry*.48+rz*.40-.14)/.24,2));
-      const bounce=Math.exp(-Math.pow((rx*.18-ry*.78+rz*.22+.38)/.3,2));
-      const wave=.5+.5*Math.cos(a*2.1-.5);
-      const brush=.012*Math.sin(a*73+.4*band)+.014*Math.cos(a*41+band);
-      let light=clamp(.18+.35*soft+.30*strip+.16*bounce+.07*wave+brush+band*.012,0,1);
-      const palette=material==='collar'?[[71,49,25],[241,202,126]]:material==='edge'?[[98,73,38],[255,233,177]]:[[66,48,25],[243,206,139]];
-      if(material==='inside') light=clamp(light*.83+.018,0,1);
-      return 'rgb('+palette[0].map((v,i)=>Math.round(v+(palette[1][i]-v)*light)).join(',')+')';
-    }
-    function poly(vertices,normal,fill) {
-      if (normal && dot(normal,eye)<-.002) return;
-      const v=vertices.map(project);
-      parts.push({z:v.reduce((sum,q)=>sum+q[2],0)/v.length,v,fill});
-    }
-    function line(a,b,color,width=1,bias=0) {
-      const q=project(a),r=project(b);
-      parts.push({z:(q[2]+r[2])/2+bias,v:[q,r],color,width});
-    }
-    // Fine circumferential tool marks follow the turned edges.
-    function sleeve(ro,ri,z0,z1,mat='body',center=[0,0],sx=1,sy=1,holeRatio=null,tri=false) {
-      const steps=tri?3:144;
-      const phases=tri?Math.PI/2:0;
-      const pos=(r,a,z,inner)=>[center[0]+r*sx*Math.cos(a),center[1]+r*(inner && holeRatio?holeRatio:sy)*Math.sin(a),z];
-      for(let i=0;i<steps;i++) {
-        const a=phases+TAU*i/steps,b=a+TAU/steps,m=(a+b)/2;
-        const norm=[Math.cos(m)/sx,Math.sin(m)/sy,0],len=Math.hypot(...norm);
-        norm[0]/=len;norm[1]/=len;
-        const walls=[[ro,norm,mat,false],[ri,norm.map(x=>-x),mat==='body'?'inside':mat,true]];
-        for (const [r,n,color,inner] of walls) {
-          if (dot(n,eye)<=0) continue;
-          const q=(aa,zz)=>pos(r,aa,zz,inner);
-          let intervals=[[z0,z1]];
-          if(mat==='body' && mobile){
-            for(const f of (dual?['A','B']:['A'])){
-              const middle=(f==='A'?p.angle:180-p.angle)*DEG;
-              const sweep=Math.min(175*DEG,Math.abs(p.offset)*DEG+Math.acos(Ri/(R+.25))+Math.asin(Math.min(.95,p.ap/(2*Ri)))+DEG);
-              if(Math.abs(Math.atan2(Math.sin(m-middle),Math.cos(m-middle)))>sweep)continue;
-              const at=dual?(f==='A'?1:-1)*p.w/4:0;
-              const track=dual?p.w/2:p.w,slot=p.shape==='ranura'?2.4*p.ap:p.ap;
-              const hwin=Math.min(.72*track,Math.max(1.25,slot+1.2,.50*track))/2;
-              intervals=intervals.flatMap(([u,v])=>[[u,Math.min(v,at-hwin)],[Math.max(u,at+hwin),v]].filter(([u,v])=>v>u));
-            }
-          }
-          for(const [u,v] of intervals)poly([q(a,u),q(b,u),q(b,v),q(a,v)],n,finishColor(n,m,color));
-          if (!tri && !inner && (z1-z0)>p.w*.12) {
-            for (const f of [.07,.15,.86,.94]) line(q(a,z0+(z1-z0)*f),q(b,z0+(z1-z0)*f),f<.1||f>.9?'rgba(72,47,22,.27)':'rgba(255,231,171,.3)',.55,.002);
-          }
+    function sleeve(ri,ro,lo,hi,shift,metal,map,theta=0,bore=null,body=false){
+      const N=200;
+      function ends(a){const x=ro*Math.cos(a),dip=body&&Math.sin(a)>0?Math.sqrt(Math.max(0,g.notch**2-x*x)):0;
+        return [lo+(Math.abs(lo+half)<1e-6?dip:0),hi-(Math.abs(hi-half)<1e-6?dip:0)]}
+      for(let j=0;j<N;j++){
+        const a=Math.PI/2+theta+j*TAU/N,b=a+TAU/N,m=(a+b)/2,normal=[Math.cos(m),Math.sin(m),0];
+        const [l,h]=ends(a),[L,J]=ends(b);
+        for(const [r,sign] of [[ro,1],[ri,-1]]){
+          const n=normal.map(v=>v*sign);if(dot(n,eye)<=0)continue;
+          const v=[pt(r,a,h+shift),pt(r,b,J+shift),pt(r,b,L+shift),pt(r,a,l+shift)];
+          const tex=sign===1?map:(body&&Math.abs(ri-g.inner)<.001?interior:null);
+          face(v,shade(n,metal),tex,[j/N,(half-h)/p.w,(j+1)/N,(half-l)/p.w]);
         }
-        for(const [z,sign] of [[z0,-1],[z1,1]]) {
-          const n=[0,0,sign];
-          if(dot(n,eye)<=0) continue;
-          const q=(r,aa)=>pos(r,aa,z,r===ri);
-          poly([q(ro,a),q(ro,b),q(ri,b),q(ri,a)],n,finishColor(n,m,mat==='collar'?mat:'edge',Math.cos(m)*2));
-          line(q(ro,a),q(ro,b),'rgba(255,241,197,.72)',.75,.005);
-          line(q(ri,a),q(ri,b),'rgba(65,46,23,.54)',.75,.005);
-        }
+        for(const [z,Z,sign] of [[l,L,-1],[h,J,1]])if(eye[2]*sign>0)face([pt(ro,a,z+shift),pt(ro,b,Z+shift),pt(ri,b,Z+shift),pt(ri,a,z+shift)],shade([0,0,sign],metal));
+      }
+      if(!bore)return;
+      const [a,z]=bore,n=[Math.cos(a),Math.sin(a),0];if(dot(n,eye)<.08)return;
+      const mouth=sunlightEngraving(p).mouth;
+      for(let j=0;j<40;j++){
+        const point=(r,t,rad)=>pt(r,a+rad*Math.cos(t)/r,z+shift+rad*Math.sin(t));
+        const t=j*TAU/40,u=t+TAU/40;
+        const v=[point(ro+.025,t,mouth),point(ro+.025,u,mouth),point(ri,u,p.ap/2),point(ri,t,p.ap/2)];
+        face(v,shade([Math.cos(a)*.5-Math.sin(a)*.75*Math.cos(t),Math.sin(a)*.5+Math.cos(a)*.75*Math.cos(t),-.75*Math.sin(t)],metal));
+        parts[parts.length-1].depth=pt(ro,a,z+shift)[2]+.16;
       }
     }
-    const mobile=p.mode!=='fijo',dual=p.mode==='movil2';
-    const gap=options.explode?p.w*.56:0;
-    const rc=mobile?R+p.clearance+p.g:R;
-    sleeve(R,Ri,-half,half);
-    if(mobile) {
-      const lip=.08*p.w,edgeR=rc+.35;
-      sleeve(edgeR,R-.15,-half-3*gap,-half+lip-3*gap,'edge');
-      sleeve(edgeR,R-.15,half-lip,half,'edge');
-      const lo=-half+lip+.18,hi=half-lip-.18;
-      if(dual) {sleeve(rc,R+p.clearance,lo-2*gap,-.18-2*gap,'collar');sleeve(rc,R+p.clearance,.18-gap,hi-gap,'collar');}
-      else sleeve(rc,R+p.clearance,lo-gap,hi-gap,'collar');
+    if(!mobile)sleeve(g.inner,g.outer,-half,half,0,p.metal,ext,0,[p.angle*DEG,0],true);
+    else{
+      sleeve(g.inner,g.outer,g.span/2,half,0,p.metal,ext,0,null,true);
+      sleeve(g.inner,g.track,-g.span/2,g.span/2,0,p.metal,null,0,null,true);
+      sleeve(g.inner,g.seat,-half,-g.span/2,0,p.metal,null,0,null,true);
+      sleeve(g.seat+.06,g.outer,-half,-g.span/2,-3*gap,p.metal,ext,0,null,true);
+      (dual?['A','B']:['A']).forEach((side,i)=>{const a=(sunringAngle(p,p.month,side)+(i?p.trimB:p.trimA))*DEG,z=i?-g.center:g.center;
+        sleeve(g.optical,g.optical+g.bandWall,z-g.halfBand,z+g.halfBand,-(i+1)*gap,p.band,img(s.bandSvg[i]),a,[a,z])});
     }
-    const oval=p.hook==='oval',tri=p.hook==='triangular',hookY=R+(oval?.10:.075)*p.d;
-    const hookWidth=mobile?.08*p.w:.23*p.w;
-    const hookCentres=mobile?[-half+hookWidth/2,half-hookWidth/2]:[0];
-    for(const z of (p.hook==='muescas'?[]:hookCentres)) {
-      const rx=.078*p.d,ry=(oval?.092:.073)*p.d,root=(mobile?rc+.6:R)-.029*p.d;
-      const base=root-hookY,outline=tri?
-        [[-1.22*rx,base],[1.22*rx,base],[.65*rx,.42*ry],[0,ry],[-.65*rx,.42*ry]]:
-        Array.from({length:85},(_,i)=>{const a=(-25+i*230/84)*DEG;return [rx*Math.cos(a),ry*Math.sin(a)];}).concat([[-.65*rx,base],[.65*rx,base]]);
-      const cross=(a,b)=>a[0]*b[1]-a[1]*b[0];
-      const boundary=new Map();
-      const facePoint=(a,inner,zz)=>{
-        const d=[Math.cos(a),Math.sin(a)];
-        let length=Infinity;
-        if(inner)length=1/Math.hypot(d[0]/(.039*p.d),d[1]/((oval?.053:.034)*p.d));
-        else if(boundary.has(a))length=boundary.get(a);
-        else { outline.forEach((q,i)=>{
-          const next=outline[(i+1)%outline.length],e=[next[0]-q[0],next[1]-q[1]],den=cross(d,e);
-          if(Math.abs(den)<1e-10)return;
-          const t=cross(q,e)/den,u=cross(q,d)/den;
-          if(t>0 && u>=0 && u<=1)length=Math.min(length,t);
-        });boundary.set(a,length);}
-        if(!Number.isFinite(length))length=rx;
-        return [d[0]*length,hookY+d[1]*length,zz];
-      };
-      const steps=96;
-      for(let i=0;i<steps;i++){
-        const a=TAU*i/steps,b=TAU*(i+1)/steps,lo=z-hookWidth/2,hi=z+hookWidth/2;
-        for(const [zz,n] of [[lo,[0,0,-1]],[hi,[0,0,1]]]) {
-          poly([facePoint(a,false,zz),facePoint(b,false,zz),facePoint(b,true,zz),facePoint(a,true,zz)],n,finishColor(n,(a+b)/2,'edge'));
-        }
-        for(const inner of [true,false]){
-          const q=facePoint(a,inner,lo),v=facePoint(b,inner,lo),dx=v[0]-q[0],dy=v[1]-q[1],l=Math.hypot(dx,dy)||1,sg=inner?-1:1;
-          const n=[sg*dy/l,-sg*dx/l,0];
-          poly([q,v,facePoint(b,inner,hi),facePoint(a,inner,hi)],n,finishColor(n,(a+b)/2,'edge'));
-        }
-      }
+    parts.sort((a,b)=>a.depth-b.depth);
+    for(const {v,color,map,uv} of parts){
+      ctx.beginPath();v.forEach(([x,y],j)=>j?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=.55;ctx.stroke();
+      if(!map)continue;
+      const [x,y,X,Y]=uv,du=(X-x)*map.width,dv=(Y-y)*map.height;if(du<=0||dv<=0)continue;
+      ctx.save();ctx.clip();ctx.transform((v[1][0]-v[0][0])/du,(v[1][1]-v[0][1])/du,(v[3][0]-v[0][0])/dv,(v[3][1]-v[0][1])/dv,v[0][0],v[0][1]);
+      ctx.drawImage(map,x*map.width,y*map.height,du,dv,0,0,du,dv);ctx.restore();
     }
-    // An aperture on the visible wall, including a shallow machined rim.
-    function opening(theta,z) {
-      const a=theta*DEG,n=[Math.cos(a),Math.sin(a),0];
-      if(dot(n,eye)<=0) return;
-      const rr=rc+.015,sz=Math.max(.1,p.ap)/2;
-      const thickness=mobile?p.g:p.t, diaphragm=Math.min(p.g,thickness);
-      const relief=((p.gnomon==='cónico'?diaphragm:0)+Math.max(0,thickness-diaphragm))*Math.sqrt(3);
-      const make=(u,v)=>point(rr,a+u/rr,z+v);
-      const square=p.shape==='cuadrado';
-      const pos=(i,pad=0)=>{
-        if(square) {
-          const xy=[[-1,-1],[1,-1],[1,1],[-1,1]][i%4];
-          return make(xy[0]*(sz+pad),xy[1]*(sz+pad));
-        }
-        const t=TAU*i/28;
-        return make((sz+pad)*Math.cos(t),(sz+pad)*Math.sin(t)+(p.shape==='ranura'?Math.sign(Math.sin(t))*.7*p.ap:0));
-      };
-      const count=square?4:28;
-      const dots=Array.from({length:count},(_,i)=>pos(i,relief));
-      const q=dots.map(project),dep=project(point(rr,a,z))[2]+.05;
-      parts.push({z:dep,v:q,fill:relief>.04?'#826237':'#332919'});
-      if(relief>.04)parts.push({z:dep+.005,v:Array.from({length:count},(_,i)=>project(pos(i))),fill:'#332919'});
-      for(let i=0;i<count;i++)line(pos(i,relief+.05),pos((i+1)%count,relief+.05),i<count/2?'#6b512c':'#e0c28a',.8,.065);
-    }
-    if(p.hook==='muescas'){
-      const r=Math.min(.4,.21*p.t),y=R-p.t/2,z=half+r+.18,h=R+2.6;
-      const wirePoint=(height,axial)=>[-(height-y)*Math.sin(p.pivot*DEG),y+gap+(height-y)*Math.cos(p.pivot*DEG),axial];
-      const pts=[[h,-r-.08],[h,-z+.9],[h-.9,-z],[y,-z],[y,z],[h-.9,z],[h,z-.9],[h,r+.08]];
-      pts.slice(1).forEach((v,i)=>line(wirePoint(...pts[i]),wirePoint(...v),'#a8b2b3',Math.max(1,2*r*scale)));
-    }
-    opening(s.angle,(Number(s.z)||0)-(mobile?(dual&&p.face==='B'?2:1)*gap:0));
-    if(dual && window.sunringAngle) {
-      const other=p.face==='B'?'A':'B';
-      opening(window.sunringAngle(p,p.month,other)+(other==='A'?p.trimA:p.trimB),other==='A'?p.w/4-gap:-p.w/4-2*gap);
-    }
-    // Draw only on the visible inside wall. Skip half hours when densely grouped.
-    const inside=(a)=>dot([-Math.cos(a),-Math.sin(a),0],eye)>0;
-    const marks=Array.isArray(s.marks)?s.marks:[];
-    const groups=new Map();
-    for(const m of marks) {
-      if(!Number.isFinite(m.angle) || !Number.isFinite(m.z))continue;
-      const a=m.angle*DEG,key=[m.face,m.hour].join('|');
-      if(!groups.has(key))groups.set(key,[]);
-      groups.get(key).push(m);
-      if(inside(a)) {
-        const h=.012*p.w;
-        line(point(Ri-.018,a,m.z-h),point(Ri-.018,a,m.z+h),'#564529',.65,.025);
-      }
-    }
-    for(const list of groups.values()) {
-      list.sort((a,b)=>a.z-b.z);
-      for(let j=1;j<list.length;j++) {
-        const m=list[j-1],k=list[j],a=m.angle*DEG;
-        const delta=Math.atan2(Math.sin((k.angle-m.angle)*DEG),Math.cos((k.angle-m.angle)*DEG));
-        if(Math.abs(delta)>.6 || Math.abs(k.z-m.z)>.24*p.w || k.z===m.z)continue;
-        const N=Math.max(1,Math.ceil(Math.abs(delta)*20));
-        for(let i=0;i<N;i++){
-          const u=i/N,v=(i+1)/N;
-          if(inside(a+delta*(u+v)/2))line(point(Ri-.03,a+u*delta,m.z+(k.z-m.z)*u),point(Ri-.03,a+v*delta,m.z+(k.z-m.z)*v),'#58462d',.8,.035);
-        }
-      }
-      const m=list[Math.floor(list.length/2)];
-      if(!m || !Number.isInteger(m.hour) || m.hour%2 || !inside(m.angle*DEG))continue;
-      const a=m.angle*DEG,z=m.z,r=Ri-.09,base=project(point(r,a,z));
-      const tangent=project(point(r,a+1/r,z)),axial=project(point(r,a,z+1));
-      parts.push({z:base[2]+.11,label:String(m.hour),base,tangent,axial,font:Math.min(p.w*.10,p.d*.03)});
-    }
-    if(options.rays && !gap && s.valid!==false && Number.isFinite(s.hit) && s.alt>0) {
-      const a=s.angle*DEG,b=s.hit*DEG,z=Number(s.z)||0,start=point(s.rg||Ri,a,z),end=point(Ri-.08,b,s.targetZ);
-      const direction=end.map((v,i)=>v-start[i]);
-      for(let i=-12;i<45;i++) {
-        const u=i/45,v=(i+1)/45;
-        line(start.map((x,j)=>x+direction[j]*u),start.map((x,j)=>x+direction[j]*v),i<0?'rgba(209,133,27,.8)':'rgba(250,174,54,.88)',i<0?1.2:1.8,.045);
-      }
-      const v=project(end);
-      parts.push({z:v[2]+.12,spot:v});
-    }
-    parts.sort((a,b)=>a.z-b.z);
-    ctx.lineJoin='round';ctx.lineCap='round';
-    for(const item of parts) {
-      if(item.label) {
-        const [x,y]=item.base,t=item.tangent,v=item.axial;
-        ctx.save();ctx.transform(t[0]-x,t[1]-y,v[0]-x,v[1]-y,x,y);
-        ctx.fillStyle='#44321e';ctx.font=item.font+'px Georgia';ctx.textAlign='center';
-        ctx.fillText(item.label,0,0);ctx.restore(); continue;
-      }
-      if(item.spot) {
-        ctx.beginPath();ctx.arc(item.spot[0],item.spot[1],3,0,TAU);ctx.fillStyle='#fff3b9';ctx.fill();continue;
-      }
-      const v=item.v;
-      ctx.beginPath();ctx.moveTo(v[0][0],v[0][1]);
-      for(let i=1;i<v.length;i++)ctx.lineTo(v[i][0],v[i][1]);
-      if(item.fill) {
-        ctx.closePath();ctx.fillStyle=item.fill;ctx.fill();ctx.strokeStyle=item.fill;ctx.lineWidth=.55;ctx.stroke();
-      } else {ctx.strokeStyle=item.color;ctx.lineWidth=item.width;ctx.stroke();}
+    if(options.rays&&s.valid&&!gap){
+      const a=pt(s.rg,s.angle*DEG,s.z),b=pt(g.inner,s.hit*DEG,s.targetZ);ctx.strokeStyle='#e7ae4c';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.fillStyle='#ffefb0';ctx.beginPath();ctx.arc(b[0],b[1],2.4,0,TAU);ctx.fill();
     }
   }
 })();

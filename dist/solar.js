@@ -4,7 +4,7 @@
   const rad = Math.PI / 180;
   const mod = (v, n) => (v % n + n) % n;
   const starts = [0,31,59,90,120,151,181,212,243,273,304,334];
-  const seasons = starts.map(start => {
+  function season(start) {
     const y = 2 * Math.PI * (start + 14) / 365;
     const c = n => Math.cos(n*y), s = n => Math.sin(n*y);
     return {
@@ -12,25 +12,61 @@
         + 0.000907*s(2) - 0.002697*c(3) + 0.00148*s(3),
       eot: 229.18*(0.000075+0.001868*c(1)-0.032077*s(1)-0.014615*c(2)-0.040849*s(2))
     };
-  });
+  }
+  const seasons=starts.map(season);
+  function seasonAt(m){
+    if(Number.isInteger(m))return seasons[m-1];
+    const i=Math.floor(m)-1;
+    return season(starts[i]+(m-i-1)*((starts[i+1]||365)-starts[i]));
+  }
   function angle(p,m,face) {
     if (p.mode === 'fijo') return +p.angle;
-    const a = +p.angle + p.offset * Math.sin(seasons[m-1].dec) / Math.sin(23.44*rad);
+    const a = calibratedAngle(p,seasonAt(m).dec);
     return p.mode === 'movil2' && face === 'B' ? 180-a : a;
   }
   window.sunringAngle = angle;
+  const axialFraction=delta=>Math.max(-1,Math.min(1,Math.sin(delta)/Math.sin(23.44*rad)));
+  function readingZ(p,delta,face){
+    const g=ringGeometry(p),dual=p.mode==='movil2';
+    return (dual?(face==='B'?-1:1)*p.w*.25:0)+axialFraction(delta)*p.w*(dual?.13:.23);
+  }
+  const angleCache=new Map();
+  function calibratedAngle(p,delta){
+    const key=[p.d,p.t,p.g,p.clearance,p.w,p.mode,p.lat,p.angle,delta].join('/');
+    if(angleCache.has(key))return angleCache.get(key);
+    const {inner, optical,center}=ringGeometry(p),a0=p.angle*rad;
+    const noon=(90-Math.abs(p.lat))*rad;
+    const projection=optical*Math.cos(a0-noon);
+    const chord=projection+Math.sqrt(Math.max(0,inner**2-optical**2+projection**2));
+    const beta=Math.atan2(optical*Math.sin(a0)-chord*Math.sin(noon),optical*Math.cos(a0)-chord*Math.cos(noon));
+    const goal=Math.sin((90-Math.abs(p.lat-delta/rad))*rad),dz=readingZ(p,delta,'A')-center;
+    const error=a=>(optical*Math.sin(a*rad)-inner*Math.sin(beta))/Math.hypot(optical*Math.cos(a*rad)-inner*Math.cos(beta),optical*Math.sin(a*rad)-inner*Math.sin(beta),dz)-goal;
+    let best=p.angle,min=Infinity;
+    const expected=p.angle+2*(p.lat<0?-1:1)*delta/rad;
+    for(let a=-89;a<=179;a+=1){
+      if(optical*Math.cos(a*rad)<inner*Math.cos(beta))continue;
+      const score=Math.abs(error(a))+.00000001*Math.abs(a-expected);
+      if(score<min){best=a;min=score}
+      if(error(a)*error(a+1)>0)continue;
+      let l=a,h=a+1;
+      for(let j=0;j<24;j++){const mid=(l+h)/2;if(error(l)*error(mid)<=0)h=mid;else l=mid}
+      best=(l+h)/2;break;
+    }
+    if(angleCache.size>5000)angleCache.clear();angleCache.set(key,best);return best;
+  }
+  window.sunringSweep=p=>Math.max(...seasons.map((_,j)=>Math.abs(angle(p,j+1,'A')-p.angle)))+Math.acos(ringGeometry(p).inner/ringGeometry(p).optical)/rad+4;
   function ray(p,m,hour,face,manual=false) {
     const two = p.mode === 'movil2', b = two && face === 'B';
-    const ri = p.d/2-p.t, rg = p.mode === 'fijo' ? ri : p.d/2+p.clearance;
-    const a = angle(p,m,face)+(manual&&p.mode!=='fijo'?(b?p.trimB:p.trimA):0), ar = a*rad, z = two ? (b?-1:1)*p.w/4 : 0;
-    const latitude = p.lat*rad, delta = seasons[m-1].dec;
+    const geo=ringGeometry(p),ri=geo.inner,rg=geo.optical;
+    const a = angle(p,m,face)+(manual&&p.mode!=='fijo'?(b?p.trimB:p.trimA):0), ar = a*rad, z = two ? (b?-1:1)*geo.center : 0;
+    const latitude = p.lat*rad, delta = seasonAt(m).dec;
     const altitude = Math.asin(Math.max(-1,Math.min(1, Math.sin(latitude)*Math.sin(delta) +
       Math.cos(latitude)*Math.cos(delta)*Math.cos((hour-12)*15*rad))));
     const alt = altitude/rad, sunAngle = b ? Math.PI-altitude : altitude;
     const nx = Math.cos(ar), ny = Math.sin(ar);
     const sy=Math.sin(sunAngle),horizontal=Math.cos(sunAngle);
     const band=p.w/(two?2:1);
-    const targetZ=p.w/2-(b?band:0)-(m+.55)*band/14;
+    const targetZ=p.mode==='fijo'?p.w/2-(m+.55)*band/14:readingZ(p,delta,face);
     // Yaw the suspended ring around vertical until the spot reaches the month row.
     const axial=Math.abs(targetZ-z);
     function chord(yaw){
@@ -52,7 +88,7 @@
     }
     const {sx=0,dot=0,length=0}=solution||{};
     const incline=Math.sqrt(Math.max(0,1-dot*dot))/Math.max(1e-9,dot);
-    const thickness = p.mode === 'fijo' ? Math.min(p.g,p.t) : p.g;
+    const thickness = p.mode === 'fijo' ? Math.min(p.g,p.t) : geo.bandWall;
     const slope = p.gnomon === 'cónico' ? Math.sqrt(3) : 0;
     const shift = Math.max(0,incline-slope)*thickness;
     let reason = '';
@@ -64,134 +100,17 @@
     let hit = reason ? null : mod(Math.atan2(rg*ny-length*sy,rg*nx-length*sx)/rad,360);
     if(hit!==null && p.mode!=='fijo') {
       const windowCenter=b?180-p.angle:+p.angle;
-      const half=Math.min(175,Math.abs(p.offset)+Math.acos(ri/rg)/rad+
-        Math.asin(Math.min(.95,p.ap/(2*ri)))/rad+1);
-      if(Math.abs(mod(hit-windowCenter+180,360)-180)<=half) {
+      const half=Math.min(175,window.sunringSweep(p));
+      if(Math.abs(targetZ-z)<geo.windowHalf && Math.abs(mod(hit-windowCenter+180,360)-180)<=half) {
         reason='El impacto cae en la ventana del cuerpo';hit=null;
       }
     }
     return {alt,angle:a,rg,ri,z,targetZ,hit,length,valid:!reason,reason};
   }
-  // A single-stroke digit alphabet keeps the laser geometry independent of fonts.
-  const glyphs = {
-    '0':['103041433414030110'], '1':['01202024','0444'],
-    '2':['0110304142120444'], '3':['003041322242433404'],
-    '4':['3034','300342'], '5':['4000023242433404'],
-    '6':['3010010304143443423202'], '7':['004014'],
-    '8':['1030413222120110','123242433414030212'],
-    '9':['4232120101103041433404'], A:['042044','1232'], B:['040030413202','023242433404'],
-    '/':['0440'], '-':['0242']
-  };
-  const fmt = v => Number(v.toFixed(4));
-  function label(s,x,y,h) {
-    let path = '';
-    for (const ch of String(s)) {
-      for (const line of glyphs[ch] || []) {
-        for (let i=0; i+1<line.length;i+=2)
-          path += (i?'L':'M') + fmt(x+Number(line[i])*h*.17)+' '+fmt(y+Number(line[i+1])*h*.25);
-      }
-      x += .88*h;
-    }
-    return '<path d="'+path+'"/>';
-  }
-  function poly(x1,y1,x2,y2) {
-    return '<path d="M'+fmt(x1)+' '+fmt(y1)+'L'+fmt(x2)+' '+fmt(y2)+'"/>';
-  }
-  function svg(w,h,parts,title) {
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="'+fmt(w)+'mm" height="'+fmt(h)+'mm" viewBox="0 0 '+fmt(w)+' '+fmt(h)+'"><title>'+title+'</title><desc>Milímetros. Origen angular +Y, avance antihorario mirando desde +Z. Arriba = +Z.</desc><g fill="none" stroke="#1b2632" stroke-width="0.065" stroke-linecap="round" stroke-linejoin="round">'+parts.join('')+'</g></svg>';
-  }
-  const devX = (a,r) => mod(a-90,360)*rad*r;
-  const names='ENE FEB MAR ABR MAY JUN JUL AGO SEP OCT NOV DIC'.split(' ');
-  const inscription=(value,x,y,size,italic=false)=>`<text x="${fmt(x)}" y="${fmt(y)}" font-family="Georgia,serif" font-style="${italic?'italic':'normal'}" font-size="${fmt(size)}" fill="#202827" stroke="none">${value}</text>`;
-  const signature=p=>`✧ SunRing ✧　${Math.abs(p.lat).toFixed(4)}°${p.lat<0?'S':'N'}　${Math.abs(p.lon).toFixed(4)}°${p.lon<0?'O':'E'}`;
-  function rose(x,y,r){
-    let petals='';
-    for(let i=0;i<8;i++)petals+=`<path transform="rotate(${i*45})" d="M0 0 Q-.24 -.48 0 -1 Q.24 -.48 0 0Z"/>`;
-    return `<g transform="translate(${x} ${y}) scale(${r})" stroke-width=".045">${petals}<circle r=".19"/><circle r="1.14" stroke-dasharray=".13 .11"/></g>`;
-  }
-  function pattern(p) {
-    const ri=p.d/2-p.t, length=2*Math.PI*ri, width=+p.w;
-    const faces=p.mode==='movil2'?['A','B']:['A'];
-    const paths=[], marks=[], bh=width/faces.length;
-    for (const [idx,face] of faces.entries()) {
-      const y0=idx*bh, step=bh/14, font=Math.min(.75*step,1.7);
-      const row=m=>y0+(m+.55)*step;
-      if(idx) paths.push(poly(0,y0,length,y0));
-      paths.push(label(face,.22,y0+.14*step,font));
-      for(let m=1;m<=12;m++) {
-        const y=row(m);
-        paths.push(inscription(names[m-1],.3,y+font*.35,font*1.13));
-      }
-      const occupied=[];
-      for (let h=12;h>=0;h--) {
-        const points=[];
-        let prev=null;
-        for(let m=1;m<=12;m++) {
-          const r=ray(p,m,h,face);
-          if (!r.valid) {prev=null;continue;}
-          const x=devX(r.hit,ri), y=row(m);
-          points.push({x,y,m});
-          marks.push({angle:r.hit,z:width/2-y,hour:h,month:m,face});
-          paths.push(poly(x,Math.max(y0,y-.13*step),x,Math.min(y0+bh,y+.13*step)));
-          if(prev) {
-            const dx=x-prev.x;
-            if(Math.abs(dx)<length/2) paths.push(poly(prev.x,prev.y,x,y));
-            else {
-              const end=dx>0?0:length, virtual=x+(dx>0?-length:length);
-              const mid=prev.y+(y-prev.y)*(end-prev.x)/(virtual-prev.x);
-              paths.push(poly(prev.x,prev.y,end,mid),poly(length-end,mid,x,y));
-            }
-          }
-          prev={x,y};
-        }
-        for(const point of points) {
-          const text=String(h), tw=(text.length*.88+.22)*font;
-          const x=point.x+.18*font,y=point.y-.85*font;
-          if(x<3*font || x+tw>=length || occupied.some(box=>x<box.x+box.w&&x+tw>box.x&&Math.abs(y-box.y)<font*1.2)) continue;
-          paths.push(inscription(text,x,y+font*.85,font*1.14)); occupied.push({x,y,w:tw}); break;
-        }
-      }
-    }
-    paths.push(inscription(signature(p),length*.12,width*.055,width*.049,true));
-    return {marks,svg:svg(length,width,paths,'SunRing · Interior · base anual, día 15 · horas de mañana; tarde = 24 − lectura')};
-  }
-  function calendar(p) {
-    const fixed=p.mode==='fijo';
-    const r=p.d/2+(fixed?0:p.clearance+Number(p.g)+.35),w=+p.w, length=2*Math.PI*r,paths=[];
-    if(fixed){
-      paths.push(inscription('SunRing',length*.30,w*.55,w*.265,true),
-        inscription(signature(p).split('　').slice(1).join('　'),length*.30,w*.69,w*.064));
-      for(const cx of [.22,.66])paths.push(rose(length*cx,w*.48,w*.095));
-      for(const y of [.13,.87]){
-        paths.push(poly(.4,w*y,length-.4,w*y),poly(.4,w*y+.23,length-.4,w*y+.23));
-        for(let j=0;j<12;j++){
-          const x=(j+.5)*length/12,dir=y<.5?1:-1;
-          paths.push(`<path transform="translate(${x} ${w*y}) scale(${w*.052} ${dir*w*.052})" stroke-width=".085" d="M-3 0 Q-2.1 .1 -1.5 .75 T0 .6 Q.6 1.3 1.5 .75 T3 0 M-.42 .68 L0 1.25 .42 .68"/>`);
-        }
-      }
-      return svg(length,w,paths,'SunRing · Firma exterior del cuerpo fijo');
-    }
-    const faces=p.mode==='movil2'?['A','B']:['A'];
-    for (const [i,face] of faces.entries()) {
-      const base=i*w/faces.length,bh=w/faces.length;
-      // Transfer template wraps around the finished lips, spanning the collar.
-      const dates=names.map((name,j)=>({name,x:devX(angle(p,j+1,face),r)})).sort((a,b)=>a.x-b.x);
-      const lip=.08*w, edge=i===0?lip:w-lip,sign=i===0?-1:1;
-      const centre=(dates[0].x+dates[11].x)/2, spacing=Math.min(length*.047,lip*2.1);
-      dates.forEach(({name,x},j)=>{
-        const start=Math.max(spacing*.4,Math.min(length-11.6*spacing,centre-5.5*spacing));
-        const target=start+j*spacing;
-        paths.push(poly(x,edge,target,edge+sign*lip*.47));
-        paths.push(inscription(name,target-.32*spacing,edge+sign*lip*.72+lip*.14,lip*.43));
-      });
-      paths.push(inscription('❧ SunRing ❧',length*.46,i===0?lip*.72:w-lip*.23,lip*.65,true));
-    }
-    return svg(length,w,paths,'SunRing · Plantilla de transferencia sobre los labios fijos; índice en el borde del collar');
-  }
   let lastKey='',lastPattern;
   window.solar = function(p) {
-    const key=JSON.stringify([p.d,p.w,p.t,p.mode,p.angle,p.offset,p.lat,p.lon,p.g,p.clearance,p.gnomon,p.ap]);
-    if(key!==lastKey){lastPattern={...pattern(p),calendarSvg:calendar(p)};lastKey=key;}
+    const key=JSON.stringify([p.d,p.w,p.t,p.mode,p.angle,p.offset,p.lat,p.lon,p.place,p.shape,p.g,p.clearance,p.gnomon,p.ap]);
+    if(key!==lastKey){lastPattern=ringEngravings(p,ray,angle);lastKey=key;}
     const season=seasons[p.month-1];
     return {...lastPattern,...ray(p,p.month,p.hour,p.face,true),dec:season.dec/rad,eot:season.eot,
       utc:mod(p.hour-(4*p.lon+season.eot)/60,24)};
