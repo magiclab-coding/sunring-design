@@ -6,13 +6,15 @@ Taller paramétrico de relojes solares anulares. Abre `dist/index.html` en un na
 
 | Preajuste | Exterior × interior × ancho | Montaje |
 | --- | --- | --- |
-| Fijo | 23 × 20 × 14 mm | Cuerpo con taladro axial, rebajes y estribo de alambre conformado |
+| Fijo | 23 × 20 × 14 mm | Cuerpo de una pieza con dos muescas de suspensión, abertura avellanada y sol grabado |
 | Móvil simple | 24 × 20 × 14 mm | Cuerpo con labio integral, collar giratorio y retenedor |
 | Móvil doble | 24 × 20 × 14 mm | Dos collares independientes sobre el mismo cuerpo |
 
 Las dimensiones del fijo y del móvil simple proceden de las fichas [Helios II](https://www.helios-sonnenuhren.de/en/helios-solar-ring-ii) y [Helios I](https://www.helios-sonnenuhren.de/en/helios-solar-ring-i?sku=BR006). El doble es una variante propia. Las cotas excluyen el enganche.
 
-En el fijo, pasar el tramo recto del alambre por el taladro y conformar el segundo brazo tras el montaje. Acabar y cerrar los extremos según el proceso de joyería elegido. En el móvil, introducir el collar A desde el extremo abierto, seguido del B cuando corresponda. Alinear las orejetas y fijar únicamente el retenedor sobre su asiento. El modelo propone 0,10 mm de juego radial por lado, 0,18 mm axial en los extremos de los collares y 0,06 mm radial en el asiento para adhesivo. Validar rebabas, acabado, espesor del recubrimiento, giro y resistencia en una muestra física.
+Apoyar la cadena en las dos muescas de los cantos. El móvil simple reserva el 32 % de la anchura para la pista. Los meses de enero a junio y de julio a diciembre se graban en hombros opuestos. En el interior se leen las curvas AM/PM. La localidad y la latitud se graban en grados y minutos. El fijo conserva la escala anual por meses.
+
+El ancho admite 10 mm y la pared radial **total** admite 1 mm, incluido el collar. En el móvil, introducir el collar A desde el extremo abierto, seguido del B cuando corresponda. Alinear las muescas y fijar el retenedor sobre su asiento. El diseño propone 0,10 mm de juego radial por lado y 0,06 mm radial en el asiento para adhesivo. A 10 mm de ancho, el juego axial nominal en cada extremo del collar es 0,06 mm. Comprobar tolerancias, recubrimiento, ajuste y resistencia en una muestra del material elegido.
 
 Elegir la pieza en «Al arrastrar» y arrastrar sobre el visor. Los controles angulares permiten un ajuste fino relativo al mes seleccionado. Activar «Despiece» para identificar los componentes. En OpenSCAD seleccionar `pieza`, renderizar con F6 y exportar cada sólido individualmente.
 

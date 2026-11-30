@@ -1,8 +1,12 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const defaults={d:23,w:14,t:1.5,hook:'muescas',mode:'fijo',angle:36,ap:.4,shape:'circular',gnomon:'cónico',g:.4,offset:14,face:'A',month:6,lat:41.6488,lon:-0.8891,elev:200,hour:10,clearance:.10,metal:'acero',band:'oro',pivot:0,trimA:0,trimB:0};
+const defaults={d:23,w:14,t:1.5,place:'Zaragoza',hook:'muescas',mode:'fijo',angle:36,ap:.4,shape:'circular',gnomon:'cónico',g:.4,offset:14,face:'A',month:6,lat:41.6488,lon:-0.8891,elev:200,hour:10,clearance:.10,metal:'acero',band:'oro',pivot:0,trimA:0,trimB:0};
 let p={...defaults};
 try{Object.assign(p,JSON.parse(localStorage.getItem('sunring-design-v1')))}catch{}
+if(!p.referenceVersion&&p.mode!=='fijo'){
+ const extra=p.g+p.clearance+.35;p.d+=2*extra;p.t+=extra;
+}
+p.referenceVersion=2;p.hook='muescas';
 const options={rays:true,reset:0,zoom:1,view:'iso'};
 let tab='model',s,frame=0;
 const months='Enero Febrero Marzo Abril Mayo Junio Julio Agosto Septiembre Octubre Noviembre Diciembre'.split(' ');
@@ -15,9 +19,10 @@ function group(id,title,icon,body,extra=''){return '<details class="group" id="'
 function forms(first=false){
  const opened=new Set(first?['geometry','aperture']:Array.from(document.querySelectorAll('details[open]'),x=>x.id));
  const modes={fijo:'Fijo',movil1:'Móvil simple',movil2:'Móvil doble'};
- $('forms').innerHTML=group('geometry','Geometría y acabado','ring','<div class="tabs"><button data-preset="fijo">Fijo Ø23</button><button data-preset="movil1">Móvil Ø24</button><button data-preset="movil2">Doble Ø24</button></div>'+slider('d','Diámetro del cuerpo',20,120)+'<div class="fields">'+num('w','Ancho (mm)',14,40,.5)+num('t','Pared (mm)',.8,5,.1)+select('metal','Cuerpo',{acero:'Acero satinado',bronce:'Bronce'})+(p.mode==='fijo'?'':select('band','Collares',{oro:'Acabado oro',acero:'Acero pulido'}))+num('clearance','Juego radial (mm)',.05,.30,.01)+'<div class="full">'+select('hook','Enganche',{...(p.mode==='fijo'?{muescas:'Estribo entre muescas'}:{}),redondo:'Argolla circular',oval:'Argolla ovalada',triangular:'Argolla triangular'})+'</div></div>')+
- group('aperture','Gnomon y perforación','optics','<span class="smalllabel">Sistema de apertura</span><div class="tabs">'+Object.entries(modes).map(([v,n])=>'<button data-mode="'+v+'" aria-pressed="'+(v===p.mode)+'" class="'+(v===p.mode?'selected':'')+'">'+n+'</button>').join('')+'</div><div class="fields">'+num('angle','Ángulo base (°)',10,65,.5)+num('ap','Abertura (mm)',.3,2,.1)+select('shape','Perforación',{circular:'Circular',ranura:'Ranura',cuadrado:'Cuadrada'})+select('gnomon','Diafragma',{plano:'Plano','cónico':'Cónico'})+num('g','Espesor óptico (mm)',.1,1,.1)+(p.mode!=='fijo'?num('offset','Recorrido ± (°)',1,22,.5):'')+(p.mode==='movil2'?select('face','Cara de lectura',{A:'Cara A',B:'Cara B'}):'')+'</div>')+
- group('location','Lugar de uso','pin','<div class="fields">'+num('lat','Latitud (° norte)',-90,90,.0001)+num('lon','Longitud (° este)',-180,180,.0001)+num('elev','Altitud (m)',-430,6000,1)+'</div>','<span class="geosummary" id="coords"></span>');
+ $('forms').innerHTML=group('geometry','Geometría y acabado','ring','<div class="tabs"><button data-preset="fijo">Fijo Ø23</button><button data-preset="movil1">Móvil Ø24</button><button data-preset="movil2">Doble Ø24</button></div>'+slider('d','Diámetro exterior',20,120)+'<div class="fields">'+num('w','Ancho (mm)',10,40,.5)+num('t','Pared total (mm)',1,5,.1)+select('metal','Cuerpo',{acero:'Acero satinado',bronce:'Bronce'})+(p.mode==='fijo'?'':select('band','Collares',{oro:'Acabado oro',acero:'Acero pulido'}))+num('clearance','Juego radial (mm)',.05,.30,.01)+'</div>')+
+ group('aperture','Gnomon y perforación','optics','<span class="smalllabel">Sistema de apertura</span><div class="tabs">'+Object.entries(modes).map(([v,n])=>'<button data-mode="'+v+'" aria-pressed="'+(v===p.mode)+'" class="'+(v===p.mode?'selected':'')+'">'+n+'</button>').join('')+'</div><div class="fields">'+num('angle','Ángulo base (°)',10,65,.5)+num('ap','Abertura (mm)',.3,2,.1)+select('shape','Perforación',{circular:'Circular',ranura:'Ranura',cuadrado:'Cuadrada'})+select('gnomon','Diafragma',{plano:'Plano','cónico':'Cónico'})+num('g','Espesor óptico (mm)',.1,1,.1)+(p.mode==='movil2'?select('face','Cara de lectura',{A:'Cara A',B:'Cara B'}):'')+'</div>')+
+ group('location','Lugar de uso','pin','<div class="fields">'+'<label>Localidad<input id="place" type="text" maxlength="24"></label>'+num('lat','Latitud (° norte)',-90,90,.0001)+num('lon','Longitud (° este)',-180,180,.0001)+num('elev','Altitud (m)',-430,6000,1)+'</div>','<span class="geosummary" id="coords"></span>');
+ const place=$('place');place.value=p.place||'';place.oninput=()=>{p.place=place.value;schedule()};
  const aim=document.createElement('button');aim.className='autocal';aim.textContent='Calcular ángulo para esta latitud';aim.onclick=()=>{
    const peak=90-Math.max(0,Math.abs(p.lat)-23.44);
    p.angle=Math.max(10,Math.min(65,Math.round(peak)/2));forms();schedule()
@@ -27,11 +32,11 @@ function forms(first=false){
 }
 function update(){
  s=window.solar(p);window.drawRing($('canvas'),p,s,options);
- $('dim').textContent='Ø '+Number((p.d+(p.mode==='fijo'?0:2*(p.g+p.clearance+.35))).toFixed(2))+' × '+p.w+' mm';$('coords').textContent=Math.abs(p.lat).toFixed(2)+'° '+(p.lat>=0?'N':'S');
+ $('dim').textContent='Ø '+Number(p.d.toFixed(2))+' × '+p.w+' mm';$('coords').textContent=Math.abs(p.lat).toFixed(2)+'° '+(p.lat>=0?'N':'S');
  const minutes=Math.round(p.hour*60);$('time').textContent=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
  const utc=Math.round(s.utc*60)%1440;
  $('result').textContent='Altura solar '+s.alt.toFixed(1)+'°  ·  '+(s.valid?'Impacto a '+s.hit.toFixed(1)+'°':s.reason||'Sin lectura útil')+'  ·  '+String(Math.floor(utc/60)).padStart(2,'0')+':'+String(utc%60).padStart(2,'0')+' UTC';
- if(tab==='pattern'){const view=$('patternview');view.innerHTML='<p>Interior · día 15 de cada mes · horas solares de mañana (tarde = 24 − lectura)</p>'+ruled(s.svg)+'<p>'+ (p.mode==='fijo'?'Exterior · firma y emplazamiento':'Exterior · calendario en los labios fijos')+'</p>'+ruled(s.calendarSvg)}
+ if(tab==='pattern'){const view=$('patternview');view.innerHTML='<p>'+ (p.mode==='fijo'?'Interior · curva horaria por mes':'Interior · horas solares AM / PM')+'</p>'+ruled(s.svg)+'<p>'+ (p.mode==='fijo'?'Exterior · gnomon y rayos':'Exterior · calendario en los labios fijos')+'</p>'+ruled(s.calendarSvg)}
  try{localStorage.setItem('sunring-design-v1',JSON.stringify(p))}catch{}
 }
 function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(update)}
@@ -46,14 +51,14 @@ function ruled(svg){
 }
 const motion=document.createElement('div');motion.className='motion';document.querySelector('.visualfoot').before(motion);
 function controls(){
- const keys=p.mode==='fijo'?(p.hook==='muescas'?[['pivot','Basculación del estribo',-85,85]]:[]):p.mode==='movil1'?[['trimA','Giro del collar A',-22,22]]:[['trimA','Giro del collar A',-22,22],['trimB','Giro del collar B',-22,22]];
+ const keys=p.mode==='fijo'?[]:p.mode==='movil1'?[['trimA','Giro del collar A',-22,22]]:[['trimA','Giro del collar A',-22,22],['trimB','Giro del collar B',-22,22]];
  motion.innerHTML=keys.map(([k,title,min,max])=>`<label>${title} <output>${p[k]}°</output><input type="range" data-joint="${k}" min="${min}" max="${max}" step=".5" value="${p[k]}"></label>`).join('')+(keys.length?'<label><input id="explode" type="checkbox"> Despiece</label>':'');
  if(keys.length){const grip=document.createElement('label');grip.textContent='Al arrastrar';const sel=document.createElement('select');sel.setAttribute('aria-label','Pieza que se mueve al arrastrar');for(const [value,label] of [['camera','Cámara'],...keys.map(([k,t])=>[k,t])])sel.add(new Option(label,value));sel.onchange=()=>{options.joint=sel.value};grip.append(sel);motion.prepend(grip)}
  options.joint='camera';if($('explode'))$('explode').checked=!!options.explode;
 }
 motion.oninput=e=>{if(e.target.id==='explode')options.explode=e.target.checked;else if(e.target.dataset.joint){const k=e.target.dataset.joint;p[k]=+e.target.value;e.target.previousElementSibling.value=p[k]+'°'}schedule()};
 $('forms').addEventListener('change',e=>{if(e.target.dataset.key==='hook')controls()});
-$('forms').addEventListener('click',e=>{const preset=e.target.dataset.preset,m=preset||e.target.dataset.mode;if(m){if(preset)Object.assign(p,{d:m==='fijo'?23:22,t:m==='fijo'?1.5:1,w:14,g:m==='fijo'?.4:.55,clearance:.10,ap:.4,hook:m==='fijo'?'muescas':'redondo'});if(m!=='fijo'&&p.hook==='muescas')p.hook='redondo';Object.assign(p,{mode:m,face:'A',trimA:0,trimB:0,pivot:0});forms();controls();schedule()}});
+$('forms').addEventListener('click',e=>{const preset=e.target.dataset.preset,m=preset||e.target.dataset.mode;if(m){if(preset)Object.assign(p,{d:m==='fijo'?23:24,t:m==='fijo'?1.5:2,w:14,g:m==='fijo'?.4:.55,clearance:.10,ap:.4,hook:'muescas'});options.explode=false;Object.assign(p,{mode:m,face:'A',trimA:0,trimB:0,pivot:0});forms();controls();schedule()}});
 $('month').innerHTML=months.map((m,i)=>'<option value="'+(i+1)+'">'+m+' · día 15</option>').join('');$('month').value=p.month;$('month').onchange=e=>{p.month=+e.target.value;schedule()};
 $('hour').value=p.hour;$('hour').oninput=e=>{p.hour=+e.target.value;schedule()};
 $('rays').onchange=e=>{options.rays=e.target.checked;schedule()};
@@ -66,6 +71,7 @@ $('export').onclick=()=>{update();const out=$('outputs');out.replaceChildren();c
  entry('Modelo 3D · OpenSCAD','Sólido editable en mm. Renderiza con F6 para exportar STL.',()=>save('SunRing-'+p.mode+'.scad',window.cad(p),'text/plain'));
  entry('Grabado interior · SVG','Trazados vectoriales a escala 1:1.',()=>save('SunRing-interior.svg',s.svg,'image/svg+xml'));
  entry('Grabado exterior · SVG','Firma o calendario según el montaje.',()=>save('SunRing-exterior.svg',s.calendarSvg,'image/svg+xml'));
+ if(p.mode!=='fijo')s.bandSvg.forEach((art,i)=>entry('Grabado del collar '+(i?'B':'A')+' · SVG','Desarrollo al diámetro del collar. Centro del orificio como referencia.',()=>save('SunRing-collar-'+(i?'B':'A')+'.svg',art,'image/svg+xml')));
  entry('Plano de referencia · SVG','Reglas X/Y en milímetros fuera de la pieza.',()=>save('SunRing-plano.svg',ruled(s.svg).replace('viewBox=',`width="${Math.PI*(p.d-2*p.t)+8}mm" height="${p.w+6}mm" viewBox=`),'image/svg+xml'));
  if(p.d===64&&p.w===18&&p.t===2&&p.hook==='redondo'&&p.mode==='fijo'&&p.angle===36&&p.ap===1&&p.shape==='circular'&&p.gnomon==='cónico'&&p.g===.4){entry('Sólido listo para Blender · STL','Cuerpo fijo Ø 64 mm. Importa en milímetros.',()=>{const a=document.createElement('a');a.href='SunRing-64mm.stl';a.download='SunRing-64mm.stl';a.click()})}
  $('dialog').showModal()};
