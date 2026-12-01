@@ -1,6 +1,13 @@
 // Developments use arc length from +Y; top edge is +Z.
 const ringMonthNames='ENE FEB MAR ABR MAY JUN JUL AGO SEP OCT NOV DIC'.split(' ');
 const ringArc=(a,r)=>((a-90)%360+360)%360*Math.PI*r/180;
+const boreArc=(a,r)=>ringArc(180-a,r);
+// The bore is developed looking at its reading surface. Both renderers use
+// counterclockwise cylinder coordinates, so reverse U when applying that map.
+function boreTexture(svg){
+  const width=svg.match(/viewBox="0 0 ([\d.]+)/)[1];
+  return svg.replace('</title>',`</title><g transform="translate(${width} 0) scale(-1 1)">`).replace('</svg>','</g></svg>');
+}
 function ringEngravings(p,calculate,angle){
   const g=ringGeometry(p),w=p.w,inside=2*Math.PI*g.inner,outside=2*Math.PI*g.outer;
   const names=ringMonthNames;
@@ -28,7 +35,7 @@ function ringEngravings(p,calculate,angle){
       let last=null;const printed=[];
       for(const {m,r,y} of samples){
         if(!r.valid){last=null;continue}
-        const x=arc(r.hit,g.inner);
+        const x=boreArc(r.hit,g.inner);
         marks.push({angle:r.hit,z:r.targetZ,hour:h,month:m,face});
         if(last)inner.push(wrappedLine(last.x,last.y,x,y,inside));
         if(!last||(fixed&&Number.isInteger(m)))inner.push(line(x-.045,y,x+.045,y));
@@ -48,18 +55,18 @@ function ringEngravings(p,calculate,angle){
     const noon=marks.filter(q=>q.hour===12&&q.face===face);
     const direction=face==='B'?-1:1;
     const lastNoon=noon.length?noon.reduce((best,q)=>direction*q.angle>direction*best.angle?q:best):{angle:250};
-    const end=arc(lastNoon.angle,g.inner);
+    const end=boreArc(lastNoon.angle,g.inner);
     if(fixed){
       for(let m=1;m<=12;m++){
-        const x=end+3+(m>6?3.7:0),y=w/2-calculate(p,m,12,face).targetZ;
+        const x=(end-3-(m>6?3.7:0)+inside)%inside,y=w/2-calculate(p,m,12,face).targetZ;
         calendarLabels[m]={x,y};
         inner.push(text(names[m-1],x,y+.25,Math.min(.92,w*.071)));
       }
     }
-    const place=(p.place||'').toLocaleUpperCase('es'),x=end+direction*(fixed?10:2.1);
+    const place=(p.place||'').toLocaleUpperCase('es'),x=end-direction*(fixed?10:2.1);
     const size=Math.min(1.38,band*.14,band*1.48/Math.max(1,place.length));
     for(const wrap of [-inside,0,inside]){
-      inner.push(`<g transform="translate(${f(x+wrap)} ${f(mid)}) rotate(${direction*-90})">`,
+      inner.push(`<g transform="translate(${f(x+wrap)} ${f(mid)}) rotate(${direction*90})">`,
         text(place,0,size*.9,size),text(coord(p.lat,'N','S'),0,size*.9+1.23,Math.min(1.10,band*.108)),
         text(coord(p.lon,'E','O'),0,size*.9+2.25,Math.min(.92,band*.09)),text('SunRing',0,size*.9+3.46,Math.min(1.15,band*.12)),'</g>');
     }
@@ -116,7 +123,7 @@ function ringDatePreview(p,spot,pattern){
   const {x,y,edge,dir}=pattern.calendarLabels[fixed?p.month:face+p.month];
   const radius=fixed?g.inner:g.outer,L=2*Math.PI*radius;
   const active=fixed?x:ringArc(sunringAngle(p,p.month,face),radius);
-  const focusAngle=fixed?90+360*x/L:spot.angle;
+  const focusAngle=fixed?90-360*x/L:spot.angle;
   const toward=(focusAngle+(fixed?180:0))*Math.PI/180;
   const factor=fixed?.65:.82;
   const orbit=[Math.atan2(factor*Math.cos(toward),Math.sqrt(1-factor*factor)),Math.asin(factor*Math.sin(toward))];

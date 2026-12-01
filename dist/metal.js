@@ -78,7 +78,7 @@ void main(){
    vec2 tex=vec2(u,clamp(.5-z/W,0.,1.));
    bool inside=dot(n.xy,p.xy)<-.65*I;
    float ink=0.,accent=0.;
-   if(hit.y<1.5&&abs(n.z)<.65){vec4 mark=inside?texture2D(innerMap,tex):texture2D(outerMap,tex);ink=mark.a;accent=smoothstep(.15,.43,mark.r-mark.b);}
+   if(hit.y<1.5&&abs(n.z)<.65){vec4 mark=inside?texture2D(innerMap,vec2(1.-tex.x,tex.y)):texture2D(outerMap,tex);ink=mark.a;accent=smoothstep(.15,.43,mark.r-mark.b);}
    if(hit.y>1.5&&abs(n.z)<.65){
      bool second=mode>1.5&&abs(p.z+2.*split+trackSize.z)<abs(p.z+split-trackSize.z);
      float theta=second?other.y:other.x;
