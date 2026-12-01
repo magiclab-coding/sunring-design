@@ -14,17 +14,25 @@
     };
   }
   const seasons=starts.map(season);
-  function seasonAt(m){
-    if(Number.isInteger(m))return seasons[m-1];
+  const monthDays=m=>(starts[m]??365)-starts[m-1];
+  window.sunringDays=monthDays;
+  const dateIndex=(m,d)=>m+(d-15)/monthDays(d<15?(m===1?12:m-1):m);
+  window.sunringDate=dateIndex;
+  function ordinal(m){
+    m=1+mod(m-1,12);
     const i=Math.floor(m)-1;
-    return season(starts[i]+(m-i-1)*((starts[i+1]||365)-starts[i]));
+    return mod(starts[i]+14+(m-i-1)*monthDays(i+1),365);
+  }
+  function seasonAt(m){
+    if(Number.isInteger(m)&&m>=1&&m<=12)return seasons[m-1];
+    return season(ordinal(m)-14);
   }
   function angle(p,m,face) {
     if (p.mode === 'fijo') return +p.angle;
     const a = calibratedAngle(p,seasonAt(m).dec);
     return p.mode === 'movil2' && face === 'B' ? 180-a : a;
   }
-  window.sunringAngle = angle;
+  window.sunringAngle=(p,m,face)=>angle(p,dateIndex(m,Math.min(p.day||15,monthDays(m))),face);
   const axialFraction=delta=>Math.max(-1,Math.min(1,Math.sin(delta)/Math.sin(23.44*rad)));
   function readingZ(p,delta,face){
     const g=ringGeometry(p),dual=p.mode==='movil2';
@@ -54,7 +62,15 @@
     }
     if(angleCache.size>5000)angleCache.clear();angleCache.set(key,best);return best;
   }
-  window.sunringSweep=p=>Math.max(...seasons.map((_,j)=>Math.abs(angle(p,j+1,'A')-p.angle)))+Math.acos(ringGeometry(p).inner/ringGeometry(p).optical)/rad+4;
+  let sweepKey,sweep;
+  window.sunringSweep=p=>{
+    const key=[p.mode,p.d,p.t,p.g,p.clearance,p.w,p.lat,p.angle].join('/');
+    if(key!==sweepKey){
+      const span=Math.max(...Array.from({length:72},(_,i)=>Math.abs(angle(p,1+i/6,'A')-p.angle)));
+      sweep=span+Math.acos(ringGeometry(p).inner/ringGeometry(p).optical)/rad+4;sweepKey=key;
+    }
+    return sweep;
+  };
   function ray(p,m,hour,face,manual=false) {
     const two = p.mode === 'movil2', b = two && face === 'B';
     const geo=ringGeometry(p),ri=geo.inner,rg=geo.optical;
@@ -65,8 +81,10 @@
     const alt = altitude/rad, sunAngle = b ? Math.PI-altitude : altitude;
     const nx = Math.cos(ar), ny = Math.sin(ar);
     const sy=Math.sin(sunAngle),horizontal=Math.cos(sunAngle);
-    const band=p.w/(two?2:1);
-    const targetZ=p.mode==='fijo'?p.w/2-(m+.55)*band/14:readingZ(p,delta,face);
+    // Two calendar scales share the wall between the December and June solstices.
+    const phase=mod(ordinal(m)-354,365);
+    const seasonal=phase<=182?phase/182:(365-phase)/183;
+    const targetZ=p.mode==='fijo'?p.w*.64*(seasonal-.5):readingZ(p,delta,face);
     // Yaw the suspended ring around vertical until the spot reaches the month row.
     const axial=Math.abs(targetZ-z);
     function chord(yaw){
@@ -75,7 +93,7 @@
       const disc=(rg*dot)**2-plane*(rg*rg-ri*ri);
       if(dot<=0||disc<=0||plane<1e-10)return null;
       const length=(rg*dot+Math.sqrt(disc))/plane;
-      return {length,sx,dot,dz:length*sz};
+      return {length,near:(rg*dot-Math.sqrt(disc))/plane,sx,dot,dz:length*sz};
     }
     let solution=chord(0),lo=0,hi=0;
     if(solution&&axial>1e-8){
@@ -101,7 +119,12 @@
     if(hit!==null && p.mode!=='fijo') {
       const windowCenter=b?180-p.angle:+p.angle;
       const half=Math.min(175,window.sunringSweep(p));
-      if(Math.abs(targetZ-z)<geo.windowHalf && Math.abs(mod(hit-windowCenter+180,360)-180)<=half) {
+      const near=solution.near;
+      const entry=Math.atan2(rg*ny-near*sy,rg*nx-near*sx)/rad;
+      if(Math.abs((targetZ-z)*near/length)>geo.windowHalf || Math.abs(mod(entry-windowCenter+180,360)-180)>half){
+        reason='Rayo central recortado por la ventana de entrada';hit=null;
+      }else if((Math.abs(targetZ-z)<geo.windowHalf && Math.abs(mod(hit-windowCenter+180,360)-180)<=half) ||
+        (two && Math.abs(targetZ+z)<geo.windowHalf && Math.abs(mod(hit-(180-windowCenter)+180,360)-180)<=half)) {
         reason='El impacto cae en la ventana del cuerpo';hit=null;
       }
     }
@@ -111,8 +134,9 @@
   window.solar = function(p) {
     const key=JSON.stringify([p.d,p.w,p.t,p.mode,p.angle,p.offset,p.lat,p.lon,p.place,p.shape,p.g,p.clearance,p.gnomon,p.ap]);
     if(key!==lastKey){lastPattern=ringEngravings(p,ray,angle);lastKey=key;}
-    const season=seasons[p.month-1];
-    return {...lastPattern,...ray(p,p.month,p.hour,p.face,true),dec:season.dec/rad,eot:season.eot,
+    const date=dateIndex(p.month,p.day||15),season=seasonAt(date),spot=ray(p,date,p.hour,p.face,true);
+    const preview=ringDatePreview(p,spot,lastPattern);
+    return {...lastPattern,...preview,...spot,dec:season.dec/rad,eot:season.eot,
       utc:mod(p.hour-(4*p.lon+season.eot)/60,24)};
   };
 })();
