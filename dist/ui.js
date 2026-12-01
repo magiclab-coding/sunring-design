@@ -47,11 +47,12 @@ $('forms').addEventListener('input',e=>{const el=e.target,k=el.dataset.key;if(!k
 $('forms').addEventListener('focusout',e=>{const el=e.target;if(el.dataset.key&&!el.checkValidity())el.value=p[el.dataset.key]});
 function ruled(svg){
  const [,width,height]=svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)/).map(Number);
+ const direction=svg.includes('Escala horaria interior')?'horario':'antihorario';
  let guides='<g fill="#445e61" stroke="#789094" stroke-width=".06" font-family="monospace" font-size=".85">';
  for(let x=0;x<=width;x++){guides+=`<path d="M${x} 0v-${x%5?.28:.65}"/>`;if(x%5===0)guides+=`<text stroke="none" x="${x}" y="-1">${x}</text>`}
  for(let y=0;y<=height;y++){guides+=`<path d="M0 ${y}h-${y%5?.28:.65}"/>`;if(y%5===0)guides+=`<text stroke="none" x="-1" y="${y+.25}" text-anchor="end">${y}</text>`}
  const clipped=svg.replace(/width="[^"]+" height="[^"]+"/,`width="${width}" height="${height}" overflow="hidden"`);
- return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 ${width+8} ${height+6}"><text x="0" y="-2.6" font-size=".9">X → desarrollo (mm)　·　Y ↓ desde el borde +Z (mm)</text>${guides}</g><rect width="${width}" height="${height}" fill="#faf7ed" stroke="#999" stroke-width=".06"/>${clipped}</svg>`;
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 ${width+8} ${height+6}"><text x="0" y="-2.6" font-size=".9">X → ${direction} desde +Z (mm)　·　Y ↓ desde el canto +Z (mm)</text>${guides}</g><rect width="${width}" height="${height}" fill="#faf7ed" stroke="#999" stroke-width=".06"/>${clipped}</svg>`;
 }
 const motion=document.createElement('div');motion.className='motion';document.querySelector('.visualfoot').before(motion);
 function controls(){

@@ -85,7 +85,7 @@
     function proj(x,y,z){const q=[x,y,z+gap];return [W/2+scale*dot(q,vx),H*.51-scale*dot(q,vy),dot(q,eye)]}
     const pt=(r,a,z)=>proj(r*Math.cos(a),r*Math.sin(a),z);
     const back=ctx.createRadialGradient(W*.5,H*.43,0,W*.5,H*.5,W*.75);back.addColorStop(0,'#556168');back.addColorStop(1,'#152126');ctx.fillStyle=back;ctx.fillRect(0,0,W,H);
-    const parts=[],img=svg=>texture(svg,()=>tick(st)),ext=img(s.previewOuter),interior=img(s.previewInner);
+    const parts=[],img=svg=>texture(svg,()=>tick(st)),ext=img(s.previewOuter),interior=img(boreTexture(s.previewInner));
     function face(v,color,map,uv){parts.push({v,color,map,uv,depth:v.reduce((n,q)=>n+q[2],0)/v.length})}
     function shade(n,metal){
       const e=dot(n,eye),r=n.map((x,j)=>2*e*x-eye[j]);
