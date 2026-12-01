@@ -1,6 +1,6 @@
 # SunRing Design
 
-Taller paramétrico de relojes solares anulares. Abre `dist/index.html` en un navegador con WebGL. La aplicación calcula la hora solar aparente para el día 15 de cada mes.
+Taller paramétrico de relojes solares anulares. Abre `dist/index.html` y selecciona mes y día de un año común. En el móvil, el collar gira hasta la fecha del calendario exterior. En el fijo, una guía naranja señala la lectura en la pared interior. El patrón 2D también muestra la selección. Los SVG para láser contienen únicamente el grabado permanente.
 
 ## Modelos y montaje
 

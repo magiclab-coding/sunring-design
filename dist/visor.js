@@ -58,6 +58,7 @@
       st.pitch=options.view==='front'?0:.55;
       st.magnify=1;
     }
+    if(options.dateFocus!==st.options.dateFocus)[st.yaw,st.pitch]=s.orbit;
     Object.assign(st,{p,s,options:{...options}});
     tick(st);
   };
@@ -84,7 +85,7 @@
     function proj(x,y,z){const q=[x,y,z+gap];return [W/2+scale*dot(q,vx),H*.51-scale*dot(q,vy),dot(q,eye)]}
     const pt=(r,a,z)=>proj(r*Math.cos(a),r*Math.sin(a),z);
     const back=ctx.createRadialGradient(W*.5,H*.43,0,W*.5,H*.5,W*.75);back.addColorStop(0,'#556168');back.addColorStop(1,'#152126');ctx.fillStyle=back;ctx.fillRect(0,0,W,H);
-    const parts=[],img=svg=>texture(svg,()=>tick(st)),ext=img(s.calendarSvg),interior=img(s.svg);
+    const parts=[],img=svg=>texture(svg,()=>tick(st)),ext=img(s.previewOuter),interior=img(s.previewInner);
     function face(v,color,map,uv){parts.push({v,color,map,uv,depth:v.reduce((n,q)=>n+q[2],0)/v.length})}
     function shade(n,metal){
       const e=dot(n,eye),r=n.map((x,j)=>2*e*x-eye[j]);
@@ -92,12 +93,13 @@
       const tint=metal==='oro'?[237,185,91]:metal==='bronce'?[203,148,101]:[212,222,228];
       return 'rgb('+tint.map(x=>Math.min(255,Math.round(x*Math.sqrt(light)))).join(',')+')';
     }
-    function sleeve(ri,ro,lo,hi,shift,metal,map,theta=0,bore=null,body=false){
+    function sleeve(ri,ro,lo,hi,shift,metal,map,theta=0,bore=null,body=false,opening=null){
       const N=200;
       function ends(a){const x=ro*Math.cos(a),dip=body&&Math.sin(a)>0?Math.sqrt(Math.max(0,g.notch**2-x*x)):0;
         return [lo+(Math.abs(lo+half)<1e-6?dip:0),hi-(Math.abs(hi-half)<1e-6?dip:0)]}
       for(let j=0;j<N;j++){
         const a=Math.PI/2+theta+j*TAU/N,b=a+TAU/N,m=(a+b)/2,normal=[Math.cos(m),Math.sin(m),0];
+        if(opening&&Math.cos(m-opening.center)>opening.cosSweep)continue;
         const [l,h]=ends(a),[L,J]=ends(b);
         for(const [r,sign] of [[ro,1],[ri,-1]]){
           const n=normal.map(v=>v*sign);if(dot(n,eye)<=0)continue;
@@ -121,7 +123,14 @@
     if(!mobile)sleeve(g.inner,g.outer,-half,half,0,p.metal,ext,0,[p.angle*DEG,0],true);
     else{
       sleeve(g.inner,g.outer,g.span/2,half,0,p.metal,ext,0,null,true);
-      sleeve(g.inner,g.track,-g.span/2,g.span/2,0,p.metal,null,0,null,true);
+      const windows=(dual?[-g.center,g.center]:[0]).map(z=>({z,center:(z<0?180-p.angle:p.angle)*DEG,cosSweep:Math.cos(Math.min(175,sunringSweep(p))*DEG)}));
+      let floor=-g.span/2;
+      for(const win of windows){
+        sleeve(g.inner,g.track,floor,win.z-g.windowHalf,0,p.metal,null,0,null,true);
+        sleeve(g.inner,g.track,win.z-g.windowHalf,win.z+g.windowHalf,0,p.metal,null,0,null,true,win);
+        floor=win.z+g.windowHalf;
+      }
+      sleeve(g.inner,g.track,floor,g.span/2,0,p.metal,null,0,null,true);
       sleeve(g.inner,g.seat,-half,-g.span/2,0,p.metal,null,0,null,true);
       sleeve(g.seat+.06,g.outer,-half,-g.span/2,-3*gap,p.metal,ext,0,null,true);
       (dual?['A','B']:['A']).forEach((side,i)=>{const a=(sunringAngle(p,p.month,side)+(i?p.trimB:p.trimA))*DEG,z=i?-g.center:g.center;
