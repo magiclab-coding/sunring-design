@@ -77,8 +77,8 @@ void main(){
    float z=p.z;if(mode>.5&&p.z< -W*.5+lip+.01&&hit.y<1.5)z+=split*3.;
    vec2 tex=vec2(u,clamp(.5-z/W,0.,1.));
    bool inside=dot(n.xy,p.xy)<-.65*I;
-   float ink=0.;
-   if(hit.y<1.5&&abs(n.z)<.65)ink=inside?texture2D(innerMap,tex).a:texture2D(outerMap,tex).a;
+   float ink=0.,accent=0.;
+   if(hit.y<1.5&&abs(n.z)<.65){vec4 mark=inside?texture2D(innerMap,tex):texture2D(outerMap,tex);ink=mark.a;accent=smoothstep(.15,.43,mark.r-mark.b);}
    if(hit.y>1.5&&abs(n.z)<.65){
      bool second=mode>1.5&&abs(p.z+2.*split+trackSize.z)<abs(p.z+split-trackSize.z);
      float theta=second?other.y:other.x;
@@ -90,7 +90,7 @@ void main(){
    if(bounce.y>.5)illumination=mix(illumination,(bounce.y<1.5?bodyColor:bandColor)*.35,.65);
    vec3 radiance=tint*(.12+.20*max(dot(n,normalize(vec3(-.5,.9,.6))),0.)+illumination+grain);
    col=1.-exp(-radiance*.94);
-   col=mix(col,vec3(.054,.046,.04),ink*.94);
+   col=mix(col,mix(vec3(.054,.046,.04),vec3(.98,.16,.025),accent),ink*.94);
  }
  if(valid>.5&&split<.01){
    vec3 a=vec3(lightRay.z*vec2(cos(lightRay.x),sin(lightRay.x)),lightRay.w);
@@ -118,7 +118,7 @@ function studio(canvas){
  const a=gl.getAttribLocation(program,'position');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
  const loc=name=>gl.getUniformLocation(program,name);
  const u=(name,...values)=>gl['uniform'+values.length+'f'](loc(name),...values);
- let params,yaw=.93,pitch=.55,zoom=1,frame=0,prevView,prevReset;
+ let params,yaw=.93,pitch=.55,zoom=1,frame=0,prevView,prevReset,prevFocus;
  const queue=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(draw)};
  const maps=['innerMap','outerMap','bandA','bandB'].map((name,i)=>{
    const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex);
@@ -157,7 +157,8 @@ function studio(canvas){
  canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.4,Math.min(3,zoom*Math.exp(-e.deltaY*.001)));queue()},{passive:false});
  new ResizeObserver(queue).observe(canvas);
  return (p,s,o)=>{if(prevView!==o.view||prevReset!==o.reset){yaw=o.view==='front'?0:.93;pitch=o.view==='front'?0:.55;zoom=1;prevView=o.view;prevReset=o.reset}
-   params=[p,s,o];maps[0](s.svg);maps[1](s.calendarSvg);maps[2](s.bandSvg[0]);maps[3](s.bandSvg[1]||s.bandSvg[0]);queue()};
+   if(prevFocus!==o.dateFocus){[yaw,pitch]=s.orbit;prevFocus=o.dateFocus}
+   params=[p,s,o];maps[0](s.previewInner);maps[1](s.previewOuter);maps[2](s.bandSvg[0]);maps[3](s.bandSvg[1]||s.bandSvg[0]);queue()};
 }
 window.drawRing=(canvas,p,s,o)=>{
  if(render===undefined){try{render=studio(canvas)}catch(err){console.error(err);render=null}}

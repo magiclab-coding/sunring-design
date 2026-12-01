@@ -8,7 +8,7 @@ function ringGeometry(p){
   const center=dual?span*.25:0;
   return {outer,inner,optical,track,bandWall,gap,span,center,halfBand,axialGap,
     seat:track-Math.min(.28,(track-inner)*.38),notch:Math.min(1.05,p.w*.072),
-    windowHalf:Math.min(halfBand-.10,Math.max(.48,p.ap*(p.shape==='ranura'?1.25:.65)+.22))};
+    windowHalf:halfBand-.10};
 }
 function sunlightEngraving(p){
   const g=ringGeometry(p),depth=p.mode==='fijo'?p.t:g.bandWall;

@@ -12,12 +12,12 @@
     return `// SunRing · modelo óptico y mecánico · unidades: milímetros
 // OpenSCAD: elegir pieza, renderizar (F6) y exportar STL.
 // Eje Z axial, +Y arriba. Ángulo desde +X en sentido antihorario.
-// El diámetro nominal corresponde al cuerpo; labios y orejetas sobresalen.
+// Diámetro exterior acabado. La cadena apoya en las muescas de los cantos.
 // El SVG del proyecto se graba en la pared interior antes del montaje final.
 d = ${number(p.d)};
 w = ${number(p.w)};
 t = ${number(p.t)};
-enganche = ${literal(p.hook)}; // [redondo,oval,triangular]
+enganche = "muescas";
 modo = ${literal(p.mode)}; // [fijo,movil1,movil2]
 forma = ${literal(p.shape)}; // [circular,ranura,cuadrado]
 diafragma = ${literal(p.gnomon)}; // [plano,cónico]
@@ -25,7 +25,7 @@ apertura = ${number(p.ap)}; // ancho tangencial
 g = ${number(p.g)}; // espesor radial del diafragma
 angulo = ${number(p.angle)};
 recorrido = ${number(p.offset)};
-// Las posiciones del día 15 se recalculan en la app al modificar el emplazamiento.
+// Posiciones para el día ${number(p.day||15)} de cada mes, limitado al último día del mes.
 posiciones = ${JSON.stringify(months)};
 mes = ${number(p.month)}; // [1:12]
 pieza = "montaje"; // [montaje,cuerpo,collar_A,collar_B,retenedor]
@@ -52,7 +52,7 @@ assert(!movil || ancho_col>0,"Anchura insuficiente para las holguras");
 function posicion(B) = B ? 180-posiciones[mes-1]+${number(p.trimB)} : posiciones[mes-1]+${number(p.trimA)};
 function zopt(B) = doble ? (B ? -1 : 1)*span/4 : 0;
 function axial(B) = zopt(B);
-function ventana_z()=2*min(ancho_col/2-0.10,max(0.48,apertura*(forma=="ranura"?1.25:0.65)+0.22));
+function ventana_z()=ancho_col-0.20;
 function barrido()=min(175,${number(window.sunringSweep(p))});
 module aro(r1,r2,z1,z2) {
   redondeo=min(0.12,(r2-r1)*0.14,(z2-z1)*0.06);
