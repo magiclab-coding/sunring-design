@@ -30,10 +30,27 @@
         </div>
         <div id="motion"></div>
         <section id="patterns" hidden>
-          <div class="patternhead"><h1>Inscripciones</h1><label><input id="flourish" type="checkbox"> Florituras</label><label><input id="grid" type="checkbox"> Retícula 5 mm</label></div>
+          <div class="patternhead"><h1>Inscripciones</h1><label><input id="flourish" type="checkbox"> Florituras</label><label><input id="guides" type="checkbox" checked> Mecanizados</label><label><input id="grid" type="checkbox"> Retícula 5 mm</label></div>
           <div id="faces"></div>
+          <div class="alignment">
+            <button id="grip" aria-pressed="false">✥ Arrastrar grabado</button>
+            <label>Giro <input id="degrees" type="number" step=".1" min="-360" max="360"> °</label>
+            <button id="zero">Volver a 0°</button>
+            <span id="overlap" role="status"></span>
+          </div>
+          <details id="orn"><summary>Sol y aro central</summary>
+            <div class="radial">
+              <label>Motivo<select id="kind" data-art="style"><option value="alternos">Alternos</option><option value="rectos">Rectos</option><option value="curvos">Curvos</option><option value="svg">SVG propio</option><option value="ninguno">Sin motivo</option></select></label>
+              <label>Rayos<input type="number" data-art="count" min="3" max="144" step="1"></label>
+              <label>Trazo · mm<input type="number" data-art="weight" min=".01" max=".6" step=".01"></label>
+              <label>Ø aro · mm<input type="number" data-art="diameter" min="0" max="40" step="any"></label>
+              <label id="lengthTitle"><span>Radio final · mm</span><input type="number" data-art="length" min="0" max="180" step="any"></label>
+              <label>Orientación · °<input type="number" data-art="phase" min="-360" max="360" step="any"></label>
+            </div>
+            <div class="actions"><button id="custom">↑ Cargar motivo SVG</button><input id="motif" type="file" accept=".svg,image/svg+xml" hidden><button id="standard">Restablecer sol</button><small id="hint"></small></div>
+          </details>
           <div class="proof"><div class="sheet"><div id="patternview"></div></div><div id="detail" aria-label="Detalle vertical"></div></div>
-          <div class="actions"><button id="down">↓ Descargar SVG</button><button id="load">↑ Importar SVG</button><button id="restore">Recuperar original</button><input id="file" type="file" accept=".svg,image/svg+xml" hidden></div>
+          <div class="actions"><button id="down">↓ SVG láser</button><button id="layered">↓ SVG por capas</button><button id="load">↑ Importar SVG</button><button id="restore">Recuperar original</button><input id="file" type="file" accept=".svg,image/svg+xml" hidden></div>
           <div id="notice" role="status"></div>
         </section>
       </section>
@@ -53,5 +70,5 @@
 <dialog id="dialog"><form method="dialog"><button class="close" aria-label="Cerrar">×</button></form><h2>Exportar diseño</h2><div id="outputs"></div></dialog>
 <script src="geometry.js"></script><script src="engraving.js"></script><script src="solar.js"></script>
 <script src="cad.js"></script><script src="visor.js"></script><script src="metal.js"></script>
-<script src="artwork.js"></script><script src="ui.js"></script>
+<script src="layout.js"></script><script src="artwork.js"></script><script src="editor.js"></script><script src="ui.js"></script>
 </body></html>

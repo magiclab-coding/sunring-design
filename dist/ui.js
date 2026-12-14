@@ -34,7 +34,7 @@ let k='interior',message='',resetSheet=true,playing=false,turning=false;
 const refresh=gestures($('patternview'));
 function update(){
  s=combine(p);
- $('flourish').disabled=s.art.interior!==s.base.interior;
+ $('flourish').disabled=!!s.external.interior;
  if(p.mode==='fijo'&&!options.focusMonth){const a=p.angle*Math.PI/180;s.orbit=[Math.atan2(.8*Math.cos(a),.6),Math.asin(.8*Math.sin(a))]}
  if(options.aim&&s.valid){
    const t=(s.hit+180)*Math.PI/180;
@@ -46,6 +46,8 @@ function update(){
  const minutes=Math.round(p.hour*60);$('time').textContent=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
  const utc=Math.round(s.utc*60)%1440;
  $('result').textContent='Altura solar '+s.alt.toFixed(1)+'°  ·  '+(s.valid?'Impacto a '+s.hit.toFixed(1)+'°':s.reason||'Sin lectura útil')+'  ·  '+String(Math.floor(utc/60)).padStart(2,'0')+':'+String(utc%60).padStart(2,'0')+' UTC';
+ const moved=Object.keys(s.art).filter(key=>settings(p,key).turn&&(!key.startsWith('collar')||p.mode!=='fijo'));
+ if(moved.length)$('result').textContent+=' · Giro manual en '+moved.map(key=>surfaces[key]).join(', ')+'. Verifica la calibración.';
  $('hour').value=minutes;
  $('aim').disabled=!s.valid;
  $('explode').hidden=p.mode==='fijo';
@@ -59,25 +61,16 @@ function update(){
    }
    for(const b of faces.children)b.setAttribute('aria-pressed',b.dataset.id===k);
    $('patternview').innerHTML=sheetPreview(p,s,k,$('grid').checked,options.rays);
-   refresh(resetSheet);resetSheet=false;
+   syncEditor();inspectInk();refresh(resetSheet);resetSheet=false;
    $('restore').disabled=!edit(p,k);
-   const desc=s.art[k]!==s.base[k]?'Personalizado · comprueba el dibujo antes de grabar.':'Original';
+   const desc=s.external[k]?'Personalizado · comprueba el dibujo antes de grabar.':'Original';
    $('notice').textContent=[message,desc,dimensions(s.art[k]).join(' × ')+' mm',s.stale.length?'SVG en pausa por cambio de diseño · '+s.stale.join(', '):'',s.missing.length?'Sin espacio para '+s.missing.join(', '):'', 'Doble toque para ampliar o restablecer'].filter(Boolean).join('   ·   ');
  }
- if(!playing)try{localStorage.setItem('sunring-design-v1',JSON.stringify(p))}catch{}
+ if(!playing)try{localStorage.setItem('sunring-design-v1',JSON.stringify(p))}catch{if(tab==='pattern')$('notice').textContent+=' · Sin espacio local. Descarga el SVG antes de cerrar.'}
 }
 function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(update)}
 $('forms').addEventListener('input',e=>{const el=e.target,k=el.dataset.key;if(!k||!el.checkValidity())return;p[k]=el.type==='number'||el.type==='range'?Number(el.value):el.value;document.querySelectorAll('[data-key="'+k+'"]').forEach(other=>{if(other!==el)other.value=p[k]});schedule()});
 $('forms').addEventListener('focusout',e=>{const el=e.target;if(el.dataset.key&&!el.checkValidity())el.value=p[el.dataset.key]});
-function ruled(svg){
- const [,width,height]=svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)/).map(Number);
- const direction=svg.includes('data-sunring="interior"')?'horario':'antihorario';
- let guides='<g fill="#445e61" stroke="#789094" stroke-width=".06" font-family="monospace" font-size=".85">';
- for(let x=0;x<=width;x++){guides+=`<path d="M${x} 0v-${x%5?.28:.65}"/>`;if(x%5===0)guides+=`<text stroke="none" x="${x}" y="-1">${x}</text>`}
- for(let y=0;y<=height;y++){guides+=`<path d="M0 ${y}h-${y%5?.28:.65}"/>`;if(y%5===0)guides+=`<text stroke="none" x="-1" y="${y+.25}" text-anchor="end">${y}</text>`}
- const clipped=svg.replace(/width="[^"]+" height="[^"]+"/,`width="${width}" height="${height}" overflow="hidden"`);
- return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 ${width+8} ${height+6}"><text x="0" y="-2.6" font-size=".9">X → ${direction} desde +Z (mm)　·　Y ↓ desde el canto +Z (mm)</text>${guides}</g><rect width="${width}" height="${height}" fill="#faf7ed" stroke="#999" stroke-width=".06"/>${clipped}</svg>`;
-}
 const motion=$('motion');
 function controls(){
  const keys=p.mode==='fijo'?[]:p.mode==='movil1'?[['trimA','Giro del collar A',-22,22]]:[['trimA','Giro del collar A',-22,22],['trimB','Giro del collar B',-22,22]];
@@ -138,8 +131,9 @@ $('turn').onclick=()=>{turning=!turning;run()};
 $('play').onclick=()=>{playing=!playing;run()};
 $('down').onclick=()=>{update();save('SunRing-'+k+'.svg',s.art[k],'image/svg+xml')};
 $('load').onclick=()=>$('file').click();
-function replaceArt(svg){
- const id=artKey(p,k);edits[id]=svg?{svg,sig:signature(p)}:null;
+function replaceArt(svg,angle=0){
+ settings(p,k).turn=0;
+ const id=artKey(p,k);edits[id]=svg?{svg,angle,sig:signature(p)}:null;
  message=svg?'SVG aplicado':'Original recuperado';
  try{if(svg)localStorage.setItem(id,JSON.stringify(edits[id]));else localStorage.removeItem(id)}
  catch{message+=' · no se pudo guardar en este navegador'}
@@ -153,7 +147,9 @@ $('file').onchange=async e=>{
    if(file.size>1500000)throw Error('Máximo 1,5 MB.');
    const content=await new Response(file).text();
    if(key!==k||sig!==signature(p))throw Error('El diseño cambió durante la carga.');
-   replaceArt(validatedSvg(content,s.base[k],k));
+   const svg=validatedSvg(content,s.base[k],k);
+   const phase=new DOMParser().parseFromString(content,'image/svg+xml').documentElement.getAttribute('data-phase');
+   replaceArt(svg,phase===null?mount(p,k).angle:Number(phase)||0);
  }catch(err){message=err.message;schedule()}
 };
 function save(name,body,type){const url=URL.createObjectURL(new Blob([body],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
@@ -162,6 +158,6 @@ $('export').onclick=()=>{update();const out=$('outputs');out.replaceChildren();i
  entry('Grabado interior · SVG','Trazados vectoriales a escala 1:1.',()=>save('SunRing-interior.svg',s.svg,'image/svg+xml'));
  entry('Grabado exterior · SVG','Firma o calendario según el montaje.',()=>save('SunRing-exterior.svg',s.calendarSvg,'image/svg+xml'));
  if(p.mode!=='fijo')s.bandSvg.forEach((art,i)=>entry('Grabado del collar '+(i?'B':'A')+' · SVG','Desarrollo al diámetro del collar. Centro del orificio como referencia.',()=>save('SunRing-collar-'+(i?'B':'A')+'.svg',art,'image/svg+xml')));
- entry('Plano de referencia · SVG','Reglas X/Y en milímetros fuera de la pieza.',()=>save('SunRing-plano.svg',ruled(s.svg).replace('viewBox=',`width="${Math.PI*(p.d-2*p.t)+8}mm" height="${p.w+6}mm" viewBox=`),'image/svg+xml'));
+ for(const key of Object.keys(s.art))entry('Plano · '+surfaces[key],'SVG en seis capas con mecanizado, escalas y ejes.',()=>save('SunRing-'+key+'-capas.svg',plan(p,key,s.art[key]),'image/svg+xml'));
  $('dialog').showModal()};
-forms(true);controls();schedule();
+bindEditor();forms(true);controls();schedule();

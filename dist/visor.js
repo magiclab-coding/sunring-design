@@ -134,7 +134,7 @@
       sleeve(g.inner,g.seat,-half,-g.span/2,0,p.metal,null,0,null,true);
       sleeve(g.seat+.06,g.outer,-half,-g.span/2,-3*gap,p.metal,ext,0,null,true);
       (dual?['A','B']:['A']).forEach((side,i)=>{const a=(sunringAngle(p,p.month,side)+(i?p.trimB:p.trimA))*DEG,z=i?-g.center:g.center;
-        sleeve(g.optical,g.optical+g.bandWall,z-g.halfBand,z+g.halfBand,-(i+1)*gap,p.band,img(s.bandSvg[i]),a,[a,z])});
+        sleeve(g.optical,g.optical+g.bandWall,z-g.halfBand,z+g.halfBand,-(i+1)*gap,p.band,img(s.bandSvg[i]),0,[a,z])});
     }
     parts.sort((a,b)=>a.depth-b.depth);
     for(const {v,color,map,uv} of parts){

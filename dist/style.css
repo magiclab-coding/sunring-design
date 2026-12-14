@@ -119,3 +119,32 @@ dialog::backdrop{background:#04090ac9;backdrop-filter:blur(5px)}
 #detail svg{height:240px}#patternview{min-height:88px}#detail{padding:5px}
 #motion label{min-width:88px}#motion select{max-width:34%}
 }
+
+.alignment,.radial{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.alignment{margin:12px 0}.alignment input#degrees{display:inline-block;width:90px;padding:7px;margin:0}
+.alignment button,#orn button{min-height:38px;font-size:13px;padding:6px 12px}
+#overlap{font-size:13px;color:#8fd7cd;margin-left:auto}
+#overlap.alert{color:#ffa98e;font-weight:600}
+.radial{display:grid;grid-template-columns:1.35fr repeat(5,1fr);margin-bottom:12px}
+.radial>*{min-width:0}
+#hint{color:var(--muted)}
+#patternview.dragging{cursor:ew-resize}
+#orn[open]{border-bottom:1px solid var(--line)}
+#patternview svg{user-select:none;-webkit-user-select:none}
+@media(max-width:780px){
+.radial{grid-template-columns:1fr 1fr 1fr;gap:8px}
+.radial input,.radial select{padding:6px}
+.alignment{gap:7px}.alignment button{padding:5px 8px}
+#overlap{margin:0}#degrees{max-width:70px}#zero{font-size:12px}
+#orn summary{padding:10px 0}
+#detail svg{height:184px}
+}
+
+#patternview>svg{height:auto}
+#detail svg{height:290px}
+@media(max-width:780px){
+ #detail svg{height:180px}
+ .patternhead{gap:7px}.patternhead label{font-size:12px}
+ #patterns .patternhead input{width:15px;height:15px}
+ #patterns .alignment #zero{font-size:0}#patterns .alignment #zero:after{content:"↺";font-size:17px}
+}

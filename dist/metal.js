@@ -91,7 +91,7 @@ void main(){
    if(hit.y>1.5&&hit.y<2.5&&abs(n.z)<.65){
      bool second=mode>1.5&&abs(p.z+2.*split+trackSize.z)<abs(p.z+split-trackSize.z);
      float theta=second?other.y:other.x;
-     vec2 uvBand=vec2(fract(u-theta/(2.*pi)+1.),clamp(.5-(p.z+(second?2.:1.)*split)/W,0.,1.));
+     vec2 uvBand=vec2(u,clamp(.5-(p.z+(second?2.:1.)*split)/W,0.,1.));
      ink=second?texture2D(bandB,uvBand).a:texture2D(bandA,uvBand).a;
    }
    float grain=sin(z*170.+sin(a*13.)*.6)*.018;

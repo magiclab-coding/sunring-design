@@ -126,18 +126,8 @@ function ringEngravings(p,calculate,angle){
     }
     if(p.flourish)inner.label('Filigrana',end-dir*(offset+.45),legendY,Math.min(clearWidth*.26,sz),90*dir,{dir:-dir,range:dual?4:10,zone,ornament:true});
   }
-  function sun(sheet,r,a,z,moving){
-    const x=ringArc(a,r),y=w/2-z,edge=moving?g.halfBand-.095:w*.40;
-    for(let j=0;j<32;j++){
-      const t=j*Math.PI/16,c=Math.cos(t),v=Math.sin(t);
-      const start=mouth+.12+(p.shape==='ranura'?Math.abs(v)*.7*p.ap:0);
-      const finish=moving?Math.min(sheet.length*.49,edge/Math.max(.0001,Math.abs(v))):edge*(j%2?.83:1);
-      if(finish>start)sheet.line(x+c*start,y+v*start,x+c*finish,y+v*finish,j%2?.058:.09);
-    }
-  }
   const slots=[];
-  if(fixed)sun(outer,g.outer,p.angle,0,false);
-  else for(const [i,face] of faces.entries()){
+  if(!fixed)for(const [i,face] of faces.entries()){
     for(const side of [-1,1]){
       const dir=dual?(i?1:-1):side,edge=w/2+dir*g.span/2,depth=(w-g.span)/2;
       const lane=dual?(side<0?.32:.77):.625;
@@ -147,7 +137,7 @@ function ringEngravings(p,calculate,angle){
         for(const day of [1,5,10,15,20,25]){
           const x=at(day),from=dual?(side<0?0:.50):0;
           const tick=day===1?(dual?.135:.31):day===15?(dual?.09:.21):(dual?.05:.115);
-          outer.line(x,edge+dir*depth*from,x,edge+dir*depth*(from+tick),day===1?.105:.065);
+          outer.line(x,edge+dir*(depth*from+.095),x,edge+dir*(depth*(from+tick)+.095),day===1?.105:.065);
         }
         slots.push({m,face,x:at(15),y:edge+dir*depth*lane,edge,dir,depth});
       }
@@ -161,7 +151,6 @@ function ringEngravings(p,calculate,angle){
   const bandR=g.optical+g.bandWall;
   const bandSvg=faces.map(face=>{
     const sheet=engravedSheet(bandR,w);
-    sun(sheet,bandR,0,dual?(face==='B'?-1:1)*g.center:0,true);
     return sheet.svg('Abanico del collar '+face,'collar'+face);
   });
   return {marks,calendarLabels,innerBoxes:inner.boxes,outerBoxes:outer.boxes,

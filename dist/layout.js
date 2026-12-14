@@ -1,0 +1,231 @@
+'use strict';
+// x increases along the developed sheet. The bore is viewed from the inside.
+const roundMM=x=>+x.toFixed(5);
+const insideSvg=svg=>svg.slice(svg.indexOf('</title>')+8,svg.lastIndexOf('</svg>'));
+function mount(p,key){
+ const g=ringGeometry(p),collar=key.startsWith('collar'),B=key==='collarB';
+ const angle=collar?sunringAngle(p,p.month,B?'B':'A')+(B?p.trimB:p.trimA):p.angle;
+ const radius=collar?g.optical+g.bandWall:key==='interior'?g.inner:g.outer;
+ const x=key==='interior'?boreArc(angle,radius):ringArc(angle,radius);
+ return {g,angle,x,y:p.w/2+(collar?(B?1:-1)*g.center:0),radius,collar,
+   solar:collar||(key==='exterior'&&p.mode==='fijo')};
+}
+function settings(p,key){
+ const id=p.mode+'-'+key;
+ p.layout=p.layout||{};
+ return p.layout[id]||(p.layout[id]={turn:0,style:'alternos',count:32,weight:.08,length:0,phase:0,diameter:0});
+}
+function relief(p,key){
+ const {g,collar}=mount(p,key),a=settings(p,key),mouth=sunlightEngraving(p).mouth;
+ const edge=collar?g.halfBand-.095:p.w*.40;
+ const start=mouth+(p.shape==='ranura'?.7*p.ap:p.shape==='cuadrado'?mouth*.415:0)+.11;
+ const radius=a.diameter?a.diameter/2:start;
+ return {edge,radius,start,reach:a.length|| (collar?Math.PI*(g.outer-.04)*.48:edge)};
+}
+function ornament(p,key,w){
+ const {x:origin,y,g,collar}=mount(p,key),a=settings(p,key),{edge,radius,start,reach}=relief(p,key);
+ const x=((origin+a.turn*w/360)%w+w)%w;
+ let art='',rays='';
+ function emit(path,weight){
+    // Split each ray at the seam so the laser never receives a second sun.
+    const re=/([ML])([-+.\de]+) ([-+.\de]+)/g;
+    let m,prev,commands='';
+    const pt=(X,Y)=>roundMM(X)+' '+roundMM(Y);
+    while((m=re.exec(path))){
+      const X=x+Number(m[2]),Y=y+Number(m[3]),wrap=Math.floor(X/w);
+      if(m[1]==='L'&&prev&&prev.wrap!==wrap){
+        const edge=Math.max(wrap,prev.wrap)*w;
+        const split=prev.Y+(Y-prev.Y)*(edge-prev.X)/(X-prev.X);
+        commands+='L'+pt(edge-prev.wrap*w,split)+'M'+pt(edge-wrap*w,split);
+      }
+      commands+=m[1]+pt(X-wrap*w,Y);
+      prev={X,Y,wrap};
+    }
+    rays+=`<path d="${commands}" stroke-width="${weight}"/>`;
+ }
+ if(a.style==='svg'&&a.custom){
+   const side=a.length||edge*2;
+   art=`<g fill="black" stroke="none" transform="rotate(${a.phase}) scale(${side}) translate(-.5 -.5)">${a.custom}</g>`;
+ }else if(a.style!=='ninguno'){
+   if(radius<edge||a.diameter)art=`<circle r="${radius}" fill="none" stroke="#181d1e" stroke-width="${a.weight}"/>`;
+   for(let j=0;j<a.count;j++){
+     const alt=a.style==='alternos'&&j%2;
+     const t=(a.phase+360*j/a.count)*Math.PI/180;
+     const from=Math.max(start,radius+a.weight*1.35),to=Math.min(w*.49,reach*(alt?.82:1));
+     if(to<=from)continue;
+     const point=u=>{
+       const r=from+u*(to-from),theta=t+(a.style==='curvos'?.39*u:0);
+       return [r*Math.cos(theta),r*Math.sin(theta)];
+     };
+     const steps=a.style==='curvos'?48:1;
+     let prev=point(0),d='';
+     for(let i=1;i<=steps;i++){
+       const next=point(i/steps),dy=next[1]-prev[1];
+       let lo=0,hi=1;
+       if(Math.abs(dy)>.000001){
+         const t1=(-edge-prev[1])/dy,t2=(edge-prev[1])/dy;
+         lo=Math.max(0,Math.min(t1,t2));hi=Math.min(1,Math.max(t1,t2));
+       }else if(Math.abs(prev[1])>edge)hi=-1;
+       // Stop rays at the index nick cut into the corresponding shoulder.
+       if(collar&&hi>lo){
+         const sign=key==='collarB'?1:-1;
+         const bound=g.halfBand-Math.min(.65,g.halfBand*.2)-a.weight*.5-.045;
+         const tx=next[0]-prev[0],margin=.14+a.weight*.5+.04;
+         let first=lo,last=hi;
+         if(Math.abs(tx)>1e-8){
+           const u=(-margin-prev[0])/tx,v=(margin-prev[0])/tx;
+           first=Math.max(first,Math.min(u,v));last=Math.min(last,Math.max(u,v));
+         }else if(Math.abs(prev[0])>margin)last=-1;
+         if(sign*dy>1e-8)first=Math.max(first,(sign*bound-prev[1])/dy);
+         else if(sign*dy< -1e-8)last=Math.min(last,(sign*bound-prev[1])/dy);
+         else if(sign*prev[1]<bound)last=-1;
+         if(last>first){
+           hi=first;
+           if(hi>lo)d+=(lo||!d?'M'+coord(lo):'')+'L'+coord(hi);
+           break;
+         }
+       }
+       function coord(f){return roundMM(prev[0]+(next[0]-prev[0])*f)+' '+roundMM(prev[1]+dy*f)}
+       if(hi>lo)d+=(lo||!d?'M'+coord(lo):'')+'L'+coord(hi);
+       prev=next;
+     }
+     if(d)emit(d,roundMM(a.weight*(alt?.64:1)));
+   }
+ }
+ const size=a.style==='svg'?(a.length||edge*2):radius+a.weight;
+ const copies=art?[0,...(x<size?[w]:[]),...(w-x<size?[-w]:[])].map(dx=>`<g transform="translate(${x+dx} ${y})">${art}</g>`).join(''):'';
+ return `<g stroke="#181d1e" fill="none" stroke-linecap="round">${copies}${rays}</g>`;
+}
+const placedCache=new Map();
+function placed(p,key,raw,edit){
+ const phase=mount(p,key).angle,record=placedCache.get(key),a=settings(p,key);
+ const state=[signature(p),phase,a.turn,a.style,a.count,a.weight,a.phase,a.diameter,a.length].join('/');
+ if(record&&record.raw===raw&&record.edit===edit&&record.state===state&&record.custom===a.custom)return record.value;
+ const value=composeSheet(p,key,raw,edit);
+ placedCache.set(key,{raw,edit,state,custom:a.custom,value});
+ return value;
+}
+function composeSheet(p,key,raw,edit){
+ const {angle,solar,collar}=mount(p,key),[w]=dimensions(raw);
+ const a=settings(p,key);
+ const turn=(solar&&!edit?0:a.turn)+(edit&&collar?angle-(edit.angle??0):0);
+ const dx=roundMM((turn%360)*w/360);
+ let body=edit?insideSvg(edit.svg):solar?ornament(p,key,w):insideSvg(raw);
+ if(dx&&body){
+   const id='sr-wrap-'+(body.match(/<clipPath/g)||[]).length;
+   const content=[dx,dx-Math.sign(dx)*w].map(d=>`<g transform="translate(${d} 0)">${body}</g>`).join('');
+   body=`<defs><clipPath id="${id}"><rect width="${w}" height="${p.w}"/></clipPath></defs><g clip-path="url(#${id})">${content}</g>`;
+ }
+ const header=raw.slice(0,raw.indexOf('</title>')+8).replace('viewBox=',`data-phase="${collar?angle:0}" viewBox=`);
+ return header+body+'</svg>';
+}
+// Machining, keep-outs and datum marks in millimetres. Repeat at the seam.
+function tooling(p,key,w,h){
+ const {g,x,y,collar,angle,radius}=mount(p,key);
+ const mobile=p.mode!=='fijo',inner=key==='interior',dual=p.mode==='movil2';
+ let holes='',refs='',limits='';
+ const rect=(x,y,b,d)=>`<rect x="${x}" y="${y}" width="${b}" height="${d}"/>`;
+ const wrap=(cx,dx,fn)=>[cx-w,cx,cx+w].filter(v=>v+dx>=0&&v-dx<=w).map(fn).join('');
+ const line=(x,y,X,Y)=>`<path d="M${x} ${y}L${X} ${Y}"/>`;
+ const cross=(a,b)=>line(a-.55,b,a+.55,b)+line(a,b-.55,a,b+.55);
+ const cut=r=>{
+   const extra=p.shape==='ranura'?.7*p.ap:0;
+   return wrap(x,r,c=>p.shape==='cuadrado'?rect(c-r,y-r,2*r,2*r):
+     `<rect x="${c-r}" y="${y-r-extra}" width="${2*r}" height="${2*(r+extra)}" rx="${r}"/>`);
+ };
+ if(!collar){
+   for(const z of [0,h]){
+     const sign=z? -1:1,r=g.notch;
+     if(p.hook==='muescas'){
+       holes+=wrap(0,r,c=>`<path transform="translate(${c} ${z}) scale(1 ${sign})" d="M${-r} 0v${.42*r}a${r} ${r} 0 0 0 ${2*r} 0V0Z"/>`);
+     }else if(!inner)limits+=wrap(0,suspension(p).r,c=>`<circle cx="${c}" cy="${z+sign*(h-g.span)/4}" r="${suspension(p).r}"/>`);
+   }
+ }
+ if(!mobile||collar){
+   holes+=cut(inner?p.ap/2:sunlightEngraving(p).mouth);
+   if(!inner)refs+=cut(p.ap/2);
+   refs+=wrap(x,.55,c=>cross(c,y));
+ }
+ if(collar){
+   const lo=y-g.halfBand,hi=y+g.halfBand;
+   limits+=rect(0,0,w,lo)+rect(0,hi,w,h-hi);
+   const nick=Math.min(.65,g.halfBand*.2);
+   holes+=wrap(x,.14,c=>rect(c-.14,key==='collarB'?hi-nick:lo,.28,nick));
+   refs+=line(0,y,w,y)+line(0,lo,w,lo)+line(0,hi,w,hi);
+ }else if(mobile){
+   const span=Math.min(175,sunringSweep(p))*w/360;
+   for(const sign of dual?[1,-1]:[1]){
+     const a=sign===1?p.angle:180-p.angle;
+     const cx=inner?boreArc(a,radius):ringArc(a,radius);
+     holes+=wrap(cx,span,c=>rect(c-span,h/2-sign*g.center-g.windowHalf,span*2,g.windowHalf*2));
+   }
+   if(!inner)limits+=rect(0,(h-g.span)/2,w,g.span);
+   for(const side of [-1,1])refs+=line(0,(h+side*g.span)/2,w,(h+side*g.span)/2);
+ }
+ refs+=line(0,h/2,w,h/2)+line(w/2,0,w/2,h)+cross(w/2,h/2);
+ return {holes,limits,refs,angle};
+}
+
+function rulers(w,h,key){
+ let ticks='',labels='';
+ const label=(x,y,n)=>`<text x="${x}" y="${y}">${n}</text>`;
+ for(let i=0;i<=w;i++){
+   ticks+=`M${i} 0v-${i%5?.28:.65}`;
+   if(i%5===0)labels+=label(i,-1,i);
+ }
+ for(let i=0;i<=h;i++){
+   ticks+=`M0 ${i}h-${i%5?.28:.65}`;
+   if(i%5===0)labels+=label(-1.6,i+.26,i);
+ }
+ for(let i=0;i<=360;i+=5){
+   const x=w*i/360;
+   ticks+=`M${x} ${h}v${i%30?.33:.78}`;
+   if(i%(w<43?60:30)===0)labels+=label(x,h+1.85,i+'°');
+ }
+ return `<g fill="#264653" font-family="sans-serif" font-size=".83" text-anchor="middle">
+ <path stroke="#607e82" stroke-width=".054" d="${ticks}"/>${labels}
+ <text x="0" y="-2.6" text-anchor="start">X · mm   /   Y · mm</text>
+ <text x="${w}" y="-2.6" text-anchor="end">${key==='interior'?'Horario':'Antihorario'} · desde +Z</text>
+ <text x="0" y="${h+3.45}" text-anchor="start">0° · eje de suspensión</text>
+ <text x="${w}" y="${h+3.45}" text-anchor="end">360° · cierre</text></g>`;
+}
+const groups=['grabado','ornamentacion','mecanizado','referencias','escalas','exclusiones'];
+const layerNames=['Grabado','Ornamentación','Mecanizado','Referencias','Escalas','Exclusiones'];
+function plan(p,key,svg,preview){
+ const [w,h]=dimensions(svg),tool=tooling(p,key,w,h);
+ const aux=[
+   `<g stroke="#117e87" fill="#58bfc2" fill-opacity=".29" stroke-width=".069">${tool.holes}</g>`,
+   `<g fill="none" stroke="#688794" stroke-dasharray=".29 .18" stroke-width=".048">${tool.refs}</g><rect width="${w}" height="${h}" fill="none" stroke="#466670" stroke-width=".064"/>`,
+   rulers(w,h,key),
+   `<g fill="#ed9846" fill-opacity=".14">${tool.limits}${tool.holes}</g>`
+ ];
+ const phase=mount(p,key).collar?tool.angle:0;
+ const root=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" width="${w+8}mm" height="${h+9}mm" data-sunring="${key}" data-phase="${phase}" data-plan="1" viewBox="-4 -4 ${w+8} ${h+9}">`;
+ if(preview!==undefined)return root.replace(/width="[^"]+" height="[^"]+"/,'')+($('guides').checked?aux[3]+aux[0]+aux[1]:'')+aux[2]+preview+'</svg>';
+ let main=insideSvg(svg),deco='';
+ if(mount(p,key).solar){deco=main;main=''}
+ else if(!main.includes('<clipPath'))main=main.replace(/<g data-flourish="true"[^]*?<\/g>/g,m=>{deco+=`<g fill="none" stroke="#181d1e">${m}</g>`;return ''});
+ const list=[main,deco,...aux];
+ return root+[5,2,3,4,0,1].map(i=>`<g id="sr-${groups[i]}" inkscape:groupmode="layer" inkscape:label="${layerNames[i]}" ${i>=2?'sodipodi:insensitive="true"':''}>${list[i]}</g>`).join('')+'</svg>';
+}
+function readPlan(root,base){
+ const [w,h]=dimensions(base),attr=root.getAttribute('viewBox')||'';
+ const box=attr.trim().split(/[\s,]+/).map(Number);
+ if(!box.every((v,i)=>Math.abs(v-[-4,-4,w+8,h+9][i])<.025)||box.length!==4)throw Error('Conserva el marco y el origen del plano.');
+ const layers=[...root.children].filter(n=>!['title','metadata','desc','namedview','defs'].includes(n.localName));
+ if(!layers.length||layers.some(n=>n.localName!=='g'||!groups.includes(n.id.slice(3))||!n.id.startsWith('sr-')))throw Error('Coloca los dibujos dentro de Grabado u Ornamentación.');
+ if(!layers.some(n=>['sr-grabado','sr-ornamentacion'].includes(n.id)))throw Error('Faltan las capas de dibujo.');
+ for(const n of layers)if(!['sr-grabado','sr-ornamentacion'].includes(n.id))n.remove();
+ for(const n of [...root.children])if(n.localName==='defs'&&!n.querySelector('clipPath'))n.remove();
+}
+function motifInput(source){
+ if(/<!DOCTYPE|<!ENTITY/i.test(source))throw Error('SVG no válido.');
+ const doc=new DOMParser().parseFromString(source,'image/svg+xml'),node=doc.documentElement;
+ const [x,y,w,h]=(node.getAttribute('viewBox')||'').trim().split(/[\s,]+/).map(Number);
+ if(!(w>0&&h>0&&Number.isFinite(x+y+w+h)))throw Error('El motivo necesita un viewBox.');
+ const d=Math.max(w,h);
+ node.setAttribute('viewBox',[x-(d-w)/2,y-(d-h)/2,d,d].join(' '));
+ node.setAttribute('width','1mm');node.setAttribute('height','1mm');
+ const unit='<svg viewBox="0 0 1 1"><title></title></svg>';
+ return insideSvg(validatedSvg(new XMLSerializer().serializeToString(doc),unit,'motivo'));
+}
