@@ -35,8 +35,8 @@
   window.sunringAngle=(p,m,face)=>angle(p,dateIndex(m,Math.min(p.day||15,monthDays(m))),face);
   const axialFraction=delta=>Math.max(-1,Math.min(1,Math.sin(delta)/Math.sin(23.44*rad)));
   function readingZ(p,delta,face){
-    const g=ringGeometry(p),dual=p.mode==='movil2';
-    return (dual?(face==='B'?-1:1)*p.w*.25:0)+axialFraction(delta)*p.w*(dual?.13:.23);
+    const dual=p.mode==='movil2',sense=face==='B'?-1:1;
+    return sense*((dual?p.w*.25:0)-axialFraction(delta)*p.w*(dual?.125:.25));
   }
   const angleCache=new Map();
   function calibratedAngle(p,delta){
@@ -132,7 +132,7 @@
   }
   let lastKey='',lastPattern;
   window.solar = function(p) {
-    const key=JSON.stringify([p.d,p.w,p.t,p.mode,p.angle,p.offset,p.lat,p.lon,p.place,p.shape,p.g,p.clearance,p.gnomon,p.ap]);
+    const key=JSON.stringify([p.d,p.w,p.t,p.mode,p.angle,p.offset,p.lat,p.lon,p.place,p.shape,p.g,p.clearance,p.gnomon,p.ap,p.hook,p.flourish]);
     if(key!==lastKey){lastPattern=ringEngravings(p,ray,angle);lastKey=key;}
     const date=dateIndex(p.month,p.day||15),season=seasonAt(date),spot=ray(p,date,p.hour,p.face,true);
     const preview=ringDatePreview(p,spot,lastPattern);
