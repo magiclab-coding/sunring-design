@@ -8,136 +8,165 @@ function boreTexture(svg){
   const width=svg.match(/viewBox="0 0 ([\d.]+)/)[1];
   return svg.replace('</title>',`</title><g transform="translate(${width} 0) scale(-1 1)">`).replace('</svg>','</g></svg>');
 }
-function ringEngravings(p,calculate,angle){
-  const g=ringGeometry(p),w=p.w,inside=2*Math.PI*g.inner,outside=2*Math.PI*g.outer;
-  const names=ringMonthNames;
-  const f=n=>Number(n.toFixed(4)),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
-  const arc=ringArc;
-  const line=(x,y,X,Y)=>`<path d="M${f(x)} ${f(y)}L${f(X)} ${f(Y)}"/>`;
-  const text=(s,x,y,h,anchor='middle')=>`<text x="${f(x)}" y="${f(y)}" text-anchor="${anchor}" font-family="DejaVu Sans,Arial,sans-serif" font-size="${f(h)}" fill="#171b1d" stroke="none">${esc(s)}</text>`;
-  const make=(length,parts,title)=>`<svg xmlns="http://www.w3.org/2000/svg" width="${f(length)}mm" height="${w}mm" viewBox="0 0 ${f(length)} ${w}"><title>${title}</title><g fill="none" stroke="#22272b" stroke-width=".078" stroke-linecap="round">${parts.join('')}</g></svg>`;
-  const coord=(n,pos,neg)=>{const minutes=Math.round(Math.abs(n)*60);return Math.floor(minutes/60)+'°'+String(minutes%60).padStart(2,'0')+'′'+(n<0?neg:pos)};
-  const fixed=p.mode==='fijo',dual=p.mode==='movil2',faces=dual?['A','B']:['A'];
-  const marks=[],inner=[],outer=[],calendarLabels={};
-  function wrappedLine(x,y,X,Y,L){
-    if(Math.abs(X-x)<L/2)return line(x,y,X,Y);
-    const edge=X>x?0:L,next=X+(X>x?-L:L),cross=y+(Y-y)*(edge-x)/(next-x);
-    return line(x,y,edge,cross)+line(L-edge,cross,X,Y);
+
+// Reserve lettering on the actual developed surfaces. All dimensions are mm.
+function engravedSheet(radius,width){
+  const length=2*Math.PI*radius,art=[],boxes=[],segments=[],missing=[];
+  const wrap=x=>((x%length)+length)%length;
+  const n=x=>+x.toFixed(4);
+  function block(x,y,rx,ry){
+    for(const k of [-length,0,length])boxes.push([x+k-rx,y-ry,x+k+rx,y+ry]);
   }
-  for(const [i,face] of faces.entries()){
-    const band=w/faces.length,mid=(i+.5)*band;
-    if(dual&&i)inner.push(line(0,mid-band/2,inside,mid-band/2));
-    const labelSlots=[];
-    for(let h=4;h<=12;h++){
-      const samples=[];
-      for(let j=0;j<=72;j++){const m=1+j/6,r=calculate(p,m,h,face);samples.push({m,r,y:w/2-r.targetZ})}
-      if(!fixed)samples.sort((a,b)=>a.y-b.y);
-      let last=null;const printed=[];
-      for(const {m,r,y} of samples){
-        if(!r.valid){last=null;continue}
-        const x=boreArc(r.hit,g.inner);
-        marks.push({angle:r.hit,z:r.targetZ,hour:h,month:m,face});
-        if(last)inner.push(wrappedLine(last.x,last.y,x,y,inside));
-        if(!last||(fixed&&Number.isInteger(m)))inner.push(line(x-.045,y,x+.045,y));
-        last={x,y};printed.push(last);
-      }
-      if(!printed.length)continue;
-      const size=Math.min(band*.095,1.24);
-      const byHeight=printed.slice().sort((a,b)=>a.y-b.y);
-      for(const [j,pt] of [byHeight[0],byHeight[byHeight.length-1]].entries()){
-        const number=j?(24-h)%12||12:h, y=Math.max(size,Math.min(w-.15,pt.y+(j?size*1.05:-.23)));
-        let x=pt.x;
-        for(let k=0;k<15&&labelSlots.some(b=>Math.abs(b.x-x)<size*1.45&&Math.abs(b.y-y)<size);k++)x+=size*.55;
-        if(x!==pt.x)inner.push(line(pt.x,pt.y,x,y-size*.4));
-        inner.push(text(number,x,y,size));labelSlots.push({x,y});
+  function line(x,y,X,Y,weight=.075){
+    let delta=X-x;
+    if(Math.abs(delta)>length/2)delta-=Math.sign(delta)*length;
+    x=wrap(x);X=x+delta;
+    for(const k of [-length,0,length]){
+      const a=x+k,b=X+k;
+      if(Math.max(a,b)<0||Math.min(a,b)>length)continue;
+      segments.push([Math.min(a,b)-weight/2,Math.min(y,Y)-weight/2,Math.max(a,b)+weight/2,Math.max(y,Y)+weight/2]);
+      art.push(`<path d="M${n(a)} ${n(y)}L${n(b)} ${n(Y)}" stroke-width="${n(weight)}"/>`);
+    }
+  }
+  function label(value,x,y,size,rotation=90,options={}){
+    const str=String(value);if(!str)return null;
+    const {dir=1,zone=[0,width],range=1.55,ornament=false}=options;
+    const escaped=str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    for(const factor of [1,.90,.80,.69,.58,.48]){
+      const h=size*factor;
+      const len=h*(ornament?3:Array.from(str).reduce((sum,c)=>sum+('MW'.includes(c)?.89:'1I′'.includes(c)?.5:.66),0));
+      const rx=(rotation?1.12*h:len)*.5+.11,ry=(rotation?len:1.12*h)*.5+.11;
+      for(let step=0;step<=8;step++)for(const side of (step?[1,-1]:[1])){
+        const a=wrap(x+side*dir*step*range/8),b=y;
+        const x0=a-rx,y0=b-ry,x1=a+rx,y1=b+ry;
+        if(x0<.04||x1>length-.04||y0<zone[0]+.03||y1>zone[1]-.03)continue;
+        const overlaps=q=>x0<q[2]&&x1>q[0]&&y0<q[3]&&y1>q[1];
+        if(boxes.some(overlaps)||segments.some(overlaps))continue;
+        boxes.push([x0,y0,x1,y1]);
+        const tr=`translate(${n(a)} ${n(b)}) rotate(${rotation})`;
+        if(ornament){
+          art.push(`<g data-flourish="true" transform="${tr} scale(${n(h)})" stroke-width=".08"><path d="M-1.42 .08Q-.86-.49-.4-.09Q-.17 .13 0 0Q.17-.13 .4 .09Q.86 .49 1.42-.08M-.99-.15Q-.69-.48-.50-.20Q-.68-.04-.99-.15M.99 .15Q.69 .48 .50 .20Q.68 .04 .99 .15"/><path d="M-.15 0L0-.17L.15 0L0 .17Z"/></g>`);
+        }else art.push(`<text transform="${tr}" y="${n(h*.33)}" text-anchor="middle" font-family="DejaVu Sans,Arial,sans-serif" font-size="${n(h)}" font-style="${str==='SunRing'?'italic':'normal'}" textLength="${n(len)}" lengthAdjust="spacingAndGlyphs" fill="#121918" stroke="none">${escaped}</text>`);
+        return {x:a,y:b,rx,ry};
       }
     }
-    const noon=marks.filter(q=>q.hour===12&&q.face===face);
-    const direction=face==='B'?-1:1;
-    const lastNoon=noon.length?noon.reduce((best,q)=>direction*q.angle>direction*best.angle?q:best):{angle:250};
-    const end=boreArc(lastNoon.angle,g.inner);
-    if(fixed){
-      for(let m=1;m<=12;m++){
-        const x=(end-3-(m>6?3.7:0)+inside)%inside,y=w/2-calculate(p,m,12,face).targetZ;
-        calendarLabels[m]={x,y};
-        inner.push(text(names[m-1],x,y+.25,Math.min(.92,w*.071)));
-      }
-    }
-    const place=(p.place||'').toLocaleUpperCase('es'),x=end-direction*(fixed?10:2.1);
-    const size=Math.min(1.38,band*.14,band*1.48/Math.max(1,place.length));
-    for(const wrap of [-inside,0,inside]){
-      inner.push(`<g transform="translate(${f(x+wrap)} ${f(mid)}) rotate(${direction*90})">`,
-        text(place,0,size*.9,size),text(coord(p.lat,'N','S'),0,size*.9+1.23,Math.min(1.10,band*.108)),
-        text(coord(p.lon,'E','O'),0,size*.9+2.25,Math.min(.92,band*.09)),text('SunRing',0,size*.9+3.46,Math.min(1.15,band*.12)),'</g>');
-    }
-    if(noon.length)inner.push(text('AM',end,mid-band*.40,band*.062),text('PM',end,mid+band*.46,band*.062));
+    missing.push(str);return null;
   }
-  function sun(target,L,r,a,z){
-    const x=arc(a,r),y=w/2-z,{start,end}=sunlightEngraving(p);
-    for(let j=0;j<32;j++){
-      const t=Math.PI*j/16,limit=end*(j%2?.86:1);
-      if(limit<=start)continue;
-      for(const off of [-L,0,L])target.push(line(x+off+start*Math.cos(t),y+start*Math.sin(t),x+off+limit*Math.cos(t),y+limit*Math.sin(t)));
-    }
+  function svg(title,key){
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(length)}mm" height="${width}mm" data-sunring="${key}" viewBox="0 0 ${n(length)} ${width}"><title>SunRing · ${title}</title><g fill="none" stroke="#181d1e" stroke-linecap="round">${art.join('')}</g></svg>`;
   }
-  if(fixed)sun(outer,outside,g.outer,p.angle,0);
-  else for(const [i,face] of faces.entries()){
-    const split=dual?(i===0?-1:1):0;
-    for(const side of [-1,1]){
-      const months=side<0?[1,2,3,4,5,6]:[7,8,9,10,11,12];
-      const edge=w/2+(split||side)*g.span/2,depth=(w-g.span)/2,dir=split||side;
-      const font=Math.min(1.18,depth*(dual?.23:.34));
-      const lane=dual?(side<0?.32:.77):.64;
-      const origin=arc(p.angle===0?0:(face==='B'?180-p.angle:p.angle),g.outer);
-      const dates=months.map(m=>{const raw=arc(angle(p,m,face),g.outer);return {m,x:origin+((raw-origin+1.5*outside)%outside)-outside*.5}}).sort((a,b)=>a.x-b.x);
-      const spacing=font*2.7,labels=dates.map(d=>d.x);
-      for(let k=1;k<6;k++)labels[k]=Math.max(labels[k],labels[k-1]+spacing);
-      const shift=(labels[5]-dates[5].x)/2;
-      dates.forEach(({m,x},k)=>{
-        const X=labels[k]-shift,Y=edge+dir*depth*lane;
-        calendarLabels[face+m]={x:X,y:Y,edge,dir};
-        for(const day of [1,5,10,20,25]){
-          const tick=arc(angle(p,sunringDate(m,day),face),g.outer);
-          outer.push(line(tick,edge,tick,edge+dir*(day===1?.40:.22)));
-        }
-        for(const shift of [-outside,0,outside]){
-          const labelSize=Math.min(font,depth*(dual?.21:.27));
-          const baseline=edge+dir*depth*(dual?lane:.55);
-          outer.push(line(x+shift,edge,x+shift,edge+dir*.22),line(x+shift,edge+dir*.22,X+shift,baseline-dir*labelSize*1.14),
-            `<g transform="translate(${f(X+shift)} ${f(baseline)}) rotate(90)">${text(names[m-1],0,labelSize*.32,labelSize)}</g>`);
-        }
-      });
-    }
-  }
-  const bandR=g.optical+g.bandWall,bandL=2*Math.PI*bandR;
-  const bandSvg=faces.map(face=>{const paths=[],z=dual?(face==='B'?-1:1)*g.center:0;
-    sun(paths,bandL,bandR,0,z);
-    paths.push(line(arc(0,bandR),w/2-z-g.halfBand,arc(0,bandR),w/2-z-g.halfBand+.27));
-    return make(bandL,paths,'SunRing · Rayos e índice del collar · cero en el orificio')});
-  return {marks,calendarLabels,svg:make(inside,inner,'SunRing · Escala horaria interior'),calendarSvg:make(outside,outer,fixed?'SunRing · Gnomon fijo':'SunRing · Calendario exterior'),bandSvg};
+  return {length,line,label,block,svg,boxes,missing};
 }
 
-// The orange index is a simulator overlay. Laser exports always use the bare engraving.
-function ringDatePreview(p,spot,pattern){
-  const fixed=p.mode==='fijo',g=ringGeometry(p),face=p.mode==='movil2'?p.face:'A';
-  const {x,y,edge,dir}=pattern.calendarLabels[fixed?p.month:face+p.month];
-  const radius=fixed?g.inner:g.outer,L=2*Math.PI*radius;
-  const active=fixed?x:ringArc(sunringAngle(p,p.month,face),radius);
-  const focusAngle=fixed?90-360*x/L:spot.angle;
-  const toward=(focusAngle+(fixed?180:0))*Math.PI/180;
-  const factor=fixed?.65:.82;
-  const orbit=[Math.atan2(factor*Math.cos(toward),Math.sqrt(1-factor*factor)),Math.asin(factor*Math.sin(toward))];
-  let overlay='<g fill="#e05224" stroke="#e05224" stroke-linejoin="round">';
-  for(const off of [-L,0,L]){
-    const a=active+off;
-    if(fixed){
-      const row=p.w/2-spot.targetZ;
-      overlay+=`<path fill="none" stroke-width=".11" stroke-dasharray=".46 .26" d="M${off} ${row}h${L}"/><rect fill="none" stroke-width=".15" x="${a-1.42}" y="${y-.69}" width="2.84" height="1.16" rx=".2"/>`;
-    }else{
-      overlay+=`<path stroke="none" d="M${a} ${edge}l-.40 ${dir*.66}h.8Z"/><circle cx="${x+off}" cy="${y}" r="1.56" fill="none" stroke-width=".13"/>`;
+function ringEngravings(p,calculate,angle){
+  const g=ringGeometry(p),w=p.w,fixed=p.mode==='fijo',dual=p.mode==='movil2';
+  const faces=dual?['A','B']:['A'],band=w/faces.length;
+  const inner=engravedSheet(g.inner,w),outer=engravedSheet(g.outer,w);
+  const calendarLabels={},marks=[],legends=[],hours=[];
+  const coord=(v,pos,neg)=>{const a=Math.round(Math.abs(v)*60);return Math.floor(a/60)+'°'+String(a%60).padStart(2,'0')+'′'+(v<0?neg:pos)};
+  const {mouth}=sunlightEngraving(p);
+  for(const sheet of [inner,outer])for(const y of [0,w]){
+    if(p.hook==='muescas')sheet.block(0,y,g.notch+.16,1.42*g.notch+.16);
+    else sheet.block(0,y===0?(w-g.span)/4:w-(w-g.span)/4,suspension(p).r+.2,suspension(p).r+.2);
+  }
+  if(fixed){
+    const extra=p.shape==='ranura'?.7*p.ap:0;
+    inner.block(boreArc(p.angle,g.inner),w/2,p.ap*.55+.14,p.ap*.55+extra+.14);
+    outer.block(ringArc(p.angle,g.outer),w/2,mouth+.15,mouth+extra+.15);
+  }else for(const face of faces){
+    const a=face==='B'?180-p.angle:p.angle,z=dual?(face==='B'?-1:1)*g.center:0;
+    inner.block(boreArc(a,g.inner),w/2-z,g.inner*Math.min(175,sunringSweep(p))*Math.PI/180+.08,g.windowHalf+.1);
+  }
+  for(const [i,face] of faces.entries()){
+    const mid=(i+.5)*band,dir=face==='B'?-1:1,zone=[i*band,(i+1)*band];
+    let noon;
+    for(let halfHour=8;halfHour<=24;halfHour++){
+      const h=halfHour/2,whole=halfHour%2===0,valid=[];
+      const start=fixed?1:sunringDate(12,21),count=fixed?144:90;
+      const span=fixed?12:12+sunringDate(6,21)-start;
+      let prev=null;
+      for(let j=0;j<=count;j++){
+        const m=start+span*j/count,r=calculate(p,m,h,face);
+        if(!r.valid){prev=null;continue}
+        const x=boreArc(r.hit,g.inner),y=w/2-r.targetZ;
+        if(prev)inner.line(prev.x,prev.y,x,y,whole?.12:.051);
+        if(whole)marks.push({angle:r.hit,z:r.targetZ,hour:h,month:m,face});
+        prev={x,y};valid.push(prev);
+      }
+      if(!whole||!valid.length)continue;
+      valid.sort((a,b)=>a.y-b.y);
+      const size=Math.min(1.38,band*.102);
+      if(h===12){
+        noon=valid.reduce((best,q)=>dir*q.x<dir*best.x?q:best);
+        hours.unshift({value:12,x:noon.x-dir*size*1.14,y:mid,size,dir,zone});
+      }else for(const [pt,side] of [[valid[0],-1],[valid[valid.length-1],1]]){
+        const value=side===-dir?h:24-h;
+        const y=pt.y+side*(String(value).length*.34+.32)*size;
+        hours.push({value,x:pt.x,y,size,dir,zone});
+      }
+    }
+    const end=noon?noon.x:boreArc(face==='B'?290:250,g.inner);
+    legends.push({face,mid,dir,end,zone});
+  }
+  for(const a of hours)inner.label(a.value,a.x,a.y,a.size,90*a.dir,{dir:-a.dir,zone:a.zone,range:band*.2});
+  for(const {face,mid,dir,end,zone} of legends){
+    if(fixed)for(let m=1;m<=12;m++){
+      const x=end-dir*(m>6?5.7:3.1),y=w/2-calculate(p,m,12,face).targetZ;
+      calendarLabels[m]=inner.label(ringMonthNames[m-1],x,y,Math.min(.94,w*.066),0,{dir:-dir,range:3})||{x,y};
+    }
+    for(const side of [-1,1])inner.label(side===-dir?'AM':'PM',end-dir*1.28,mid+side*band*.34,Math.min(.77,band*.075),90*dir,{dir:-dir,range:2,zone});
+    const location=(p.place||'').toLocaleUpperCase('es'),sz=Math.min(1.4,band*.145);
+    const clearWidth=fixed?w:(w-g.span)/2-.25;
+    const legendY=fixed?mid:dual&&dir===1?clearWidth/2:w-clearWidth/2;
+    let offset=fixed?8.6:dual?2:3.2;
+    for(const [label,limit] of [[location,sz],[coord(p.lat,'N','S'),sz*.80],[coord(p.lon,'E','O'),sz*.68],['SunRing',sz*.95]]){
+      const size=Math.min(limit,clearWidth*1.28/Math.max(1,label.length));
+      inner.label(label,end-dir*offset,legendY,size,90*dir,{dir:-dir,range:dual?3:8,zone});
+      offset+=size*1.22+.25;
+    }
+    if(p.flourish)inner.label('Filigrana',end-dir*(offset+.45),legendY,Math.min(clearWidth*.26,sz),90*dir,{dir:-dir,range:dual?4:10,zone,ornament:true});
+  }
+  const slots=[];
+  if(!fixed)for(const [i,face] of faces.entries()){
+    for(const side of [-1,1]){
+      const dir=dual?(i?1:-1):side,edge=w/2+dir*g.span/2,depth=(w-g.span)/2;
+      const lane=dual?(side<0?.32:.77):.625;
+      const first=side>0?1:7;
+      for(let m=first;m<first+6;m++){
+        const at=d=>ringArc(angle(p,sunringDate(m,d),face),g.outer);
+        for(const day of [1,5,10,15,20,25]){
+          const x=at(day),from=dual?(side<0?0:.50):0;
+          const tick=day===1?(dual?.135:.31):day===15?(dual?.09:.21):(dual?.05:.115);
+          outer.line(x,edge+dir*(depth*from+.095),x,edge+dir*(depth*(from+tick)+.095),day===1?.105:.065);
+        }
+        slots.push({m,face,x:at(15),y:edge+dir*depth*lane,edge,dir,depth});
+      }
     }
   }
-  overlay+='</g></svg>';
-  return {orbit,previewInner:fixed?pattern.svg.replace('</svg>',overlay):pattern.svg,
-    previewOuter:fixed?pattern.calendarSvg:pattern.calendarSvg.replace('</svg>',overlay)};
+  for(const {m,face,x,y,edge,dir,depth} of slots){
+    const size=Math.min(1.32,depth*(dual?.17:.285)),zone=dir<0?[0,edge]:[edge,w];
+    const label=outer.label(ringMonthNames[m-1],x,y,size,90,{dir:m<=6?-1:1,range:1.65,zone});
+    calendarLabels[face+m]={...(label||{x,y}),edge,dir};
+  }
+  const bandR=g.optical+g.bandWall;
+  const bandSvg=faces.map(face=>{
+    const sheet=engravedSheet(bandR,w);
+    return sheet.svg('Abanico del collar '+face,'collar'+face);
+  });
+  return {marks,calendarLabels,innerBoxes:inner.boxes,outerBoxes:outer.boxes,
+    missing:[...inner.missing,...outer.missing],svg:inner.svg('Escala horaria interior','interior'),
+    calendarSvg:outer.svg(fixed?'Gnomon fijo':'Calendario exterior','exterior'),bandSvg};
+}
+
+function ringDatePreview(p,spot,pattern){
+  const fixed=p.mode==='fijo',g=ringGeometry(p),face=p.mode==='movil2'?p.face:'A';
+  const {x,y,edge,dir,rx=1.5,ry=.7}=pattern.calendarLabels[fixed?p.month:face+p.month];
+  const active=fixed?x:ringArc(sunringAngle(p,p.month,face),g.outer);
+  const focusAngle=fixed?90-360*x/(2*Math.PI*g.inner):spot.angle;
+  const t=(focusAngle+(fixed?180:0))*Math.PI/180,factor=fixed?.65:.82;
+  const orbit=[Math.atan2(factor*Math.cos(t),Math.sqrt(1-factor*factor)),Math.asin(factor*Math.sin(t))];
+  const mark=fixed?`<rect x="${x-rx}" y="${y-ry}" width="${2*rx}" height="${2*ry}" rx=".14" fill="none" stroke="#e05224" stroke-width=".11"/>`:
+    `<path fill="#e05224" d="M${active} ${edge}l-.32 ${dir*.54}h.64Z"/>`;
+  return {orbit,mark,previewInner:fixed?pattern.svg.replace('</svg>',mark+'</svg>'):pattern.svg,
+    previewOuter:fixed?pattern.calendarSvg:pattern.calendarSvg.replace('</svg>',mark+'</svg>')};
 }

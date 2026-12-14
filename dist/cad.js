@@ -17,7 +17,7 @@
 d = ${number(p.d)};
 w = ${number(p.w)};
 t = ${number(p.t)};
-enganche = "muescas";
+enganche = ${literal(p.hook)}; // [muescas,redondo,oval,triangular]
 modo = ${literal(p.mode)}; // [fijo,movil1,movil2]
 forma = ${literal(p.shape)}; // [circular,ranura,cuadrado]
 diafragma = ${literal(p.gnomon)}; // [plano,cónico]
@@ -28,7 +28,7 @@ recorrido = ${number(p.offset)};
 // Posiciones para el día ${number(p.day||15)} de cada mes, limitado al último día del mes.
 posiciones = ${JSON.stringify(months)};
 mes = ${number(p.month)}; // [1:12]
-pieza = "montaje"; // [montaje,cuerpo,collar_A,collar_B,retenedor]
+pieza = "montaje"; // [montaje,cuerpo,collar_A,collar_B,retenedor,colgante]
 // Holguras radiales (por lado) y axiales, adaptables al proceso.
 juego_radial = ${number(geo.gap)};
 juego_axial = ${number(geo.axialGap)};
@@ -61,9 +61,23 @@ module aro(r1,r2,z1,z2) {
     offset(r=redondeo,$fn=16) square([r2-r1-2*redondeo,z2-z1-2*redondeo]);
 }
 module muescas(){
-  for(sign=[-1,1]) translate([0,R+1,sign*w/2]) rotate([90,0,0])
-    cylinder(r=min(1.05,w*0.072),h=t+2,$fn=56);
+  radio=min(1.45,w*.09);
+  if(enganche=="muescas")for(sign=[-1,1]) hull(){
+    for(prof=[-radio,radio*.42])translate([0,R+1,sign*(w/2-prof)]) rotate([90,0,0])
+      cylinder(r=radio,h=t+2,$fn=64);
+  }
 }
+// Ajustar el asa sobre los dos hombros después de colocar el retenedor.
+module colgante(){
+  a=(w+span)/4; hilo=min(.85,w*.052); h=a*(enganche=="oval"?1.35:.85);
+  function punto(i)=let(u=i/6-1) enganche=="triangular" ? [0,R+.15+h*(1-abs(u)),-a*u] :
+    [0,R+.15+h*sin(15*i),a*cos(15*i)];
+  difference(){
+    union()for(i=[0:11])hull(){for(j=[i,i+1])translate(punto(j))sphere(r=hilo,$fn=24);}
+    translate([0,0,-w])cylinder(r=R,h=2*w);
+  }
+}
+if(enganche!="muescas" && (pieza=="montaje" || pieza=="colgante"))colgante();
 // Local extrusion axis X, local profile axes tangential Y and axial Z.
 // A slot is a capsule elongated axially; apertura is always tangential width.
 function perfil(e) = let(q=apertura/2+e)

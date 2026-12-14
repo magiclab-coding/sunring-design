@@ -80,7 +80,7 @@
     const g=ringGeometry(p),dual=p.mode==='movil2',mobile=p.mode!=='fijo',half=p.w/2;
     const gap=mobile&&options.explode?p.w*.56:0;
     const scale=Math.min(W,H)/(1.26*p.d+.23*p.w+gap*2)*st.magnify*(options.zoom||1);
-    const cy=Math.cos(st.yaw),sy=Math.sin(st.yaw),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch);
+    const cy=Math.cos(st.yaw+(options.spinAngle||0)),sy=Math.sin(st.yaw+(options.spinAngle||0)),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch);
     const eye=[cp*sy,sp,cp*cy],vx=[cy,0,-sy],vy=[-sp*sy,cp,-sp*cy];
     function proj(x,y,z){const q=[x,y,z+gap];return [W/2+scale*dot(q,vx),H*.51-scale*dot(q,vy),dot(q,eye)]}
     const pt=(r,a,z)=>proj(r*Math.cos(a),r*Math.sin(a),z);
@@ -95,7 +95,7 @@
     }
     function sleeve(ri,ro,lo,hi,shift,metal,map,theta=0,bore=null,body=false,opening=null){
       const N=200;
-      function ends(a){const x=ro*Math.cos(a),dip=body&&Math.sin(a)>0?Math.sqrt(Math.max(0,g.notch**2-x*x)):0;
+      function ends(a){const x=ro*Math.cos(a),dip=body&&p.hook==='muescas'&&Math.sin(a)>0&&Math.abs(x)<g.notch?.42*g.notch+Math.sqrt(Math.max(0,g.notch**2-x*x)):0;
         return [lo+(Math.abs(lo+half)<1e-6?dip:0),hi-(Math.abs(hi-half)<1e-6?dip:0)]}
       for(let j=0;j<N;j++){
         const a=Math.PI/2+theta+j*TAU/N,b=a+TAU/N,m=(a+b)/2,normal=[Math.cos(m),Math.sin(m),0];
@@ -134,7 +134,7 @@
       sleeve(g.inner,g.seat,-half,-g.span/2,0,p.metal,null,0,null,true);
       sleeve(g.seat+.06,g.outer,-half,-g.span/2,-3*gap,p.metal,ext,0,null,true);
       (dual?['A','B']:['A']).forEach((side,i)=>{const a=(sunringAngle(p,p.month,side)+(i?p.trimB:p.trimA))*DEG,z=i?-g.center:g.center;
-        sleeve(g.optical,g.optical+g.bandWall,z-g.halfBand,z+g.halfBand,-(i+1)*gap,p.band,img(s.bandSvg[i]),a,[a,z])});
+        sleeve(g.optical,g.optical+g.bandWall,z-g.halfBand,z+g.halfBand,-(i+1)*gap,p.band,img(s.bandSvg[i]),0,[a,z])});
     }
     parts.sort((a,b)=>a.depth-b.depth);
     for(const {v,color,map,uv} of parts){
@@ -143,6 +143,13 @@
       const [x,y,X,Y]=uv,du=(X-x)*map.width,dv=(Y-y)*map.height;if(du<=0||dv<=0)continue;
       ctx.save();ctx.clip();ctx.transform((v[1][0]-v[0][0])/du,(v[1][1]-v[0][1])/du,(v[3][0]-v[0][0])/dv,(v[3][1]-v[0][1])/dv,v[0][0],v[0][1]);
       ctx.drawImage(map,x*map.width,y*map.height,du,dv,0,0,du,dv);ctx.restore();
+    }
+    if(p.hook!=='muescas'){
+      const bail=suspension(p);
+      ctx.beginPath();ctx.lineCap='round';ctx.lineJoin='round';
+      bail.points.forEach(([z,y],i)=>{const [X,Y]=proj(0,y+gap,z);if(i)ctx.lineTo(X,Y);else ctx.moveTo(X,Y)});
+      ctx.lineWidth=bail.r*scale*2;ctx.strokeStyle=p.metal==='bronce'?'#ad7950':'#a0a9ad';ctx.stroke();
+      ctx.lineWidth*=.42;ctx.strokeStyle='#eee4cc';ctx.stroke();
     }
     if(options.rays&&s.valid&&!gap){
       const a=pt(s.rg,s.angle*DEG,s.z),b=pt(g.inner,s.hit*DEG,s.targetZ);ctx.strokeStyle='#e7ae4c';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.fillStyle='#ffefb0';ctx.beginPath();ctx.arc(b[0],b[1],2.4,0,TAU);ctx.fill();

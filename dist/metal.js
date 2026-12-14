@@ -2,7 +2,7 @@
 (() => {
 const vertex='attribute vec2 position;void main(){gl_Position=vec4(position,0.,1.);}';
 const fragment=`precision highp float;
-uniform vec2 size,orbit;
+uniform vec2 size,orbit,bailPath[13];uniform float bailRadius,fast;
 uniform vec4 geom,optics,lightRay,other;
 uniform float zoom,mode,clearance,split,valid,hook,shape,conic,baseAngle,sweep,pivot;
 uniform vec3 bodyColor,bandColor;
@@ -12,7 +12,7 @@ const float pi=3.14159265;
 float R,I,W,G,lip;
 float shell(vec3 p,float inner,float outer,float mid,float halfWidth){
  vec2 d=vec2(abs(length(p.xy)-(outer+inner)*.5)-(outer-inner)*.5,abs(p.z-mid)-halfWidth);
- float bevel=min(.12,min((outer-inner)*.14,halfWidth*.12));
+ float bevel=min(.20,min((outer-inner)*.18,halfWidth*.12));
  d+=bevel;return length(max(d,0.))+min(max(d.x,d.y),0.)-bevel;
 }
 float wire(vec3 p,vec3 a,vec3 b){vec3 v=b-a;return length(p-a-v*clamp(dot(p-a,v)/dot(v,v),0.,1.));}
@@ -39,7 +39,7 @@ vec2 scene(vec3 p){
  if(mode<.5)body=max(body,-cut(p,lightRay.x,I,0.,geom.y)*.5);
  else{
    float track=dr-clearance,seat=track-min(.28,(track-I)*.38);
-   body=min(shell(p,I,track,lip*.5,(W-lip)*.5),shell(p,I,seat,-W*.5+lip*.5,lip*.5));
+   body=min(shell(p,I,track,lip*.5,(W-lip)*.5),shell(p,I,seat,0.,W*.5));
    body=min(body,shell(p,I,R,W*.5-lip*.5,lip*.5));
    body=max(body,-windowCut(p,baseAngle,center));
    if(mode>1.5)body=max(body,-windowCut(p,pi-baseAngle,-center));
@@ -50,7 +50,16 @@ vec2 scene(vec3 p){
    band=max(shell(q,dr,dr+G,center,halfBand),-cut(q,other.x,dr,center,G)*.5);
    if(mode>1.5){q.z+=split;band=min(band,max(shell(q,dr,dr+G,-center,halfBand),-cut(q,other.y,dr,-center,G)*.5));}
  }
- if(endPoint.y>0.)body=max(body,min(1.05,.072*W)-length(vec2(endPoint.x,abs(endPoint.z)-W*.5)));
+ if(hook<.5&&endPoint.y>0.){float r=min(1.45,.09*W);body=max(body,r-length(vec2(endPoint.x,max(0.,W*.5-abs(endPoint.z)-.42*r))));}
+ if(hook>.5){
+   vec3 q=p;q.y-=split;float bound=max(abs(q.x)-bailRadius,R-q.y-bailRadius);float bail=bound;
+   if(bound<.25){
+     bail=1000.;
+     for(int j=0;j<12;j++)bail=min(bail,wire(q,vec3(0.,bailPath[j].yx),vec3(0.,bailPath[j+1].yx))-bailRadius);
+     bail=max(bail,R-length(q.xy));
+   }
+   if(bail<min(body,band))return vec2(bail,3.);
+ }
  return band<body?vec2(band,2.):vec2(body,1.);
 }
 vec2 trace(vec3 o,vec3 d,float limit){
@@ -59,34 +68,34 @@ vec2 trace(vec3 o,vec3 d,float limit){
 vec3 environment(vec3 d){
  float a=atan(d.z,d.x);
  float strips=pow(max(0.,cos(a*3.+d.y*2.)),12.)+1.4*pow(max(0.,cos(a*2.-1.4)),26.);
- return vec3(.14,.16,.18)+vec3(.89,.86,.78)*(strips+.42*max(d.y,0.));
+ return vec3(.21,.23,.27)+vec3(1.,.97,.91)*(strips*1.65+.54*max(d.y,0.)+1.7*smoothstep(.82,.93,abs(d.y)));
 }
 void main(){
  R=geom.x*.5;I=R-geom.y;W=geom.z;G=geom.w;lip=W*(mode>1.5?.30:.34);
  vec3 eye=vec3(sin(orbit.x)*cos(orbit.y),sin(orbit.y),cos(orbit.x)*cos(orbit.y));
  vec3 right=vec3(cos(orbit.x),0.,-sin(orbit.x)),up=cross(eye,right);
  vec2 uv=(gl_FragCoord.xy-size*.5)/min(size.x,size.y);
- vec3 o=eye*geom.x*2.+right*uv.x*zoom+up*uv.y*zoom+vec3(0.,R*.1,-split);
+ vec3 o=eye*geom.x*2.+right*uv.x*zoom+up*uv.y*zoom+vec3(0.,hook>.5?R*.095:-R*.06,-split);
  vec3 d=-eye;vec2 hit=trace(o,d,geom.x*4.);
  vec3 col=mix(vec3(.035,.053,.067),vec3(.15,.185,.20),max(0.,1.-dot(uv,uv)*1.7));
  if(hit.y>.5){
    vec3 p=o+d*hit.x;vec2 e=vec2(.018,0.);
    vec3 n=normalize(vec3(scene(p+e.xyy).x-scene(p-e.xyy).x,scene(p+e.yxy).x-scene(p-e.yxy).x,scene(p+e.yyx).x-scene(p-e.yyx).x));
-   vec3 ref=reflect(d,n),tint=hit.y<1.5?bodyColor:hit.y<2.5?bandColor:vec3(.84,.87,.9);
+   vec3 ref=reflect(d,n),tint=hit.y<1.5?bodyColor:hit.y<2.5?bandColor:bodyColor;
    float a=atan(p.y,p.x),u=fract((a-pi*.5)/(2.*pi)+1.);
    float z=p.z;if(mode>.5&&p.z< -W*.5+lip+.01&&hit.y<1.5)z+=split*3.;
    vec2 tex=vec2(u,clamp(.5-z/W,0.,1.));
    bool inside=dot(n.xy,p.xy)<-.65*I;
    float ink=0.,accent=0.;
-   if(hit.y<1.5&&abs(n.z)<.65){vec4 mark=inside?texture2D(innerMap,vec2(1.-tex.x,tex.y)):texture2D(outerMap,tex);ink=mark.a;accent=smoothstep(.15,.43,mark.r-mark.b);}
-   if(hit.y>1.5&&abs(n.z)<.65){
+   if(hit.y<1.5&&abs(n.z)<.65&&(inside||length(p.xy)>R-.25)){vec4 mark=inside?texture2D(innerMap,vec2(1.-tex.x,tex.y)):texture2D(outerMap,tex);ink=mark.a;accent=smoothstep(.15,.43,mark.r-mark.b);}
+   if(hit.y>1.5&&hit.y<2.5&&abs(n.z)<.65){
      bool second=mode>1.5&&abs(p.z+2.*split+trackSize.z)<abs(p.z+split-trackSize.z);
      float theta=second?other.y:other.x;
-     vec2 uvBand=vec2(fract(u-theta/(2.*pi)+1.),clamp(.5-(p.z+(second?2.:1.)*split)/W,0.,1.));
+     vec2 uvBand=vec2(u,clamp(.5-(p.z+(second?2.:1.)*split)/W,0.,1.));
      ink=second?texture2D(bandB,uvBand).a:texture2D(bandA,uvBand).a;
    }
    float grain=sin(z*170.+sin(a*13.)*.6)*.018;
-   vec3 illumination=environment(ref);vec2 bounce=trace(p+n*.06,ref,geom.x*1.8);
+   vec3 illumination=environment(ref);vec2 bounce=vec2(0.);if(fast<.5)bounce=trace(p+n*.06,ref,geom.x*1.8);
    if(bounce.y>.5)illumination=mix(illumination,(bounce.y<1.5?bodyColor:bandColor)*.35,.65);
    vec3 radiance=tint*(.12+.20*max(dot(n,normalize(vec3(-.5,.9,.6))),0.)+illumination+grain);
    col=1.-exp(-radiance*.94);
@@ -98,6 +107,7 @@ void main(){
    vec3 start=mix(a,b,-.28),seg=b-start,v=seg-d*dot(seg,d),q=o-start;
    float k=clamp(dot(q,v)/max(.001,dot(v,v)),0.,1.);vec3 pt=start+k*seg;
    float depth=dot(pt-o,d),dist=length(o+d*depth-pt);
+   if(hit.y>.5)col=mix(col,vec3(1.,.96,.68),exp(-pow(length(o+d*hit.x-b)/.38,2.)));
    if(hit.y<.5||depth<hit.x+.09)col=mix(col,vec3(1.,.69,.20),.82*exp(-dist*dist/max(.001,.000025*geom.x*geom.x)));
  }
  gl_FragColor=vec4(pow(clamp(col,0.,1.),vec3(.78)),1.);
@@ -119,7 +129,7 @@ function studio(canvas){
  const loc=name=>gl.getUniformLocation(program,name);
  const u=(name,...values)=>gl['uniform'+values.length+'f'](loc(name),...values);
  let params,yaw=.93,pitch=.55,zoom=1,frame=0,prevView,prevReset,prevFocus;
- const queue=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(draw)};
+ const queue=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})};
  const maps=['innerMap','outerMap','bandA','bandB'].map((name,i)=>{
    const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex);
    for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
@@ -133,18 +143,23 @@ function studio(canvas){
  });
  function draw(){
    if(!params||!canvas.clientWidth)return;const [p,s,o]=params,deg=Math.PI/180,g=ringGeometry(p);
-   canvas.width=canvas.clientWidth;canvas.height=canvas.clientHeight;gl.viewport(0,0,canvas.width,canvas.height);
-   u('size',canvas.width,canvas.height);u('orbit',yaw,pitch);u('geom',p.d,p.t,p.w,g.bandWall);u('trackSize',g.optical,g.halfBand,g.center,g.windowHalf);u('optics',p.ap,p.g,0,(s.hit||0)*deg);
+   const w=canvas.clientWidth,h=canvas.clientHeight,fast=fingers.size>0||o.moving||wheeling;
+   const scale=Math.min(fast?.78:Math.min(devicePixelRatio,1.65),Math.sqrt((fast?145000:1050000)/(w*h)));
+   if(canvas.width!==Math.round(w*scale))canvas.width=Math.round(w*scale);
+   if(canvas.height!==Math.round(h*scale))canvas.height=Math.round(h*scale);
+   const bail=suspension(p);gl.uniform2fv(loc('bailPath[0]'),new Float32Array(bail.points.flat()));u('bailRadius',bail.r);u('fast',fast?1:0);
+   gl.viewport(0,0,canvas.width,canvas.height);
+   u('size',canvas.width,canvas.height);u('orbit',yaw+(o.spinAngle||0),pitch);u('geom',p.d,p.t,p.w,g.bandWall);u('trackSize',g.optical,g.halfBand,g.center,g.windowHalf);u('optics',p.ap,p.g,0,(s.hit||0)*deg);
    u('lightRay',s.angle*deg,s.targetZ,s.rg,s.z);u('other',(sunringAngle(p,p.month,'A')+p.trimA)*deg,(sunringAngle(p,p.month,'B')+p.trimB)*deg,0,0);u('pivot',p.pivot*deg);
    u('shape',['circular','cuadrado','ranura'].indexOf(p.shape));u('hook',['muescas','redondo','oval','triangular'].indexOf(p.hook));u('conic',Number(p.gnomon==='cónico'));
    u('clearance',g.gap);u('mode',['fijo','movil1','movil2'].indexOf(p.mode));u('valid',Number(s.valid&&o.rays));
    u('baseAngle',p.angle*deg);u('sweep',Math.min(175*deg,sunringSweep(p)*deg));
    const split=o.explode?p.w*.56:0;u('split',split);
-   u('zoom',(p.d*1.26+p.w*.23+split*2.4)/(zoom*o.zoom));
+   u('zoom',(p.d*1.37+p.w*(p.hook==="muescas"?.24:.48)+split*2.7)/(zoom*o.zoom));
    u('bodyColor',...(p.metal==='bronce'?[.84,.53,.29]:[.78,.83,.87]));u('bandColor',...(p.band==='acero'?[.8,.85,.88]:[.99,.72,.31]));
    gl.drawArrays(gl.TRIANGLES,0,3);
  }
- const fingers=new Map();
+ let wheeling=0;const fingers=new Map();
  const span=()=>{const [a,b]=fingers.values();return b?Math.hypot(a.x-b.x,a.y-b.y):0};
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})};
  canvas.onpointermove=e=>{const old=fingers.get(e.pointerId);if(!old)return;const before=span();fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -153,9 +168,9 @@ function studio(canvas){
      const slider=document.querySelector('[data-joint="'+params[2].joint+'"]');
      if(slider){slider.value=String(+slider.value+(e.clientX-old.x+old.y-e.clientY)*.5);slider.dispatchEvent(new Event('input',{bubbles:true}))}
    }else{yaw-=(e.clientX-old.x)*.009;pitch=Math.max(-1.55,Math.min(1.55,pitch+(e.clientY-old.y)*.009))}queue()};
- canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>fingers.delete(e.pointerId);
- canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.4,Math.min(3,zoom*Math.exp(-e.deltaY*.001)));queue()},{passive:false});
- new ResizeObserver(queue).observe(canvas);
+ canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{fingers.delete(e.pointerId);queue()};
+ canvas.addEventListener('wheel',e=>{e.preventDefault();clearTimeout(wheeling);wheeling=setTimeout(()=>{wheeling=0;queue()},140);zoom=Math.max(.4,Math.min(3,zoom*Math.exp(-e.deltaY*.001)));queue()},{passive:false});
+ if(window.ResizeObserver)new ResizeObserver(queue).observe(canvas);else window.addEventListener('resize',queue);
  return (p,s,o)=>{if(prevView!==o.view||prevReset!==o.reset){yaw=o.view==='front'?0:.93;pitch=o.view==='front'?0:.55;zoom=1;prevView=o.view;prevReset=o.reset}
    if(prevFocus!==o.dateFocus){[yaw,pitch]=s.orbit;prevFocus=o.dateFocus}
    params=[p,s,o];maps[0](s.previewInner);maps[1](s.previewOuter);maps[2](s.bandSvg[0]);maps[3](s.bandSvg[1]||s.bandSvg[0]);queue()};
