@@ -138,7 +138,7 @@ function tooling(p,key,w,h){
      const sign=z? -1:1,r=g.notch;
      if(p.hook==='muescas'){
        holes+=wrap(0,r,c=>`<path transform="translate(${c} ${z}) scale(1 ${sign})" d="M${-r} 0v${.42*r}a${r} ${r} 0 0 0 ${2*r} 0V0Z"/>`);
-     }else if(!inner)limits+=wrap(0,suspension(p).r,c=>`<circle cx="${c}" cy="${z+sign*(h-g.span)/4}" r="${suspension(p).r}"/>`);
+     }else if(!inner)holes+=wrap(0,suspension(p).pocket,c=>`<circle cx="${c}" cy="${z+sign*(h-g.span)/4}" r="${suspension(p).pocket}"/>`);
    }
  }
  if(!mobile||collar){
@@ -153,9 +153,9 @@ function tooling(p,key,w,h){
    holes+=wrap(x,.14,c=>rect(c-.14,key==='collarB'?hi-nick:lo,.28,nick));
    refs+=line(0,y,w,y)+line(0,lo,w,lo)+line(0,hi,w,hi);
  }else if(mobile){
-   const span=Math.min(175,sunringSweep(p))*w/360;
+
    for(const sign of dual?[1,-1]:[1]){
-     const a=sign===1?p.angle:180-p.angle;
+     const {center:a,half}=sunringWindow(p,sign===1?'A':'B'),span=half*w/360;
      const cx=inner?boreArc(a,radius):ringArc(a,radius);
      holes+=wrap(cx,span,c=>rect(c-span,h/2-sign*g.center-g.windowHalf,span*2,g.windowHalf*2));
    }
@@ -163,6 +163,15 @@ function tooling(p,key,w,h){
    for(const side of [-1,1])refs+=line(0,(h+side*g.span)/2,w,(h+side*g.span)/2);
  }
  refs+=line(0,h/2,w,h/2)+line(w/2,0,w/2,h)+cross(w/2,h/2);
+ if(inner){
+   for(const face of dual?['A','B']:['A']){
+     for(let m=1;m<=12;m++){
+       const y=h/2-dayRay({...p,face},dayNumber({month:m,day:15})).targetZ;
+       const start=m>6?w*.5:0;
+       refs+=line(start,y,start+w*.5,y);
+     }
+   }
+ }
  return {holes,limits,refs,angle};
 }
 
@@ -182,6 +191,11 @@ function rulers(w,h,key){
    ticks+=`M${x} ${h}v${i%30?.33:.78}`;
    if(i%(w<43?60:30)===0)labels+=label(x,h+1.85,i+'°');
  }
+ for(let d=0;d<=h/2;d+=2)for(const sign of d?[1,-1]:[1]){
+   const y=h/2-sign*d;ticks+='M'+w+' '+y+'h.52';labels+=label(w+1.85,y+.26,(d&&sign>0?'+':'')+sign*d);
+ }
+ for(let d=0;d<=w/2-12;d+=5)for(const sign of d?[1,-1]:[1])
+   labels+=label(w/2+sign*d,h+3.45,(d&&sign>0?'+':'')+sign*d);
  return `<g fill="#264653" font-family="sans-serif" font-size=".83" text-anchor="middle">
  <path stroke="#607e82" stroke-width=".054" d="${ticks}"/>${labels}
  <text x="0" y="-2.6" text-anchor="start">X · mm   /   Y · mm</text>

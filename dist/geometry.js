@@ -23,5 +23,6 @@ function suspension(p){
     const t=Math.PI*i/12;
     return p.hook==='triangular'?[a*(1-i/6),y+h*(1-Math.abs(1-i/6))]:[a*Math.cos(t),y+h*Math.sin(t)];
   });
-  return {r,points};
+  const depth=Math.min(.48,(p.mode==='fijo'?p.t:g.outer-g.seat-.06)*.57);
+  return {r,points,depth,pin:r*.58,pocket:r*.58+.035};
 }

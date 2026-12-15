@@ -36,7 +36,7 @@ function validatedSvg(source,base,key){
  return base.slice(0,base.indexOf('</title>')+8)+body+'</svg>';
 }
 const edits={};
-function signature(p){return JSON.stringify([p.mode,p.w,p.d,p.t,p.angle,p.lat,p.lon,p.place,p.hook,p.shape,p.ap,p.g,p.clearance,p.gnomon])}
+function signature(p){return JSON.stringify([p.mode,p.w,p.d,p.t,p.angle,p.lat,p.lon,p.place,...(p.mode==='movil2'?[p.latB,p.lonB,p.placeB]:[]),p.hook,p.shape,p.ap,p.g,p.clearance,p.gnomon])}
 function artKey(p,k){return 'sunring-art-1-'+p.mode+'-'+k}
 function edit(p,k){
  const id=artKey(p,k);

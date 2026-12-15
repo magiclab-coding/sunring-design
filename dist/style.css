@@ -148,3 +148,10 @@ dialog::backdrop{background:#04090ac9;backdrop-filter:blur(5px)}
  #patterns .patternhead input{width:15px;height:15px}
  #patterns .alignment #zero{font-size:0}#patterns .alignment #zero:after{content:"↺";font-size:17px}
 }
+
+#motion{flex-wrap:wrap;gap:12px}#motion label{min-width:130px}#motion output{color:#ffd392}
+.world{display:block;width:100%;margin:12px 0;background:#111b20;border-radius:10px;cursor:crosshair}
+#location section{padding:0 16px 12px}#location .fields{padding:0}
+.matches button{font-size:13px;width:100%;text-align:left}
+#warnings:not(:empty){font-size:13px;padding:8px 0;color:#ffca85;line-height:1.55}
+@media(max-width:500px){#motion select{max-width:100%;width:100%}#motion label{min-width:42%}}
