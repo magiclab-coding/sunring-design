@@ -58,7 +58,7 @@
       st.pitch=options.view==='front'?0:.55;
       st.magnify=1;
     }
-    if(options.dateFocus!==st.options.dateFocus)[st.yaw,st.pitch]=s.orbit;
+    if(options.dateFocus!==st.options.dateFocus)[st.yaw,st.pitch]=options.explode?[1.43,.12]:s.orbit;
     Object.assign(st,{p,s,options:{...options}});
     tick(st);
   };
@@ -78,11 +78,11 @@
     if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr)}
     const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
     const g=ringGeometry(p),dual=p.mode==='movil2',mobile=p.mode!=='fijo',half=p.w/2;
-    const gap=mobile&&options.explode?p.w*.56:0;
-    const scale=Math.min(W,H)/(1.26*p.d+.23*p.w+gap*2)*st.magnify*(options.zoom||1);
-    const cy=Math.cos(st.yaw+(options.spinAngle||0)),sy=Math.sin(st.yaw+(options.spinAngle||0)),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch);
+    const gap=mobile&&options.explode?Math.max(p.d*.68,p.w*.85):0;
+    const scale=Math.min(W,H)/(1.26*p.d+.23*p.w+gap*2.45)*st.magnify*(options.zoom||1);
+    const cy=Math.cos(st.yaw+(options.spinAngle||0)+(gap?0:(s.yaw||0)*DEG)),sy=Math.sin(st.yaw+(options.spinAngle||0)+(gap?0:(s.yaw||0)*DEG)),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch);
     const eye=[cp*sy,sp,cp*cy],vx=[cy,0,-sy],vy=[-sp*sy,cp,-sp*cy];
-    function proj(x,y,z){const q=[x,y,z+gap];return [W/2+scale*dot(q,vx),H*.51-scale*dot(q,vy),dot(q,eye)]}
+    function proj(x,y,z){const q=[x,y,z+1.5*gap];return [W/2+scale*dot(q,vx),H*.51-scale*dot(q,vy),dot(q,eye)]}
     const pt=(r,a,z)=>proj(r*Math.cos(a),r*Math.sin(a),z);
     const back=ctx.createRadialGradient(W*.5,H*.43,0,W*.5,H*.5,W*.75);back.addColorStop(0,'#556168');back.addColorStop(1,'#152126');ctx.fillStyle=back;ctx.fillRect(0,0,W,H);
     const parts=[],img=svg=>texture(svg,()=>tick(st)),ext=img(s.previewOuter),interior=img(boreTexture(s.previewInner));
@@ -123,7 +123,7 @@
     if(!mobile)sleeve(g.inner,g.outer,-half,half,0,p.metal,ext,0,[p.angle*DEG,0],true);
     else{
       sleeve(g.inner,g.outer,g.span/2,half,0,p.metal,ext,0,null,true);
-      const windows=(dual?[-g.center,g.center]:[0]).map(z=>({z,center:(z<0?180-p.angle:p.angle)*DEG,cosSweep:Math.cos(Math.min(175,sunringSweep(p))*DEG)}));
+      const windows=(dual?[-g.center,g.center]:[0]).map(z=>{const win=sunringWindow(p,z<0?'B':'A');return {z,center:win.center*DEG,cosSweep:Math.cos(win.half*DEG)}});
       let floor=-g.span/2;
       for(const win of windows){
         sleeve(g.inner,g.track,floor,win.z-g.windowHalf,0,p.metal,null,0,null,true);
