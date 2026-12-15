@@ -4,7 +4,7 @@ const vertex='attribute vec2 position;void main(){gl_Position=vec4(position,0.,1
 const fragment=`precision highp float;
 uniform vec2 size,orbit,bailPath[13];uniform float bailRadius,fast;
 uniform vec4 geom,optics,lightRay,other;
-uniform float zoom,mode,clearance,split,valid,hook,shape,conic,baseAngle,sweep,pivot;
+uniform float zoom,mode,clearance,split,valid,hook,shape,conic,baseAngle,sweep,pivot,seatDepth;
 uniform vec3 bodyColor,bandColor;
 uniform sampler2D innerMap,outerMap,bandA,bandB;
 uniform vec4 trackSize; // optical radius, half collar width, collar centre, window half width
@@ -23,11 +23,11 @@ float cut(vec3 p,float a,float rad,float z,float depth){
  float h=shape>.5&&shape<1.5?max(abs(q.x),abs(q.y)):length(q);
  return max(max(-u-.35,u-depth-.35),h-optics.x*.5-1.732*(conic>.5?max(u,0.):max(u-optics.y,0.)));
 }
-float windowCut(vec3 p,float a,float z){
+float windowCut(vec3 p,float a,float z,float extent){
  float arc=abs(atan(sin(atan(p.y,p.x)-a),cos(atan(p.y,p.x)-a)));
  float track=mode>1.5?W*.5:W;
  float height=min(.72*track,max(max(1.25,(shape>1.5?2.4:1.)*optics.x+1.2),.5*track));
- return max((arc-sweep)*I,abs(p.z-z)-trackSize.w);
+ return max((arc-extent)*I,abs(p.z-z)-trackSize.w);
 }
 float notch(vec3 p,float a,float z,float r){
  vec2 n=vec2(cos(a),sin(a));return max(max(abs(dot(p.xy,vec2(-n.y,n.x)))-.14,r-dot(p.xy,n)),abs(p.z-z)-.24);
@@ -41,8 +41,8 @@ vec2 scene(vec3 p){
    float track=dr-clearance,seat=track-min(.28,(track-I)*.38);
    body=min(shell(p,I,track,lip*.5,(W-lip)*.5),shell(p,I,seat,0.,W*.5));
    body=min(body,shell(p,I,R,W*.5-lip*.5,lip*.5));
-   body=max(body,-windowCut(p,baseAngle,center));
-   if(mode>1.5)body=max(body,-windowCut(p,pi-baseAngle,-center));
+   body=max(body,-windowCut(p,baseAngle,center,sweep));
+   if(mode>1.5)body=max(body,-windowCut(p,other.z,-center,other.w));
    vec3 q=p;q.z+=split*3.;
    float ret=shell(q,seat+.06,R,-W*.5+lip*.5,lip*.5);
    if(ret<body){body=ret;endPoint=q;}
@@ -52,12 +52,16 @@ vec2 scene(vec3 p){
  }
  if(hook<.5&&endPoint.y>0.){float r=min(1.45,.09*W);body=max(body,r-length(vec2(endPoint.x,max(0.,W*.5-abs(endPoint.z)-.42*r))));}
  if(hook>.5){
+   float foot=bailPath[0].x;
+   float socket=length(vec2(endPoint.x,abs(endPoint.z)-foot))-bailRadius*.58;
+   body=max(body,min(.035-socket,endPoint.y-R+seatDepth));
    vec3 q=p;q.y-=split;float bound=max(abs(q.x)-bailRadius,R-q.y-bailRadius);float bail=bound;
    if(bound<.25){
      bail=1000.;
      for(int j=0;j<12;j++)bail=min(bail,wire(q,vec3(0.,bailPath[j].yx),vec3(0.,bailPath[j+1].yx))-bailRadius);
      bail=max(bail,R-length(q.xy));
    }
+   bail=min(bail,max(length(vec2(q.x,abs(q.z)-foot))-bailRadius*.58,max(R-seatDepth+.05-q.y,q.y-R-.35)));
    if(bail<min(body,band))return vec2(bail,3.);
  }
  return band<body?vec2(band,2.):vec2(body,1.);
@@ -75,7 +79,7 @@ void main(){
  vec3 eye=vec3(sin(orbit.x)*cos(orbit.y),sin(orbit.y),cos(orbit.x)*cos(orbit.y));
  vec3 right=vec3(cos(orbit.x),0.,-sin(orbit.x)),up=cross(eye,right);
  vec2 uv=(gl_FragCoord.xy-size*.5)/min(size.x,size.y);
- vec3 o=eye*geom.x*2.+right*uv.x*zoom+up*uv.y*zoom+vec3(0.,hook>.5?R*.095:-R*.06,-split);
+ vec3 o=eye*geom.x*2.+right*uv.x*zoom+up*uv.y*zoom+vec3(0.,hook>.5?R*.095:-R*.06,-1.5*split);
  vec3 d=-eye;vec2 hit=trace(o,d,geom.x*4.);
  vec3 col=mix(vec3(.035,.053,.067),vec3(.15,.185,.20),max(0.,1.-dot(uv,uv)*1.7));
  if(hit.y>.5){
@@ -144,18 +148,19 @@ function studio(canvas){
  function draw(){
    if(!params||!canvas.clientWidth)return;const [p,s,o]=params,deg=Math.PI/180,g=ringGeometry(p);
    const w=canvas.clientWidth,h=canvas.clientHeight,fast=fingers.size>0||o.moving||wheeling;
-   const scale=Math.min(fast?.78:Math.min(devicePixelRatio,1.65),Math.sqrt((fast?145000:1050000)/(w*h)));
+   const scale=Math.min(fast?.78:Math.min(2,Math.max(1.55,devicePixelRatio)),Math.sqrt((fast?145000:1900000)/(w*h)));
    if(canvas.width!==Math.round(w*scale))canvas.width=Math.round(w*scale);
    if(canvas.height!==Math.round(h*scale))canvas.height=Math.round(h*scale);
    const bail=suspension(p);gl.uniform2fv(loc('bailPath[0]'),new Float32Array(bail.points.flat()));u('bailRadius',bail.r);u('fast',fast?1:0);
    gl.viewport(0,0,canvas.width,canvas.height);
-   u('size',canvas.width,canvas.height);u('orbit',yaw+(o.spinAngle||0),pitch);u('geom',p.d,p.t,p.w,g.bandWall);u('trackSize',g.optical,g.halfBand,g.center,g.windowHalf);u('optics',p.ap,p.g,0,(s.hit||0)*deg);
-   u('lightRay',s.angle*deg,s.targetZ,s.rg,s.z);u('other',(sunringAngle(p,p.month,'A')+p.trimA)*deg,(sunringAngle(p,p.month,'B')+p.trimB)*deg,0,0);u('pivot',p.pivot*deg);
+   u('size',canvas.width,canvas.height);u('orbit',yaw+(o.spinAngle||0)+(o.explode?0:(s.yaw||0)*deg),pitch);u('geom',p.d,p.t,p.w,g.bandWall);u('trackSize',g.optical,g.halfBand,g.center,g.windowHalf);u('optics',p.ap,p.g,0,(s.hit||0)*deg);
+   const A=sunringWindow(p),B=sunringWindow(p,'B');u('seatDepth',bail.depth);
+   u('lightRay',s.angle*deg,s.targetZ,s.rg,s.z);u('other',(sunringAngle(p,p.month,'A')+p.trimA)*deg,(sunringAngle(p,p.month,'B')+p.trimB)*deg,B.center*deg,B.half*deg);u('pivot',p.pivot*deg);
    u('shape',['circular','cuadrado','ranura'].indexOf(p.shape));u('hook',['muescas','redondo','oval','triangular'].indexOf(p.hook));u('conic',Number(p.gnomon==='cónico'));
    u('clearance',g.gap);u('mode',['fijo','movil1','movil2'].indexOf(p.mode));u('valid',Number(s.valid&&o.rays));
-   u('baseAngle',p.angle*deg);u('sweep',Math.min(175*deg,sunringSweep(p)*deg));
-   const split=o.explode?p.w*.56:0;u('split',split);
-   u('zoom',(p.d*1.37+p.w*(p.hook==="muescas"?.24:.48)+split*2.7)/(zoom*o.zoom));
+   u('baseAngle',A.center*deg);u('sweep',A.half*deg);
+   const split=o.explode?Math.max(p.d*.68,p.w*.85):0;u('split',split);
+   u('zoom',(p.d*1.37+p.w*(p.hook==="muescas"?.24:.48)+split*2.45)/(zoom*o.zoom));
    u('bodyColor',...(p.metal==='bronce'?[.84,.53,.29]:[.78,.83,.87]));u('bandColor',...(p.band==='acero'?[.8,.85,.88]:[.99,.72,.31]));
    gl.drawArrays(gl.TRIANGLES,0,3);
  }
@@ -172,7 +177,7 @@ function studio(canvas){
  canvas.addEventListener('wheel',e=>{e.preventDefault();clearTimeout(wheeling);wheeling=setTimeout(()=>{wheeling=0;queue()},140);zoom=Math.max(.4,Math.min(3,zoom*Math.exp(-e.deltaY*.001)));queue()},{passive:false});
  if(window.ResizeObserver)new ResizeObserver(queue).observe(canvas);else window.addEventListener('resize',queue);
  return (p,s,o)=>{if(prevView!==o.view||prevReset!==o.reset){yaw=o.view==='front'?0:.93;pitch=o.view==='front'?0:.55;zoom=1;prevView=o.view;prevReset=o.reset}
-   if(prevFocus!==o.dateFocus){[yaw,pitch]=s.orbit;prevFocus=o.dateFocus}
+   if(prevFocus!==o.dateFocus){[yaw,pitch]=o.explode?[1.43,.12]:s.orbit;prevFocus=o.dateFocus}
    params=[p,s,o];maps[0](s.previewInner);maps[1](s.previewOuter);maps[2](s.bandSvg[0]);maps[3](s.bandSvg[1]||s.bandSvg[0]);queue()};
 }
 window.drawRing=(canvas,p,s,o)=>{

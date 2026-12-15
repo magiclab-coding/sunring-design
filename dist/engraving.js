@@ -32,7 +32,7 @@ function engravedSheet(radius,width){
     const str=String(value);if(!str)return null;
     const {dir=1,zone=[0,width],range=1.55,ornament=false}=options;
     const escaped=str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    for(const factor of [1,.90,.80,.69,.58,.48]){
+    for(const factor of options.uniform?[1]:[1,.90,.80,.69,.58,.48]){
       const h=size*factor;
       const len=h*(ornament?3:Array.from(str).reduce((sum,c)=>sum+('MW'.includes(c)?.89:'1I′'.includes(c)?.5:.66),0));
       const rx=(rotation?1.12*h:len)*.5+.11,ry=(rotation?len:1.12*h)*.5+.11;
@@ -74,8 +74,8 @@ function ringEngravings(p,calculate,angle){
     inner.block(boreArc(p.angle,g.inner),w/2,p.ap*.55+.14,p.ap*.55+extra+.14);
     outer.block(ringArc(p.angle,g.outer),w/2,mouth+.15,mouth+extra+.15);
   }else for(const face of faces){
-    const a=face==='B'?180-p.angle:p.angle,z=dual?(face==='B'?-1:1)*g.center:0;
-    inner.block(boreArc(a,g.inner),w/2-z,g.inner*Math.min(175,sunringSweep(p))*Math.PI/180+.08,g.windowHalf+.1);
+    const {center:a,half}=sunringWindow(p,face),z=dual?(face==='B'?-1:1)*g.center:0;
+    inner.block(boreArc(a,g.inner),w/2-z,g.inner*half*Math.PI/180+.08,g.windowHalf+.1);
   }
   for(const [i,face] of faces.entries()){
     const mid=(i+.5)*band,dir=face==='B'?-1:1,zone=[i*band,(i+1)*band];
@@ -89,7 +89,7 @@ function ringEngravings(p,calculate,angle){
         const m=start+span*j/count,r=calculate(p,m,h,face);
         if(!r.valid){prev=null;continue}
         const x=boreArc(r.hit,g.inner),y=w/2-r.targetZ;
-        if(prev)inner.line(prev.x,prev.y,x,y,whole?.12:.051);
+        if(prev&&Math.abs(prev.x-x)<g.inner*.10&&Math.abs(prev.y-y)<w*.05)inner.line(prev.x,prev.y,x,y,whole?.12:.051);
         if(whole)marks.push({angle:r.hit,z:r.targetZ,hour:h,month:m,face});
         prev={x,y};valid.push(prev);
       }
@@ -111,20 +111,32 @@ function ringEngravings(p,calculate,angle){
   for(const a of hours)inner.label(a.value,a.x,a.y,a.size,90*a.dir,{dir:-a.dir,zone:a.zone,range:band*.2});
   for(const {face,mid,dir,end,zone} of legends){
     if(fixed)for(let m=1;m<=12;m++){
-      const x=end-dir*(m>6?5.7:3.1),y=w/2-calculate(p,m,12,face).targetZ;
-      calendarLabels[m]=inner.label(ringMonthNames[m-1],x,y,Math.min(.94,w*.066),0,{dir:-dir,range:3})||{x,y};
+      const x=end-dir*(m>6?6.55:4.15),y=w/2-calculate(p,m,12,face).targetZ;
+      calendarLabels[m]=inner.label(ringMonthNames[m-1],x,y,Math.min(.84,w*.064),0,{dir:-dir,range:0,uniform:true,zone})||{x,y};
     }
     for(const side of [-1,1])inner.label(side===-dir?'AM':'PM',end-dir*1.28,mid+side*band*.34,Math.min(.77,band*.075),90*dir,{dir:-dir,range:2,zone});
-    const location=(p.place||'').toLocaleUpperCase('es'),sz=Math.min(1.4,band*.145);
+    const site=siteFor(p,face),location=(site.place||'').toLocaleUpperCase('es'),sz=Math.min(1.4,band*.145);
     const clearWidth=fixed?w:(w-g.span)/2-.25;
     const legendY=fixed?mid:dual&&dir===1?clearWidth/2:w-clearWidth/2;
-    let offset=fixed?8.6:dual?2:3.2;
-    for(const [label,limit] of [[location,sz],[coord(p.lat,'N','S'),sz*.80],[coord(p.lon,'E','O'),sz*.68],['SunRing',sz*.95]]){
+    let offset=fixed?9.25:dual?2:3.2;
+    for(const [label,limit] of [[location,sz],[coord(site.lat,'N','S'),sz*.80],[coord(site.lon,'E','O'),sz*.68],['SunRing',sz*.95]]){
       const size=Math.min(limit,clearWidth*1.28/Math.max(1,label.length));
       inner.label(label,end-dir*offset,legendY,size,90*dir,{dir:-dir,range:dual?3:8,zone});
       offset+=size*1.22+.25;
     }
     if(p.flourish)inner.label('Filigrana',end-dir*(offset+.45),legendY,Math.min(clearWidth*.26,sz),90*dir,{dir:-dir,range:dual?4:10,zone,ornament:true});
+  }
+  // Interrupt each guide at reserved lettering and at the aperture.
+  if(fixed)for(const {x,y,rx} of Object.values(calendarLabels)){
+    if(!rx)continue;
+    let left=x+rx+.1;
+    const stop=Math.min(inner.length-.2,Math.max(...marks.map(m=>boreArc(m.angle,g.inner))));
+    for(const [a,b,c,d] of inner.boxes.slice().sort((a,b)=>a[0]-b[0])){
+      if(b>y+.06||d<y-.06||c<left||a>stop)continue;
+      if(a-left>.35)inner.line(left,y,a-.06,y,.032);
+      left=Math.max(left,c+.06);
+    }
+    for(;left<stop-.1;left+=inner.length*.4)inner.line(left,y,Math.min(stop,left+inner.length*.4),y,.032);
   }
   const slots=[];
   if(!fixed)for(const [i,face] of faces.entries()){
@@ -139,13 +151,18 @@ function ringEngravings(p,calculate,angle){
           const tick=day===1?(dual?.135:.31):day===15?(dual?.09:.21):(dual?.05:.115);
           outer.line(x,edge+dir*(depth*from+.095),x,edge+dir*(depth*(from+tick)+.095),day===1?.105:.065);
         }
+        if(m===6||m===12){
+          // Longer twin graduation at the approximate solstice.
+          const x=at(21),base=dual&&side>0?.5:0;
+          for(const dx of [-.055,.055])outer.line(x+dx,edge+dir*(depth*base+.095),x+dx,edge+dir*(depth*(base+(dual?.155:.345))+.095),.045);
+        }
         slots.push({m,face,x:at(15),y:edge+dir*depth*lane,edge,dir,depth});
       }
     }
   }
   for(const {m,face,x,y,edge,dir,depth} of slots){
-    const size=Math.min(1.32,depth*(dual?.17:.285)),zone=dir<0?[0,edge]:[edge,w];
-    const label=outer.label(ringMonthNames[m-1],x,y,size,90,{dir:m<=6?-1:1,range:1.65,zone});
+    const size=Math.min(1.22,depth*(dual?.145:.245)),zone=dir<0?[0,edge]:[edge,w];
+    const label=outer.label(ringMonthNames[m-1],x,y,size,90,{dir:m<=6?-1:1,range:1.65,zone,uniform:true});
     calendarLabels[face+m]={...(label||{x,y}),edge,dir};
   }
   const bandR=g.optical+g.bandWall;

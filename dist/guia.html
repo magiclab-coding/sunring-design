@@ -1,15 +1,28 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Guía de diseño y fabricación · SunRing</title>
+<link rel="icon" href="sun.svg"><title>Guía de diseño y fabricación · SunRing</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f5f0;color:#203b34;font:17px/1.65 system-ui,sans-serif}main{max-width:800px;margin:auto;padding:32px 22px 60px}a{color:#216448;text-underline-offset:.2em}h1,h2{line-height:1.15}h1{font:500 clamp(38px,7vw,64px)/1.05 Georgia,serif;letter-spacing:-.035em;margin:40px 0 20px}h2{font-size:24px;margin:40px 0 12px}p,ul,ol{margin:10px 0}li{margin:.5em 0}table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:10px;text-align:left;border-bottom:1px solid #a6b7aa;vertical-align:top}code{overflow-wrap:anywhere}nav{display:flex;gap:18px;flex-wrap:wrap;margin:22px 0;padding:12px 0;border-block:1px solid #abc1ae}article{border-left:3px solid #cb9737;padding:6px 14px;margin:18px 0}@media print{nav,.back{display:none}body{background:white}main{max-width:none}}
+main{max-width:970px}.hero{background:#152728;color:#fff4db;padding:6% 6% 4%;border-radius:24px;margin-top:22px}.hero h1{margin-top:0;max-width:620px}.hero svg{display:block;width:100%}.hero span{color:#f3c778;letter-spacing:2px;font-size:12px}.matrix{overflow:auto;background:white;border-radius:14px}.matrix th,.matrix td{text-align:center;padding:9px 5px;font-variant-numeric:tabular-nums}.matrix thead,.matrix th:first-child{background:#214644;color:white}.matrix th:first-child{position:sticky;left:0}.matrix tr:nth-child(even){background:#eff1ea}.matrix td.current{background:#ffcf80;color:#142624;font-weight:bold}.matrix td:hover{outline:2px solid #c68137;outline-offset:-2px}@media print{.matrix{overflow:visible}.matrix td,.matrix th{font-size:10px;padding:4px}.hero,.matrix th:first-child,.matrix thead{color:black;background:white}.hero svg{background:#193433;print-color-adjust:exact}}
 </style><main>
 <a class="back" href="./">Volver al modelador</a>
-<h1>Construir y leer un anillo solar</h1>
+<section class="hero"><span>SUNRING　 /　 CUADERNO DE CAMPO</span><h1>Del rayo de sol a la hora local</h1>
+<svg viewBox="0 0 640 174" role="img" aria-label="Alinear la abertura con la fecha, orientar el anillo y leer el punto de luz">
+<g stroke="#cddfd8" fill="none" stroke-width="2">
+<rect x="34" y="12" width="126" height="112" rx="12"/><path d="M79 12V124M114 12V124M52 50H79M114 50H138M52 88H79M114 88H138"/>
+<circle cx="318" cy="68" r="56"/><circle cx="318" cy="68" r="48"/>
+<rect x="470" y="12" width="122" height="112" rx="12"/>
+<path d="M500 38Q521 41 536 26T567 20M500 66Q521 69 536 54T567 48M500 94Q521 97 536 82T567 76"/>
+</g><g stroke="#ffc970" stroke-width="2" fill="#ffc970"><circle cx="96" cy="67" r="6"/><path d="M245 5L354 99"/><circle cx="354" cy="99" r="5"/><circle cx="536" cy="54" r="5"/></g>
+<g fill="#fff3db" font-family="system-ui" text-anchor="middle" font-size="15"><text x="54" y="72">SEP</text><text x="136" y="72">MAR</text><text x="485" y="70">9</text><text x="578" y="51">15</text><text x="96" y="155">01 · Fecha</text><text x="318" y="155">02 · Orientación</text><text x="534" y="155">03 · Lectura</text></g></svg></section>
 <p>El reloj del campesino mide la altura del Sol. Un pequeño orificio proyecta luz sobre la pared opuesta. El diámetro determina la separación física entre marcas y la latitud determina su distribución a lo largo del año.</p>
-<nav aria-label="Contenido"><a href="#uso">Lectura</a><a href="#geometria">Cálculo</a><a href="#taller">Fabricación</a><a href="#control">Verificación</a><a href="#fuentes">Fuentes</a></nav>
+<nav aria-label="Contenido"><a href="#tabla">Tabla de minutos</a><a href="#uso">Lectura</a><a href="#geometria">Cálculo</a><a href="#taller">Fabricación</a><a href="#control">Verificación</a><a href="#fuentes">Fuentes</a></nav>
+<h2 id="tabla">De hora solar a UTC</h2>
+<p>Suma a la lectura solar los minutos de tu fecha. Después aplica el desfase horario oficial del lugar, incluido el horario de verano cuando proceda. El cambio puede llevarte al día anterior o siguiente.</p>
+<div id="corrections"></div>
+<p>La longitud y la ecuación del tiempo determinan la corrección. La latitud determina la altura del Sol. El cálculo usa un año de 365 días y redondea al minuto. Desliza la tabla para ver el año completo.</p>
 <h2 id="uso">Cómo leer la escala</h2>
 <ol><li>Cuelga el anillo y deja que se estabilice. Con el enganche arriba, orienta la cara A hacia la luz de la derecha o la B hacia la izquierda.</li>
-<li>Elige mes y día en el simulador. En el móvil, el collar gira a la fecha y el índice naranja aparece en el calendario exterior. El nombre del mes señala el día 15, la raya larga el día 1 y las rayas cortas los días 5, 10, 20 y 25. Puedes girar a mano cada collar. Al elegir otra fecha se recupera su ajuste de calendario.</li>
+<li>Elige mes y día en el simulador. En el móvil, el collar gira a la fecha y el índice naranja aparece en el calendario exterior. El nombre del mes señala el día 15, la raya larga el día 1 y las rayas cortas los días 5, 10, 20 y 25. La doble marca de junio y diciembre indica el día 21 como referencia aproximada de los solsticios. Puedes girar a mano cada collar. Al elegir otra fecha se recupera su ajuste de calendario.</li>
 <li>En el fijo, lleva la mancha a la fila del mes. En el móvil, selecciona el mes en el exterior y orienta la mancha entre los bordes de la curva horaria según la estación. En el equinoccio se usa el centro; los solsticios corresponden a los extremos. Lee la curva horaria que pasa por ese punto.</li>
 <li>Las cifras AM y PM comparten curva. Por ejemplo, las 09:00 y las 15:00 solares producen la misma altura. En el fijo, la fecha recorre la escala interior en sentidos opuestos entre los solsticios. La marca naranja indica la posición correspondiente al día seleccionado, también con el rayo apagado.</li></ol>
 <h2>Personalizar los grabados</h2>
@@ -33,6 +46,9 @@
 <tr><td>Latitud</td><td>Define la altura solar y cambia las curvas de grabado.</td></tr>
 <tr><td>Longitud, positiva al este</td><td>Permite convertir la lectura a UTC. En minutos, UTC = hora solar − 4 × longitud − ecuación del tiempo. Suma después el desfase legal vigente en esa fecha.</td></tr>
 <tr><td>Altitud geográfica</td><td>Se conserva como dato de emplazamiento. La escala usa la vertical local y la altura geométrica del centro del Sol. El horizonte visible depende también del relieve y la refracción.</td></tr></tbody></table>
+<h2>Dos lugares, dos lecturas</h2><p>Configura A y B en Lugar de uso y elige la cara en Óptica y ajuste. Cada collar sigue su latitud. Elige la fecha antes de afinar el giro vertical, porque dos días del año pueden dar una orientación parecida. Cerca del cenit, una orientación puede quedar sin solución. No prolongues a mano las curvas interrumpidas.</p>
+<p>En los planos, el borde superior muestra milímetros desde la suspensión. La escala inferior indica grados y distancias relativas al centro. A la derecha, el cero corresponde al plano medio. Las guías de calendario del móvil se excluyen del grabado.</p>
+<p>Las asas redondas, ovales y triangulares llevan dos patas con alojamiento de fondo plano. Presenta el conjunto con el retenedor instalado y comprueba la profundidad disponible antes de fijar el asa. El ajuste nominal deja 0,035 mm radiales y 0,05 mm al fondo. Valida esas cotas con el material, la herramienta y el método de unión elegidos.</p>
 <h2 id="taller">Del diseño a la pieza</h2>
 <ol><li><strong>Dimensionar.</strong> Decide primero diámetro exterior acabado, espesor radial total y anchura de escala. El desarrollo interior debe medir exactamente π × (diámetro exterior − 2 × pared). Si cambias espesor o diámetro real después de fabricar, introduce las medidas finales y vuelve a exportar el patrón.</li>
 <li><strong>Preparar el sólido.</strong> Abre el archivo paramétrico en OpenSCAD, selecciona cada pieza exportable, renderiza con F6 y exporta la malla en milímetros. Para prototipado aditivo, orienta el cuerpo con su eje perpendicular a la cama. Confirma en el laminador que el diafragma conserva el espesor y que el agujero queda abierto. En metal, tornea los diámetros coaxiales y mecaniza los alojamientos conforme al modelo. La cadena apoya en las dos muescas de borde. En el móvil, insertar los collares por el extremo abierto y fijar únicamente el retenedor.</li>
@@ -52,4 +68,23 @@
 <li>Fer J. de Vries describe la construcción geométrica del anillo del campesino. <a href="https://sundialsoc.org.uk/bulletin_pdf/1997-3.pdf">British Sundial Society, «De Boerenring»</a>.</li>
 <li>Cálculo del ángulo horario, la declinación y la ecuación del tiempo. <a href="https://gml.noaa.gov/grad/solcalc/solareqns.PDF">NOAA, General Solar Position Calculations</a>. Influencia de la atmósfera sobre la observación. <a href="https://gml.noaa.gov/grad/solcalc/calcdetails.html">NOAA, Solar Calculation Details</a>.</li>
 <li>Diámetro angular aparente del Sol y escala de la imagen proyectada. <a href="https://science.nasa.gov/wp-content/uploads/2023/09/Transit_Math-2.pdf">NASA, Transit Math</a>.</li></ul>
-</main></html>
+<p>Cartografía de <a href="https://www.naturalearthdata.com/">Natural Earth</a>. Selección de ciudades de <a href="https://www.geonames.org/">GeoNames</a>, coordenadas redondeadas, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+</main><script src="solar.js"></script><script>
+function tables(){
+ let p={place:'Zaragoza',lon:-.8891,month:6,day:21,mode:'movil1',placeB:'London',lonB:-.1278,latB:51.5074};
+ try{Object.assign(p,JSON.parse(localStorage.getItem('sunring-design-v1')))}catch{}
+ const root=document.getElementById('corrections');root.replaceChildren();
+ for(const face of p.mode==='movil2'?['A','B']:['A']){
+   const {place,lon}=siteFor(p,face),head=document.createElement('h3');
+   head.textContent=face+' · '+(place||'Punto elegido')+' · '+Math.abs(lon).toFixed(4)+'° '+(lon<0?'O':'E');
+   const days=[...new Set([1,5,10,15,20,25,30,p.day])].sort((a,b)=>a-b);
+   const div=document.createElement('div');div.className='matrix';
+   div.innerHTML='<table><thead><tr><th>Día</th>'+ 'ENE FEB MAR ABR MAY JUN JUL AGO SEP OCT NOV DIC'.split(' ').map(m=>'<th>'+m+'</th>').join('')+'</tr></thead><tbody>'+days.map(d=>'<tr><th>'+d+'</th>'+Array.from({length:12},(_,i)=>{
+     const n=Math.round(minuteCorrection(lon,i+1,d));
+     return `<td class="${d===p.day&&i+1===p.month?'current':''}">${d>sunringDays(i+1)?'—':(n>0?'+':'')+n}</td>`;
+   }).join('')+'</tr>').join('')+'</tbody></table>';
+   root.append(head,div);
+ }
+}
+tables();window.addEventListener('storage',tables);
+</script></html>

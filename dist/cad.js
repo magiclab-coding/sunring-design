@@ -7,7 +7,7 @@
   };
   const literal = value => JSON.stringify(String(value));
   window.cad = function cad(p) {
-    const geo=ringGeometry(p);
+    const geo=ringGeometry(p),A=sunringWindow(p),B=sunringWindow(p,'B'),hook=suspension(p);
     const months=Array.from({length:12},(_,i)=>number(window.sunringAngle(p,i+1,"A")));
     return `// SunRing · modelo óptico y mecánico · unidades: milímetros
 // OpenSCAD: elegir pieza, renderizar (F6) y exportar STL.
@@ -27,6 +27,7 @@ angulo = ${number(p.angle)};
 recorrido = ${number(p.offset)};
 // Posiciones para el día ${number(p.day||15)} de cada mes, limitado al último día del mes.
 posiciones = ${JSON.stringify(months)};
+posiciones_B = ${JSON.stringify(months.map((_,i)=>number(sunringAngle(p,i+1,"B"))))};
 mes = ${number(p.month)}; // [1:12]
 pieza = "montaje"; // [montaje,cuerpo,collar_A,collar_B,retenedor,colgante]
 // Holguras radiales (por lado) y axiales, adaptables al proceso.
@@ -49,11 +50,18 @@ asiento=Rc-min(0.28,(Rc-Ri)*0.38);
 ancho_col=span/(doble ? 2 : 1)-2*juego_axial;
 assert(Ri>0 && t>0 && g>0 && w>0 && apertura>0,"Dimensiones incompatibles");
 assert(!movil || ancho_col>0,"Anchura insuficiente para las holguras");
-function posicion(B) = B ? 180-posiciones[mes-1]+${number(p.trimB)} : posiciones[mes-1]+${number(p.trimA)};
+function posicion(B) = B ? posiciones_B[mes-1]+${number(p.trimB)} : posiciones[mes-1]+${number(p.trimA)};
 function zopt(B) = doble ? (B ? -1 : 1)*span/4 : 0;
 function axial(B) = zopt(B);
 function ventana_z()=ancho_col-0.20;
-function barrido()=min(175,${number(window.sunringSweep(p))});
+function barrido(B)=B?${number(B.half)}:${number(A.half)};
+function centro(B)=B?${number(B.center)}:${number(A.center)};
+// Taladros ciegos de fondo plano. Verificar tolerancias antes de soldar.
+module patas(hueco){
+  prof=${number(hook.depth)}-(hueco?0:.05);
+  for(sign=[-1,1]) translate([0,R-prof,sign*(w+span)/4]) rotate([-90,0,0])
+    cylinder(r=hueco?${number(hook.pocket)}:${number(hook.pin)},h=prof+.35,$fn=48);
+}
 module aro(r1,r2,z1,z2) {
   redondeo=min(0.12,(r2-r1)*0.14,(z2-z1)*0.06);
   rotate_extrude(convexity=8)
@@ -61,6 +69,7 @@ module aro(r1,r2,z1,z2) {
     offset(r=redondeo,$fn=16) square([r2-r1-2*redondeo,z2-z1-2*redondeo]);
 }
 module muescas(){
+  if(enganche!="muescas")patas(true);
   radio=min(1.45,w*.09);
   if(enganche=="muescas")for(sign=[-1,1]) hull(){
     for(prof=[-radio,radio*.42])translate([0,R+1,sign*(w/2-prof)]) rotate([90,0,0])
@@ -69,6 +78,7 @@ module muescas(){
 }
 // Ajustar el asa sobre los dos hombros después de colocar el retenedor.
 module colgante(){
+  patas(false);
   a=(w+span)/4; hilo=min(.85,w*.052); h=a*(enganche=="oval"?1.35:.85);
   function punto(i)=let(u=i/6-1) enganche=="triangular" ? [0,R+.15+h*(1-abs(u)),-a*u] :
     [0,R+.15+h*sin(15*i),a*cos(15*i)];
@@ -102,8 +112,8 @@ module perforacion(r,tpared,a,z) {
   rotate([0,0,a]) translate([0,0,z]) polyhedron(points=puntos,faces=concat(tapas,lados),convexity=8);
 }
 module ventana(B) {
-  base=B ? 180-angulo : angulo;
-  apertura_angular=barrido();
+  base=centro(B);
+  apertura_angular=barrido(B);
   rotate([0,0,base-apertura_angular]) rotate_extrude(angle=2*apertura_angular,convexity=10)
     translate([Ri-0.3,zopt(B)-ventana_z()/2]) square([t+0.8,ventana_z()]);
 }
