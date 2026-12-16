@@ -1,0 +1,53 @@
+(()=>{
+const names={digital:'Digital',video:'Video',poem:'Poem',picture:'Picture',calendar:'Calendar',ring:'Ring'};
+const paths={
+magic:'<circle cx="12" cy="12" r="10" stroke-dasharray="1 2.14" stroke-width="3"/><circle cx="12" cy="12" r="7"/><path d="M5 15 18 7 11 19Z" fill="currentColor"/>',
+digital:'<g transform="rotate(22 12 12)"><path d="M6 5q6-6 12 0v13q-6 6-12 0Z M6 5q6 5 12 0 M9 10v7m3-7v8m3-8v7" stroke-dasharray="65 0"/><path d="M8 12h8m-8 3h8" stroke="#151e21"/></g>',
+video:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M3 8h18M3 16h18M7 5v3m5-3v3m5-3v3M7 16v3m5-3v3m5-3v3M10 10l4 2-4 2z"/>',
+poem:'<path d="M3 21 16 8M6 18Q5 5 21 3q0 6-3 9l-5 1 3 1q-3 4-10 4ZM12 21h9"/>',
+picture:'<rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 17 6-6 5 5 3-3 5 5"/><circle cx="16" cy="9" r="2"/>',
+calendar:'<circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="11" ry="7" transform="rotate(-36 12 12)"/><circle cx="18" cy="4" r="2" fill="currentColor"/>',
+ring:'<g transform="rotate(28 12 12)"><ellipse cx="12" cy="13" rx="7" ry="9"/><ellipse cx="13" cy="13" rx="5" ry="8"/><path d="M10 4V2h4v2M2 7l15 10"/><circle cx="17" cy="17" r="1" fill="currentColor"/></g>',
+lab:'<path d="M3 19 12 3l9 16ZM1 11h10l10 4m-10-4 11-2m-11 2 11 1"/>'
+}
+const icon=k=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+paths[k]+'</svg>';
+function mount(mode,lab=false,guide=false){
+const q=s=>document.querySelector(s),key=lab?'lab':mode;
+const css=document.createElement('style');
+css.textContent=`
+header#bar,nav#tools{margin:auto;box-sizing:border-box;width:100%;max-width:1480px;background:#111719;color:#f4efe6;gap:4px;padding:7px 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;border:0;border-bottom:1px solid #354044;height:auto}
+header#bar{position:sticky;top:0;z-index:25}
+#bar #brand,#bar .actions,.instrument{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;margin:0;padding:0}
+#bar #brand,.instrument{font:normal clamp(19px,4vw,27px) Georgia,serif;color:#f4efe6;text-decoration:none}
+#bar #brand svg,#tools svg,.instrument svg,#guide h2 svg{color:#edc489;vertical-align:middle;width:24px;height:24px;flex:none}
+#bar .actions>*,.instrument a,#tools>*{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:0;min-height:40px;padding:5px 9px;border-radius:10px;font:500 14px system-ui;color:#efeee9;background:#131a1c;border:1px solid #354044;text-decoration:none;cursor:pointer}
+#bar #export{background:#edc489;color:#181917;font-weight:700}
+nav#tools{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:static;overflow:visible}
+#tools>*{flex-direction:row;gap:6px;border-color:transparent;padding:4px 0}
+#tools>[aria-current],#tools>*:hover,.instrument a:hover{color:#f5d399;border-color:#a68756;background:#382f25}
+.instrument{margin:12px auto;max-width:1480px}.instrument a{margin-left:auto;font-size:13px;min-height:36px}
+@media(max-width:780px){#tools>*{flex-direction:column;gap:2px;font-size:clamp(10px,2.95vw,13px)}#tools i{display:none}#bar .actions>*{font-size:13px;padding:5px 7px}nav#tools{gap:1px}}
+@media(max-width:340px){#bar #brand{font-size:16px}#bar .actions>*{font-size:12px;padding:4px}#bar .actions{gap:2px}}
+@media(prefers-reduced-motion:no-preference){#tools [aria-current] svg,.instrument svg{animation:sundial .55s ease-out}@keyframes sundial{from{transform:rotate(-25deg);opacity:.4}}}
+@media print{header#bar,nav#tools{display:none}}`;
+document.head.append(css)
+q('header').id='bar';q('#brand').href='/sunmagic/';q('#brand').innerHTML=icon('magic')+'<span>SunMagic</span>'
+q('#help').textContent=guide?'Taller':'Manual'
+const nav=q('nav');nav.id='tools';nav.setAttribute('aria-label','Instrumentos')
+for(const [k,n] of Object.entries(names)){
+ const link=k==='ring',b=document.createElement(link?'a':'button')
+ if(link)b.href='/sunring-design/'
+ else b.onclick=()=>location.href='/sunmagic/#'+k
+ b.setAttribute('aria-label','Sun'+n)
+ b.innerHTML=icon(k)+'<span><i style="font-style:normal">Sun</i>'+n+'</span>'
+ if(mode===k){b.setAttribute('aria-current','page');b.setAttribute('aria-pressed','true')}
+ nav.append(b)
+}
+if(mode!=='ring')window.onhashchange=()=>location.reload()
+const title=q('h1');title.className='instrument';title.innerHTML=icon(key)+(guide?'Manual · ':'')+'Sun'+names[mode];
+if(lab){title.insertAdjacentHTML('beforeend','<small>Experimental</small><a href="/sunmagic/#'+mode+'">Volver</a>')}
+else if(q('#old')){q('#old').textContent='Experimental';title.append(q('#old'))}
+const fav=q('link[rel=icon]')||document.createElement('link');fav.rel='icon';fav.href='data:image/svg+xml,'+encodeURIComponent(icon(key).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" color="#e5ac55" '));document.head.append(fav)
+}
+globalThis.SunIdentity={mount,icon}
+})();
