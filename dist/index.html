@@ -8,15 +8,11 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="solar-nav" aria-label="Talleres solares"><a href="/sunmagic/">☀ SunMagic</a><select aria-label="Ir a otro taller" onchange="if(this.value)location.href=this.value"><option value="">Talleres ▾</option><option value="/sunmagic/#digital">SunDigital</option><option value="/sunmagic/#video">SunVideo</option><option value="/sunmagic/#poem">SunPoem</option><option value="/sunmagic/#picture">SunPicture</option><option value="/sunmagic/#calendar">SunCalendar</option><option value="/sunring-design/">SunRing</option><option value="/sunmagic/laminas.html">Experimental</option></select></div>
-<header>
-  <div class="brand"><i aria-hidden="true"></i>SunRing</div>
-  <nav><button data-tab="model" class="active">Diseñador</button><button data-tab="pattern">Inscripciones</button><a href="guia.html" target="_blank" rel="noopener">Guía ↗</a></nav>
-  <button class="primary" id="export"><span aria-hidden="true">↓</span> Exportar</button>
-</header>
+
+<header><a id="brand" href="/sunmagic/">SunMagic</a><div class="actions"><a id="help" href="guia.html">Manual</a><button class="primary" id="export">Exportar</button></div></header><nav></nav><h1></h1><script src="identity.js"></script><script>SunIdentity.mount("ring")</script>
 <main>
   <div class="workspace">
-    <div class="left">
+    <div class="left"><div class="local-tabs"><button data-tab="model" class="active">Diseñador</button><button data-tab="pattern">Inscripciones</button></div>
       <section class="panel visual">
         <div id="stage">
           <canvas id="canvas" aria-label="Anillo solar. Arrastra para girar y pellizca para ampliar."></canvas>
