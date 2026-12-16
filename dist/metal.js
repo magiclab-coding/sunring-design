@@ -147,7 +147,7 @@ function studio(canvas){
  });
  function draw(){
    if(!params||!canvas.clientWidth)return;const [p,s,o]=params,deg=Math.PI/180,g=ringGeometry(p);
-   const w=canvas.clientWidth,h=canvas.clientHeight,fast=fingers.size>0||o.moving||wheeling;
+   const w=canvas.clientWidth,h=canvas.clientHeight,fast=fingers.size>0||o.moving||controls.wheeling;
    const scale=Math.min(fast?.78:Math.min(2,Math.max(1.55,devicePixelRatio)),Math.sqrt((fast?145000:1900000)/(w*h)));
    if(canvas.width!==Math.round(w*scale))canvas.width=Math.round(w*scale);
    if(canvas.height!==Math.round(h*scale))canvas.height=Math.round(h*scale);
@@ -164,18 +164,9 @@ function studio(canvas){
    u('bodyColor',...(p.metal==='bronce'?[.84,.53,.29]:[.78,.83,.87]));u('bandColor',...(p.band==='acero'?[.8,.85,.88]:[.99,.72,.31]));
    gl.drawArrays(gl.TRIANGLES,0,3);
  }
- let wheeling=0;const fingers=new Map();
- const span=()=>{const [a,b]=fingers.values();return b?Math.hypot(a.x-b.x,a.y-b.y):0};
- canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})};
- canvas.onpointermove=e=>{const old=fingers.get(e.pointerId);if(!old)return;const before=span();fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-   if(before)zoom=Math.max(.4,Math.min(3,zoom*span()/before));
-   else if(params[2].joint&&params[2].joint!=='camera'){
-     const slider=document.querySelector('[data-joint="'+params[2].joint+'"]');
-     if(slider){slider.value=String(+slider.value+(e.clientX-old.x+old.y-e.clientY)*.5);slider.dispatchEvent(new Event('input',{bubbles:true}))}
-   }else{yaw-=(e.clientX-old.x)*.009;pitch=Math.max(-1.55,Math.min(1.55,pitch+(e.clientY-old.y)*.009))}queue()};
- canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{fingers.delete(e.pointerId);queue()};
- canvas.addEventListener('wheel',e=>{e.preventDefault();clearTimeout(wheeling);wheeling=setTimeout(()=>{wheeling=0;queue()},140);zoom=Math.max(.4,Math.min(3,zoom*Math.exp(-e.deltaY*.001)));queue()},{passive:false});
- if(window.ResizeObserver)new ResizeObserver(queue).observe(canvas);else window.addEventListener('resize',queue);
+ const fingers=new Map();
+ const controls={active:fingers,get yaw(){return yaw},set yaw(v){yaw=v},get pitch(){return pitch},set pitch(v){pitch=v},get magnify(){return zoom},set magnify(v){zoom=v}};
+ solarCamera(canvas,controls,queue,{min:.4,max:3,low:-1.55,high:1.55,joint:()=>params?.[2].joint});
  return (p,s,o)=>{if(prevView!==o.view||prevReset!==o.reset){yaw=o.view==='front'?0:.93;pitch=o.view==='front'?0:.55;zoom=1;prevView=o.view;prevReset=o.reset}
    if(prevFocus!==o.dateFocus){[yaw,pitch]=o.explode?[1.43,.12]:s.orbit;prevFocus=o.dateFocus}
    params=[p,s,o];maps[0](s.previewInner);maps[1](s.previewOuter);maps[2](s.bandSvg[0]);maps[3](s.bandSvg[1]||s.bandSvg[0]);queue()};

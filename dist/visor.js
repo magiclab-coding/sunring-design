@@ -12,42 +12,7 @@
   };
   function setup(canvas) {
     const st = {canvas,yaw:.67,pitch:.24,magnify:1,active:new Map(),options:{}};
-    canvas.style.touchAction = 'none';
-    canvas.style.cursor = 'grab';
-    const distance = () => {
-      const [a,b] = st.active.values();
-      return b ? Math.hypot(a[0]-b[0],a[1]-b[1]) : 0;
-    };
-    canvas.addEventListener('pointerdown',e => {
-      canvas.setPointerCapture(e.pointerId);
-      st.active.set(e.pointerId,[e.clientX,e.clientY]);
-      canvas.style.cursor='grabbing';
-    });
-    canvas.addEventListener('pointermove',e => {
-      if (!st.active.has(e.pointerId)) return;
-      const old = st.active.get(e.pointerId), span = distance();
-      st.active.set(e.pointerId,[e.clientX,e.clientY]);
-      if (span>0) st.magnify=clamp(st.magnify*distance()/span,.45,2.8);
-      else if(st.options.joint&&st.options.joint!=='camera'){
-        const slider=document.querySelector('[data-joint="'+st.options.joint+'"]');
-        if(slider){slider.value=String(+slider.value+(e.clientX-old[0]+old[1]-e.clientY)*.5);slider.dispatchEvent(new Event('input',{bubbles:true}))}
-      }else {
-        st.yaw -= (e.clientX-old[0])*.009;
-        st.pitch = clamp(st.pitch+(e.clientY-old[1])*.009,-1.42,1.42);
-      }
-      tick(st);
-    });
-    const finish = e => {st.active.delete(e.pointerId); if (!st.active.size) canvas.style.cursor='grab';};
-    canvas.addEventListener('lostpointercapture',finish);
-    canvas.addEventListener('pointercancel',finish);
-    canvas.addEventListener('pointerup',finish);
-    canvas.addEventListener('wheel',e => {
-      e.preventDefault(); st.magnify=clamp(st.magnify*Math.exp(-e.deltaY*.0012),.45,2.8); tick(st);
-    },{passive:false});
-    if (typeof ResizeObserver === 'function') {
-      st.observer=new ResizeObserver(()=>tick(st));
-      st.observer.observe(canvas);
-    }
+    solarCamera(canvas,st,()=>tick(st),{min:.45,max:2.8,joint:()=>st.options.joint});
     return st;
   }
   window.drawRing = (canvas,p,s,options={}) => {
