@@ -11,8 +11,8 @@
     });
   };
   function setup(canvas) {
-    const st = {canvas,yaw:.67,pitch:.24,magnify:1,active:new Map(),options:{}};
-    solarCamera(canvas,st,()=>tick(st),{min:.45,max:2.8,joint:()=>st.options.joint});
+    const st = {canvas,yaw:.67,pitch:.24,magnify:1,panX:0,panY:0,active:new Map(),options:{}};
+    solarCamera(canvas,st,()=>tick(st),{pan:true,min:.45,max:2.8,joint:()=>st.options.joint});
     return st;
   }
   window.drawRing = (canvas,p,s,options={}) => {
@@ -21,7 +21,7 @@
     if (options.view!==st.options.view || options.reset!==st.options.reset) {
       st.yaw=options.view==='front'?0:.93;
       st.pitch=options.view==='front'?0:.55;
-      st.magnify=1;
+      st.magnify=1;st.panX=st.panY=0;
     }
     if(options.dateFocus!==st.options.dateFocus)[st.yaw,st.pitch]=options.explode?[1.43,.12]:s.orbit;
     Object.assign(st,{p,s,options:{...options}});
@@ -47,7 +47,7 @@
     const scale=Math.min(W,H)/(1.26*p.d+.23*p.w+gap*2.45)*st.magnify*(options.zoom||1);
     const cy=Math.cos(st.yaw+(options.spinAngle||0)+(gap?0:(s.yaw||0)*DEG)),sy=Math.sin(st.yaw+(options.spinAngle||0)+(gap?0:(s.yaw||0)*DEG)),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch);
     const eye=[cp*sy,sp,cp*cy],vx=[cy,0,-sy],vy=[-sp*sy,cp,-sp*cy];
-    function proj(x,y,z){const q=[x,y,z+1.5*gap];return [W/2+scale*dot(q,vx),H*.51-scale*dot(q,vy),dot(q,eye)]}
+    function proj(x,y,z){const q=[x,y,z+1.5*gap];return [W/2+st.panX+scale*dot(q,vx),H*.51+st.panY-scale*dot(q,vy),dot(q,eye)]}
     const pt=(r,a,z)=>proj(r*Math.cos(a),r*Math.sin(a),z);
     const back=ctx.createRadialGradient(W*.5,H*.43,0,W*.5,H*.5,W*.75);back.addColorStop(0,'#556168');back.addColorStop(1,'#152126');ctx.fillStyle=back;ctx.fillRect(0,0,W,H);
     const parts=[],img=svg=>texture(svg,()=>tick(st)),ext=img(s.previewOuter),interior=img(boreTexture(s.previewInner));
