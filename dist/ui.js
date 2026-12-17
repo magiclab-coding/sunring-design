@@ -3,6 +3,12 @@ const $=id=>document.getElementById(id);
 const defaults={placeB:'London',latB:51.5074,lonB:-.1278,elevB:0,d:24,w:14,t:2,day:21,flourish:true,place:'Zaragoza',hook:'muescas',mode:'movil1',angle:15,referenceVersion:3,ap:.4,shape:'circular',gnomon:'cónico',g:.55,offset:14,face:'A',month:6,lat:41.6488,lon:-0.8891,elev:200,hour:10,clearance:.10,metal:'acero',band:'oro',pivot:0,trimA:0,trimB:0};
 let p={...defaults};
 try{Object.assign(p,JSON.parse(localStorage.getItem('sunring-design-v1')))}catch{}
+try{
+ const place=JSON.parse(localStorage.getItem("solar.place.3"))
+ if(place && Number.isFinite(+place.lat)&&Number.isFinite(+place.lon)){
+ p.lat=+place.lat;p.lon=+place.lon;p.place=place.locality||place.city||"";p.elev=+place.elev||0
+ }
+}catch{}
 if(!p.referenceVersion&&p.mode!=='fijo'){
  const extra=p.g+p.clearance+.35;p.d+=2*extra;p.t+=extra;
 }
@@ -67,7 +73,7 @@ function update(){
    const desc=s.external[k]?'Personalizado · comprueba el dibujo antes de grabar.':'Original';
    $('notice').textContent=[message,desc,dimensions(s.art[k]).join(' × ')+' mm',s.stale.length?'SVG en pausa por cambio de diseño · '+s.stale.join(', '):'',s.missing.length?'Sin espacio para '+s.missing.join(', '):'', 'Doble toque para ampliar o restablecer'].filter(Boolean).join('   ·   ');
  }
- if(!playing)try{localStorage.setItem('sunring-design-v1',JSON.stringify(p))}catch{if(tab==='pattern')$('notice').textContent+=' · Sin espacio local. Descarga el SVG antes de cerrar.'}
+ if(!playing)try{const prev=JSON.parse(localStorage.getItem('solar.place.3')||'{}');localStorage.setItem('solar.place.3',JSON.stringify({...prev,lat:String(p.lat),lon:String(p.lon),locality:p.place,elev:String(p.elev),city:'Personalizada'}));localStorage.setItem('sunring-design-v1',JSON.stringify(p))}catch{if(tab==='pattern')$('notice').textContent+=' · Sin espacio local. Descarga el SVG antes de cerrar.'}
 }
 function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(update)}
 $('forms').addEventListener('input',e=>{const el=e.target,k=el.dataset.key;if(!k||!el.checkValidity())return;p[k]=el.type==='number'||el.type==='range'?Number(el.value):el.value;document.querySelectorAll('[data-key="'+k+'"]').forEach(other=>{if(other!==el)other.value=p[k]});schedule()});
@@ -156,6 +162,13 @@ $('file').onchange=async e=>{
 };
 function save(name,body,type){const url=URL.createObjectURL(new Blob([body],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 $('export').onclick=()=>{update();const out=$('outputs');out.replaceChildren();if(s.stale.length||s.missing.length)out.textContent=(s.stale.length?'Se usará el original en '+s.stale.join(', ')+'. ':'')+(s.missing.length?'Sin espacio en el original para '+s.missing.join(', '):'');const entry=(title,detail,action)=>{const b=document.createElement('button');b.className='outfile';b.innerHTML='<strong>'+title+'</strong><small>'+detail+'</small>';b.onclick=action;out.append(b)};
+ for(const id of ["cuerpo",...(p.hook==="muescas"?[]:["colgante"]),...(p.mode==="fijo"?[]:["collar_A",...(p.mode==="movil2"?["collar_B"]:[]),"retenedor"])])
+ entry("Pieza · "+id,"OpenSCAD independiente, mismo origen de montaje",()=>save("sunring-"+id.toLowerCase()+".scad",window.cad(p).replace(/pieza\s*=\s*"montaje"/,'pieza="'+id+'"'),"text/plain"))
+ entry("Ficha de fabricación · CSV","Cotas nominales, piezas y control dimensional",()=>{
+ const rows=[["Pieza","Proceso propuesto","Control","mm"],["Cuerpo","Tornear y fresar","Diámetro exterior del conjunto",p.d],["Cuerpo","Tornear","Ancho",p.w],["Cuerpo","Tornear","Pared total",p.t],["Diafragma","Microtaladro o fresado","Abertura",p.ap],["Diafragma","Inspección óptica","Espesor",p.g],["Colgante","Verificar giro y centrado",p.hook,""]]
+ if(p.mode!=="fijo"){rows.push(["Retenedor","Tornear","Comprobar asiento",""]);for(let k of p.mode==="movil2"?["A","B"]:["A"])rows.push(["Collar "+k,"Tornear y grabar","Juego radial objetivo",p.clearance])}
+ save("sunring-control.csv",rows.map(r=>r.join(";")).join("\n"),"text/csv")
+ })
  entry('Modelo 3D · OpenSCAD','Sólido editable en mm. Renderiza con F6 para exportar STL.',()=>save('SunRing-'+p.mode+'.scad',window.cad(p),'text/plain'));
  entry('Grabado interior · SVG','Trazados vectoriales a escala 1:1.',()=>save('SunRing-interior.svg',s.svg,'image/svg+xml'));
  entry('Grabado exterior · SVG','Firma o calendario según el montaje.',()=>save('SunRing-exterior.svg',s.calendarSvg,'image/svg+xml'));

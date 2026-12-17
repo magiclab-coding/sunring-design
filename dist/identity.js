@@ -30,7 +30,38 @@ nav#tools{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:st
 @media(max-width:340px){#bar #brand{font-size:16px}#bar .actions>*{font-size:12px;padding:4px}#bar .actions{gap:2px}}
 @media(prefers-reduced-motion:no-preference){#tools [aria-current] svg,.instrument svg{animation:sundial .55s ease-out}@keyframes sundial{from{transform:rotate(-25deg);opacity:.4}}}
 @media print{header#bar,nav#tools{display:none}}`;
+css.textContent+=`
+html[data-theme] body{--paper:#111719;--ink:#f3f4ed;--panel:#1b2225;--muted:#b3bfc1;--gold:#edc489;--line:#415052;background:var(--paper);color:var(--ink);color-scheme:dark}
+html[data-theme=light] body{--paper:#f5f4ed;--panel:#fffef9;--ink:#193831;--muted:#48635e;--gold:#865320;--line:#c5cec5;color-scheme:light}
+html[data-theme] body :is(header#bar,nav#tools,dialog,summary,.panel,details,.instrument,#guide,.settings,.toolbar,.controls,article,aside,.card,section,.pad,.mainbar,.matrix,.matrix tr:nth-child(even),.matrix thead,.matrix th:first-child){color:var(--ink);background:var(--panel);border-color:var(--line)}
+html[data-theme] body :is(#brand,.instrument,h1,h2,h3,label,summary,th,td){color:var(--ink)!important}
+html[data-theme] body .hero h1{color:#fff4db!important}
+html[data-theme] body :is(small,.intro,.hint,.locnote,dialog p,dialog li){color:var(--muted)}
+html[data-theme] body :is(button,input,select,textarea,.actions a,#tools a,.instrument a,.close){background:var(--paper);color:var(--ink);border-color:var(--line)}
+html[data-theme] body :is(a,output,#tools svg,.instrument svg,#brand svg,h2 svg){color:var(--gold)}
+html[data-theme] body :is(.primary,#export,button[aria-pressed=true],#tools [aria-current],.local-tabs .active,.matrix .current){background:#edc489!important;color:#221e15!important;border-color:#ce9b58}
+html[data-theme] body #tools [aria-current] svg{color:#694016}
+.folio{background:#172d2c;color:#fff4db;border-radius:18px;padding:24px;margin:12px 0 22px}
+.folio strong{font:normal clamp(27px,4vw,45px)/1.07 Georgia;display:block;margin:18px 0}
+.folio em{color:#ecc683;font:11px system-ui;letter-spacing:2px;text-transform:uppercase}
+#guide{max-width:min(780px,96vw);line-height:1.6}#guide h3{margin-top:24px}#guide .folio svg{width:44px;height:44px;vertical-align:middle}
+#bar #tone{font-size:18px!important;min-width:32px;padding:4px!important;cursor:pointer}
+@media(max-width:410px){#bar #brand{font-size:16px!important;gap:3px}#bar #brand svg{width:20px}#bar .actions{gap:3px!important}#bar .actions>*:not(#tone){font-size:12px!important;padding:4px!important}#bar #tone{min-width:28px}}
+@media(max-width:335px){#brand span{display:none}}
+`
 document.head.append(css)
+const tone=document.createElement("button"),scheme=matchMedia("(prefers-color-scheme: light)")
+tone.id="tone";q("#help").before(tone)
+let pref="auto";try{pref=localStorage.getItem("solar.theme")||pref}catch{}
+function paint(){
+ document.documentElement.dataset.theme=pref==="auto"?(scheme.matches?"light":"dark"):pref
+ tone.textContent=({auto:"◑",light:"☀",dark:"☾"})[pref]
+ tone.title="Tema · "+({auto:"Automático",light:"Claro",dark:"Oscuro"})[pref]+" · Cambiar"
+ tone.setAttribute("aria-label",tone.title)
+}
+tone.onclick=()=>{pref=({auto:"light",light:"dark",dark:"auto"})[pref];try{localStorage.setItem("solar.theme",pref)}catch{}paint()}
+scheme.addListener(paint);paint()
+addEventListener("storage",e=>{if(e.key==="solar.theme"){pref=e.newValue||"auto";paint()}})
 q('header').id='bar';q('#brand').href='/sunmagic/';q('#brand').innerHTML=icon('magic')+'<span>SunMagic</span>'
 q('#help').textContent=guide?'Taller':'Manual'
 const nav=q('nav');nav.id='tools';nav.setAttribute('aria-label','Instrumentos')
