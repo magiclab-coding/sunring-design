@@ -33,3 +33,6 @@ El análisis de interferencias usa una máscara rasterizada de hasta 36 píxeles
 El visor WebGL reduce resolución y omite el rebote secundario durante los gestos. Si WebGL no está disponible utiliza Canvas 2D. La guía incluye el montaje y las limitaciones de calibración.
 
 El flujo de GitHub Actions publica el contenido de `dist` al integrar en `main` con Pages configurado para GitHub Actions.
+
+
+En SunMagic 0.8.0 la barra incluye [SunShadow](https://magiclab-coding.github.io/sunmagic/shadow/). El enlace abre el taller en la ventana principal incluso desde el anillo integrado.

@@ -1,6 +1,6 @@
 (()=>{
-const names={planar:'Planar',custom:'Personalizado',digital:'Digital',video:'Video',poem:'Poem',picture:'Picture',calendar:'Calendar',ring:'Ring'};
-const paths={
+const names={shadow:'Shadow',planar:'Planar',custom:'Personalizado',digital:'Digital',video:'Video',poem:'Poem',picture:'Picture',calendar:'Calendar',ring:'Ring'};
+const paths={shadow:'<circle cx="6" cy="5" r="3"/><path d="M3 11 8 21h14L12 6M7 15l6-6 4 6-7 3z" /><path d="m8 21 9-6 5 6" fill="currentColor"/>',
 planar:'<path d="m2 8 13-5 7 4-13 5Zm0 4 7 4 13-5M2 16l7 4 13-5M7 8l7-3m-4 4 7-3"/>',
 custom:'<path d="M3 4h8M3 4v17h17v-8M7 16l1-4L18 2l4 4-10 10-5 1ZM15 5l4 4"/>',
 magic:'<circle cx="12" cy="12" r="10" stroke-dasharray="1 2.14" stroke-width="3"/><circle cx="12" cy="12" r="7"/><path d="M5 15 18 7 11 19Z" fill="currentColor"/>',
@@ -13,7 +13,7 @@ ring:'<g transform="rotate(28 12 12)"><ellipse cx="12" cy="13" rx="7" ry="9"/><e
 lab:'<path d="M3 19 12 3l9 16ZM1 11h10l10 4m-10-4 11-2m-11 2 11 1"/>'
 }
 const icon=k=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+paths[k]+'</svg>';
-const families=['digital','planar','ring'];
+const families=['digital','planar','shadow','ring'];
 const programs=['digital','video','poem','picture','calendar','custom'];
 const rings={fijo:'Fijo',movil1:'Móvil',movil2:'Doble'};
 const label=k=>k==='custom'?names[k]:'Sun'+names[k];
@@ -39,7 +39,7 @@ header#bar{position:sticky;top:0;z-index:25}
 #bar #brand svg,#tools svg,.instrument svg,#guide h2 svg{color:#edc489;vertical-align:middle;width:24px;height:24px;flex:none}
 #bar .actions>*,.instrument a,#tools>*{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:0;min-height:40px;padding:5px 9px;border-radius:10px;font:500 14px system-ui;color:#efeee9;background:#131a1c;border:1px solid #354044;text-decoration:none;cursor:pointer}
 #bar #export{background:#edc489;color:#181917;font-weight:700}
-nav#tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:static;overflow:visible}
+nav#tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:static;overflow:visible}
 #tools>*{flex-direction:row;gap:6px;border-color:transparent;padding:4px 0}
 #tools>[aria-current],#tools>*:hover,.instrument a:hover{color:#f5d399;border-color:#a68756;background:#382f25}
 .instrument{margin:12px auto;max-width:1480px}.instrument a{margin-left:auto;font-size:13px;min-height:36px}
@@ -96,7 +96,7 @@ css.textContent+=`
 #forms .model .tabs,#forms .model h1,#forms .model .eyebrow{display:none}
 #bar #brand{cursor:pointer}
 @media(max-width:600px){.instrument .caption{display:none}#tools a{flex-direction:row;gap:3px;font-size:12px}#tools a svg{width:18px}}
-@media(max-width:355px){#tools a{flex-direction:column}}
+@media(max-width:600px){#tools a{flex-direction:column}}
 `;
 const embedded=location.pathname.startsWith('/sunring-design/')&&window.parent!==window;
 const links={};
@@ -105,6 +105,7 @@ for(const k of families){
  a.innerHTML=icon(k)+'<span>'+label(k)+'</span>';
  a.onclick=e=>{
   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+  if(k==='shadow'&&mode!=='shadow')return;
   if(embedded&&k!=='ring'){e.preventDefault();parent.postMessage({sunFamily:k},location.origin)}
   else if(!guide&&a.hasAttribute('aria-current'))e.preventDefault()
  };
@@ -113,14 +114,14 @@ for(const k of families){
 const fav=q('link[rel=icon]')||document.createElement('link');fav.rel='icon';document.head.append(fav);
 function refresh(family,program,caption=''){
  const ring=family==='ring';
- if(!guide){
+ if(!guide&&family!=='shadow'){
   remember('last',hash(family,program).slice(1));
   if(!ring)remember(family,program)
  }
  for(const k of families){
   const a=links[k];a.removeAttribute('aria-current');
   if(k===family)a.setAttribute('aria-current','page');
-  a.href=(guide||ring?'/sunmagic/':'')+hash(k,last(k));
+  a.href=k==='shadow'?'/sunmagic/shadow/':(guide||ring||mode==='shadow'?'/sunmagic/':'')+hash(k,last(k));
   if(embedded)a.target='_top'
  }
  title.innerHTML='';
@@ -141,7 +142,7 @@ function refresh(family,program,caption=''){
  fav.href='data:image/svg+xml,'+encodeURIComponent(icon(family).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" color="#e5ac55" '));
 }
 SunIdentity.refresh=refresh;
-const family=mode==='ring'?'ring':lab?'planar':'digital';
+const family=mode==='shadow'?'shadow':mode==='ring'?'ring':lab?'planar':'digital';
 refresh(family,mode==='ring'?'movil1':mode);
 q('#brand').href='/sunmagic/changelog.html#magic';
 q('#brand').title='Versiones e historial de SunMagic';
