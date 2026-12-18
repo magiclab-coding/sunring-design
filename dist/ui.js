@@ -183,4 +183,19 @@ $('export').onclick=()=>{update();const out=$('outputs');out.replaceChildren();i
  if(p.mode!=='fijo')s.bandSvg.forEach((art,i)=>entry('Grabado del collar '+(i?'B':'A')+' · SVG','Desarrollo al diámetro del collar. Centro del orificio como referencia.',()=>save('SunRing-collar-'+(i?'B':'A')+'.svg',art,'image/svg+xml')));
  for(const key of Object.keys(s.art))entry('Plano · '+surfaces[key],'SVG en seis capas con mecanizado, escalas y ejes.',()=>save('SunRing-'+key+'-capas.svg',plan(p,key,s.art[key]),'image/svg+xml'));
  $('dialog').showModal()};
+// La referencia afecta al modelo activo. Conserva la ubicación y el calendario.
+const tabs=document.querySelector('.local-tabs');
+const restoreRing=document.createElement('button');
+restoreRing.textContent='Restaurar modelo';
+restoreRing.id='reference';
+restoreRing.onclick=()=>{
+ const {mode,lat,lon,elev,place,month,day,hour}=p;
+ p={...defaults,mode,lat,lon,elev,place,month,day,hour};
+ playing=turning=false;run();
+ if($('pan')?.getAttribute("aria-pressed")==="true")$("pan").click();
+ document.querySelector('[data-preset]').click();
+ $('reset').click();
+ document.querySelector('[data-tab="model"]').click();
+};
+$('variant').parentElement.after(tabs,restoreRing);
 bindEditor();forms(true);controls();schedule();

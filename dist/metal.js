@@ -2,7 +2,7 @@
 (() => {
 const vertex='attribute vec2 position;void main(){gl_Position=vec4(position,0.,1.);}';
 const fragment=`precision highp float;
-uniform vec2 size,orbit,bailPath[13];uniform float bailRadius,fast;
+uniform vec2 size,panOffset,orbit,bailPath[13];uniform float bailRadius,fast;
 uniform vec4 geom,optics,lightRay,other;
 uniform float zoom,mode,clearance,split,valid,hook,shape,conic,baseAngle,sweep,pivot,seatDepth;
 uniform vec3 bodyColor,bandColor;
@@ -78,7 +78,7 @@ void main(){
  R=geom.x*.5;I=R-geom.y;W=geom.z;G=geom.w;lip=W*(mode>1.5?.30:.34);
  vec3 eye=vec3(sin(orbit.x)*cos(orbit.y),sin(orbit.y),cos(orbit.x)*cos(orbit.y));
  vec3 right=vec3(cos(orbit.x),0.,-sin(orbit.x)),up=cross(eye,right);
- vec2 uv=(gl_FragCoord.xy-size*.5)/min(size.x,size.y);
+ vec2 uv=(gl_FragCoord.xy-panOffset-size*.5)/min(size.x,size.y);
  vec3 o=eye*geom.x*2.+right*uv.x*zoom+up*uv.y*zoom+vec3(0.,hook>.5?R*.095:-R*.06,-1.5*split);
  vec3 d=-eye;vec2 hit=trace(o,d,geom.x*4.);
  vec3 col=mix(vec3(.035,.053,.067),vec3(.15,.185,.20),max(0.,1.-dot(uv,uv)*1.7));
@@ -153,7 +153,8 @@ function studio(canvas){
    if(canvas.height!==Math.round(h*scale))canvas.height=Math.round(h*scale);
    const bail=suspension(p);gl.uniform2fv(loc('bailPath[0]'),new Float32Array(bail.points.flat()));u('bailRadius',bail.r);u('fast',fast?1:0);
    gl.viewport(0,0,canvas.width,canvas.height);
-   u('size',canvas.width,canvas.height);u('orbit',yaw+(o.spinAngle||0)+(o.explode?0:(s.yaw||0)*deg),pitch);u('geom',p.d,p.t,p.w,g.bandWall);u('trackSize',g.optical,g.halfBand,g.center,g.windowHalf);u('optics',p.ap,p.g,0,(s.hit||0)*deg);
+   u('size',canvas.width,canvas.height);
+   u('panOffset',controls.panX*canvas.width/w,-controls.panY*canvas.height/h);u('orbit',yaw+(o.spinAngle||0)+(o.explode?0:(s.yaw||0)*deg),pitch);u('geom',p.d,p.t,p.w,g.bandWall);u('trackSize',g.optical,g.halfBand,g.center,g.windowHalf);u('optics',p.ap,p.g,0,(s.hit||0)*deg);
    const A=sunringWindow(p),B=sunringWindow(p,'B');u('seatDepth',bail.depth);
    u('lightRay',s.angle*deg,s.targetZ,s.rg,s.z);u('other',(sunringAngle(p,p.month,'A')+p.trimA)*deg,(sunringAngle(p,p.month,'B')+p.trimB)*deg,B.center*deg,B.half*deg);u('pivot',p.pivot*deg);
    u('shape',['circular','cuadrado','ranura'].indexOf(p.shape));u('hook',['muescas','redondo','oval','triangular'].indexOf(p.hook));u('conic',Number(p.gnomon==='cónico'));
@@ -165,9 +166,9 @@ function studio(canvas){
    gl.drawArrays(gl.TRIANGLES,0,3);
  }
  const fingers=new Map();
- const controls={active:fingers,get yaw(){return yaw},set yaw(v){yaw=v},get pitch(){return pitch},set pitch(v){pitch=v},get magnify(){return zoom},set magnify(v){zoom=v}};
- solarCamera(canvas,controls,queue,{min:.4,max:3,low:-1.55,high:1.55,joint:()=>params?.[2].joint});
- return (p,s,o)=>{if(prevView!==o.view||prevReset!==o.reset){yaw=o.view==='front'?0:.93;pitch=o.view==='front'?0:.55;zoom=1;prevView=o.view;prevReset=o.reset}
+ const controls={panX:0,panY:0,active:fingers,get yaw(){return yaw},set yaw(v){yaw=v},get pitch(){return pitch},set pitch(v){pitch=v},get magnify(){return zoom},set magnify(v){zoom=v}};
+ solarCamera(canvas,controls,queue,{pan:true,min:.4,max:3,low:-1.55,high:1.55,joint:()=>params?.[2].joint});
+ return (p,s,o)=>{if(prevView!==o.view||prevReset!==o.reset){yaw=o.view==='front'?0:.93;pitch=o.view==='front'?0:.55;zoom=1;controls.panX=controls.panY=0;prevView=o.view;prevReset=o.reset}
    if(prevFocus!==o.dateFocus){[yaw,pitch]=o.explode?[1.43,.12]:s.orbit;prevFocus=o.dateFocus}
    params=[p,s,o];maps[0](s.previewInner);maps[1](s.previewOuter);maps[2](s.bandSvg[0]);maps[3](s.bandSvg[1]||s.bandSvg[0]);queue()};
 }
