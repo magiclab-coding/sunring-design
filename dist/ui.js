@@ -6,6 +6,7 @@ try{Object.assign(p,JSON.parse(localStorage.getItem('sunring-design-v1')))}catch
 try{
  const place=JSON.parse(localStorage.getItem("solar.place.3"))
  if(place && Number.isFinite(+place.lat)&&Number.isFinite(+place.lon)){
+ if(/^\d{4}-\d{2}-\d{2}$/.test(place.date)){p.month=+place.date.slice(5,7);p.day=Math.min(+place.date.slice(8),sunringDays(p.month))}
  p.lat=+place.lat;p.lon=+place.lon;p.place=place.locality||place.city||"";p.elev=+place.elev||0
  }
 }catch{}
@@ -22,6 +23,7 @@ function num(key,label,min,max,step=1){return '<label>'+label+'<input data-key="
 function select(key,label,choices){return '<label>'+label+'<select data-key="'+key+'">'+Object.entries(choices).map(([v,n])=>'<option value="'+v+'" '+(p[key]===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'}
 function group(id,title,icon,body){return `<details id="${id}"><summary>${title}</summary>${body}</details>`}
 function forms(first=false){
+ if($('variant'))$('variant').value=p.mode;
  const opened=new Set(first?['geometry']:Array.from(document.querySelectorAll('details[open]'),x=>x.id));
  const modes={fijo:'Fijo',movil1:'Móvil',movil2:'Doble'};
  $('forms').innerHTML=`<div class="model"><p class="eyebrow">Colección solar</p><h1>Diseña tu anillo</h1><div class="tabs">${Object.entries(modes).map(([v,n])=>`<button data-mode="${v}" aria-pressed="${v===p.mode}">${n}</button>`).join('')}</div><button class="textbtn" data-preset="${p.mode}">↺ Medidas de referencia · Ø ${p.mode==='fijo'?23:24} mm</button></div>`+
@@ -73,7 +75,7 @@ function update(){
    const desc=s.external[k]?'Personalizado · comprueba el dibujo antes de grabar.':'Original';
    $('notice').textContent=[message,desc,dimensions(s.art[k]).join(' × ')+' mm',s.stale.length?'SVG en pausa por cambio de diseño · '+s.stale.join(', '):'',s.missing.length?'Sin espacio para '+s.missing.join(', '):'', 'Doble toque para ampliar o restablecer'].filter(Boolean).join('   ·   ');
  }
- if(!playing)try{const prev=JSON.parse(localStorage.getItem('solar.place.3')||'{}');localStorage.setItem('solar.place.3',JSON.stringify({...prev,lat:String(p.lat),lon:String(p.lon),locality:p.place,elev:String(p.elev),city:'Personalizada'}));localStorage.setItem('sunring-design-v1',JSON.stringify(p))}catch{if(tab==='pattern')$('notice').textContent+=' · Sin espacio local. Descarga el SVG antes de cerrar.'}
+ if(!playing)try{const prev=JSON.parse(localStorage.getItem('solar.place.3')||'{}');localStorage.setItem('solar.place.3',JSON.stringify({...prev,date:(prev.date||new Date().toISOString()).slice(0,4)+'-'+[p.month,p.day].map(n=>String(n).padStart(2,'0')).join('-'),lat:String(p.lat),lon:String(p.lon),locality:p.place,elev:String(p.elev),city:'Personalizada'}));localStorage.setItem('sunring-design-v1',JSON.stringify(p))}catch{if(tab==='pattern')$('notice').textContent+=' · Sin espacio local. Descarga el SVG antes de cerrar.'}
 }
 function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(update)}
 $('forms').addEventListener('input',e=>{const el=e.target,k=el.dataset.key;if(!k||!el.checkValidity())return;p[k]=el.type==='number'||el.type==='range'?Number(el.value):el.value;document.querySelectorAll('[data-key="'+k+'"]').forEach(other=>{if(other!==el)other.value=p[k]});schedule()});
@@ -88,7 +90,13 @@ function controls(){
 }
 motion.oninput=e=>{if(e.target.dataset.joint){const k=e.target.dataset.joint;if(k==='annual')return setAnnual(+e.target.value);if(k==='vertical')return closestYaw(+e.target.value);p[k]=+e.target.value;e.target.previousElementSibling.value=p[k]+'°'}schedule()};
 $('forms').addEventListener('change',e=>{if(e.target.dataset.key==='face'){options.dateFocus++;schedule()}});
-$('forms').addEventListener('click',e=>{const preset=e.target.dataset.preset,m=preset||e.target.dataset.mode;if(m){options.aim=false;options.focusMonth=false;options.spinAngle=0;message='';k='interior';if(preset||p.angle===(p.mode==='fijo'?36:15))p.angle=m==='fijo'?36:15;if(preset)Object.assign(p,{d:m==='fijo'?23:24,t:m==='fijo'?1.5:2,w:14,g:m==='fijo'?.4:.55,clearance:.10,ap:.4,hook:'muescas'});options.explode=false;Object.assign(p,{mode:m,face:'A',trimA:0,trimB:0,pivot:0});options.dateFocus++;forms();controls();schedule()}});
+$('forms').addEventListener('click',e=>{const preset=e.target.dataset.preset,m=preset||e.target.dataset.mode;if(m){let profile;
+ try{
+ localStorage.setItem("sunring.profile."+p.mode,JSON.stringify(p));
+ if(!preset)profile=JSON.parse(localStorage.getItem("sunring.profile."+m))
+ }catch{}
+ options.aim=false;options.focusMonth=false;options.spinAngle=0;message='';k='interior';if(preset||p.angle===(p.mode==='fijo'?36:15))p.angle=m==='fijo'?36:15;if(preset)Object.assign(p,{d:m==='fijo'?23:24,t:m==='fijo'?1.5:2,w:14,g:m==='fijo'?.4:.55,clearance:.10,ap:.4,hook:'muescas'});options.explode=false;Object.assign(p,{mode:m,face:'A',trimA:0,trimB:0,pivot:0});if(profile)Object.assign(p,profile,{mode:m,lat:p.lat,lon:p.lon,elev:p.elev,place:p.place,month:p.month,day:p.day,hour:p.hour});
+ options.dateFocus++;forms();controls();schedule()}});
 $('month').innerHTML=months.map((m,i)=>'<option value="'+(i+1)+'">'+m+'</option>').join('');$('month').value=p.month;
 const day=$('day');
 function days(){day.replaceChildren(...Array.from({length:sunringDays(p.month)},(_,i)=>new Option(i+1,i+1)));day.value=p.day}
@@ -166,7 +174,7 @@ $('export').onclick=()=>{update();const out=$('outputs');out.replaceChildren();i
  entry("Pieza · "+id,"OpenSCAD independiente, mismo origen de montaje",()=>save("sunring-"+id.toLowerCase()+".scad",window.cad(p).replace(/pieza\s*=\s*"montaje"/,'pieza="'+id+'"'),"text/plain"))
  entry("Ficha de fabricación · CSV","Cotas nominales, piezas y control dimensional",()=>{
  const rows=[["Pieza","Proceso propuesto","Control","mm"],["Cuerpo","Tornear y fresar","Diámetro exterior del conjunto",p.d],["Cuerpo","Tornear","Ancho",p.w],["Cuerpo","Tornear","Pared total",p.t],["Diafragma","Microtaladro o fresado","Abertura",p.ap],["Diafragma","Inspección óptica","Espesor",p.g],["Colgante","Verificar giro y centrado",p.hook,""]]
- if(p.mode!=="fijo"){rows.push(["Retenedor","Tornear","Comprobar asiento",""]);for(let k of p.mode==="movil2"?["A","B"]:["A"])rows.push(["Collar "+k,"Tornear y grabar","Juego radial objetivo",p.clearance])}
+ if(p.mode!=="fijo")for(let k of p.mode==="movil2"?["A","B"]:["A"])rows.push(["Collar "+k,"Tornear y grabar","Juego radial objetivo",p.clearance])
  save("sunring-control.csv",rows.map(r=>r.join(";")).join("\n"),"text/csv")
  })
  entry('Modelo 3D · OpenSCAD','Sólido editable en mm. Renderiza con F6 para exportar STL.',()=>save('SunRing-'+p.mode+'.scad',window.cad(p),'text/plain'));
