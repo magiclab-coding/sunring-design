@@ -25,8 +25,7 @@ function group(id,title,icon,body){return `<details id="${id}"><summary>${title}
 function forms(first=false){
  if($('variant'))$('variant').value=p.mode;
  const opened=new Set(first?['geometry']:Array.from(document.querySelectorAll('details[open]'),x=>x.id));
- const modes={fijo:'Fijo',movil1:'Móvil',movil2:'Doble'};
- $('forms').innerHTML=`<div class="model"><p class="eyebrow">Colección solar</p><h1>Diseña tu anillo</h1><div class="tabs">${Object.entries(modes).map(([v,n])=>`<button data-mode="${v}" aria-pressed="${v===p.mode}">${n}</button>`).join('')}</div><button class="textbtn" data-preset="${p.mode}">↺ Medidas de referencia · Ø ${p.mode==='fijo'?23:24} mm</button></div>`+
+ $('forms').innerHTML=`<div class="model"><button class="textbtn" data-preset="${p.mode}">↺ Medidas de referencia · Ø ${p.mode==='fijo'?23:24} mm</button></div>`+
  group('geometry','Medidas y acabado','', '<div class="fields">'+num('d','Ø exterior (mm)',20,120,.5)+num('w','Ancho (mm)',10,40,.5)+num('t','Pared total (mm)',1,5,.1)+select('hook','Colgante',{muescas:'Muescas en U',redondo:'Arco redondo',oval:'Arco oval',triangular:'Triangular'})+select('metal','Cuerpo',{acero:'Acero satinado',bronce:'Bronce'})+(p.mode==='fijo'?'':select('band','Collar',{oro:'Oro',acero:'Acero pulido'}))+'</div>')+
  group('aperture','Óptica y ajuste','','<div class="fields">'+(p.mode==='fijo'?'':num('clearance','Juego radial (mm)',.05,.30,.01))+num('angle','Ángulo base (°)',10,65,.5)+num('ap','Abertura (mm)',.3,2,.1)+select('shape','Perforación',{circular:'Circular',ranura:'Ranura',cuadrado:'Cuadrada'})+select('gnomon','Diafragma',{plano:'Plano','cónico':'Cónico'})+num('g','Espesor óptico (mm)',.1,1,.1)+(p.mode==='movil2'?select('face','Cara de lectura',{A:'Cara A',B:'Cara B'}):'')+'</div>')+
  group('location','Lugar de uso','pin','');
@@ -85,18 +84,25 @@ function controls(){
  const keys=p.mode==='fijo'?[]:p.mode==='movil1'?[['trimA','Ajuste fino A',-22,22]]:[['trimA','Ajuste fino A',-22,22],['trimB','Ajuste fino B',-22,22]];
  motion.innerHTML=`<label>${p.mode==='fijo'?'Fecha':'Collar anual'} <output></output><input id="annual" data-joint="annual" type="range" min="1" max="365"></label>
  <label>Giro vertical <output></output><input id="vertical" data-joint="vertical" type="range" step="any"></label>`+keys.map(([k,title,min,max])=>`<label>${title} <output>${p[k]}°</output><input type="range" data-joint="${k}" min="${min}" max="${max}" step=".5" value="${p[k]}"></label>`).join('');
- {const grip=document.createElement('label');grip.textContent='Al arrastrar';const sel=document.createElement('select');sel.setAttribute('aria-label','Pieza que se mueve al arrastrar');for(const [value,label] of [['camera','Cámara'],['annual','Fecha anual'],['vertical','Giro vertical'],...keys.map(([k,t])=>[k,t])])sel.add(new Option(label,value));sel.onchange=()=>{options.joint=sel.value;update();$('stage').scrollIntoView({block:'nearest'})};motion.prepend(sel)}
+ {const sel=document.createElement('select');sel.setAttribute('aria-label','Pieza que se mueve al arrastrar');for(const [value,label] of [['camera','Cámara'],['annual','Fecha anual'],['vertical','Giro vertical'],...keys.map(([k,t])=>[k,t])])sel.add(new Option(label,value));sel.onchange=()=>{options.joint=sel.value;update();$('stage').scrollIntoView({block:'nearest'})};motion.prepend(sel)}
  options.joint='camera';
 }
 motion.oninput=e=>{if(e.target.dataset.joint){const k=e.target.dataset.joint;if(k==='annual')return setAnnual(+e.target.value);if(k==='vertical')return closestYaw(+e.target.value);p[k]=+e.target.value;e.target.previousElementSibling.value=p[k]+'°'}schedule()};
 $('forms').addEventListener('change',e=>{if(e.target.dataset.key==='face'){options.dateFocus++;schedule()}});
-$('forms').addEventListener('click',e=>{const preset=e.target.dataset.preset,m=preset||e.target.dataset.mode;if(m){let profile;
+$('variant').onchange=event=>changeMode(event.target.value,false);
+$('forms').addEventListener('click',event=>{
+ const mode=event.target.dataset.preset;
+ if(mode)changeMode(mode,true);
+});
+function changeMode(m,preset){
+ let profile;
  try{
  localStorage.setItem("sunring.profile."+p.mode,JSON.stringify(p));
  if(!preset)profile=JSON.parse(localStorage.getItem("sunring.profile."+m))
  }catch{}
  options.aim=false;options.focusMonth=false;options.spinAngle=0;message='';k='interior';if(preset||p.angle===(p.mode==='fijo'?36:15))p.angle=m==='fijo'?36:15;if(preset)Object.assign(p,{d:m==='fijo'?23:24,t:m==='fijo'?1.5:2,w:14,g:m==='fijo'?.4:.55,clearance:.10,ap:.4,hook:'muescas'});options.explode=false;Object.assign(p,{mode:m,face:'A',trimA:0,trimB:0,pivot:0});if(profile)Object.assign(p,profile,{mode:m,lat:p.lat,lon:p.lon,elev:p.elev,place:p.place,month:p.month,day:p.day,hour:p.hour});
- options.dateFocus++;forms();controls();schedule()}});
+ options.dateFocus++;forms();controls();schedule();
+}
 $('month').innerHTML=months.map((m,i)=>'<option value="'+(i+1)+'">'+m+'</option>').join('');$('month').value=p.month;
 const day=$('day');
 function days(){day.replaceChildren(...Array.from({length:sunringDays(p.month)},(_,i)=>new Option(i+1,i+1)));day.value=p.day}
@@ -189,13 +195,13 @@ const restoreRing=document.createElement('button');
 restoreRing.textContent='Restaurar modelo';
 restoreRing.id='reference';
 restoreRing.onclick=()=>{
- const {mode,lat,lon,elev,place,month,day,hour}=p;
- p={...defaults,mode,lat,lon,elev,place,month,day,hour};
+ const {mode,lat,lon,elev,place,latB,lonB,elevB,placeB,month,day,hour}=p;
+ p={...defaults,mode,lat,lon,elev,place,latB,lonB,elevB,placeB,month,day,hour};
  playing=turning=false;run();
  if($('pan')?.getAttribute("aria-pressed")==="true")$("pan").click();
- document.querySelector('[data-preset]').click();
+ changeMode(mode,true);
  $('reset').click();
  document.querySelector('[data-tab="model"]').click();
 };
-$('variant').parentElement.after(tabs,restoreRing);
+$('variant').parentElement.after(restoreRing,tabs);
 bindEditor();forms(true);controls();schedule();
