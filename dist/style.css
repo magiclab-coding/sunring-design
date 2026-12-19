@@ -159,3 +159,6 @@ dialog::backdrop{background:#04090ac9;backdrop-filter:blur(5px)}
 
 
 .local-tabs{display:flex;gap:6px;margin-bottom:8px}.local-tabs .active{color:#edc489;background:#382f25;border-color:#a68756}body header#bar,body nav#tools,body .instrument{padding-inline:3%}
+
+.instrument .local-tabs{margin:0}
+@media(max-width:600px){.instrument .local-tabs{flex-basis:100%}.instrument .local-tabs button{flex:1}.instrument #reference{margin-left:auto}}
