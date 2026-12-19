@@ -30,11 +30,11 @@ globalThis.solarCamera = function (
     canvas.style.cursor = "grab";
     render();
   };
-  canvas.style.touchAction = "none";
+  globalThis.solarTouch(canvas);
   canvas.style.cursor = "grab";
   canvas.addEventListener("pointerdown", (e) => {
     if (e.button === 2 || pointers.size >= 2) return;
-    canvas.setPointerCapture(e.pointerId);
+    if (e.pointerType !== "touch") canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     canvas.style.cursor = "grabbing";
     if (pointers.size === 2) {
