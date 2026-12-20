@@ -150,3 +150,85 @@ if(guide&&embedded)q('#help').href='./';
 }
 globalThis.SunIdentity={mount,icon,route,last,hash,label}
 })();
+
+;
+// Controles comunes de SunMagic. El selector nativo mantiene el estado del programa.
+(()=>{
+const modes={
+ Silueta:["Una luz reúne las sombras de las piezas en una figura.", "M5 10L45 22 5 35M32 9V35M55 6V39"],
+ Anamorfosis:["Alinea los fragmentos para ver la imagen desde el foco puntual.", "M3 22L57 4M3 22L57 40M21 18V26M39 10V30M56 5V39"],
+ Multisombra:["Dos luces alternas proyectan figuras distintas con las mismas piezas.", "M3 5L54 37M3 37L54 5M30 13V31M55 4V38"],
+ Articulado:["Gira cada pieza sobre su centro y observa cómo cambia la sombra.", "M8 32L29 21 51 9M24 21a5 5 0 1 0 10 0a5 5 0 1 0-10 0"],
+ Puzle:["Recupera la figura girando los fragmentos. Resolver restablece la orientación.", "M5 7H25V19H35V34H5ZM38 9H55V26H42"],
+ Solar:["Elige latitud, fecha y hora solar para proyectar sobre el plano.", "M4 35Q30 -18 56 35M4 36H58M30 8L42 35"],
+ digital:["Proyecta las horas mediante canales orientados hacia el Sol.","M8 9V34M20 9V34M32 9V34M44 9V34M6 4L54 39"],
+ video:["Convierte el movimiento de un vídeo en fotogramas solares.","M14 5L47 22 14 39Z"],
+ picture:["Alterna imágenes de alto contraste a distintas horas.","M4 5H55V37H4ZM5 32L21 15 34 29 44 20 55 31"],
+ poem:["Asigna un verso a cada posición del Sol.","M7 9H50M7 18H39M7 27H55M7 36H30"],
+ calendar:["Usa la declinación solar para distinguir estaciones.","M4 34Q30 -19 56 34M4 34Q30 5 56 34M4 34H56"],
+ custom:["Dibuja o importa matrices para definir tu secuencia.","M8 6H49V37H8ZM21 6V37M35 6V37M8 21H49"],
+ fijo:["Orificio fijo y escalas interiores para leer cada mes.","M29 4a18 18 0 1 0 .1 0M14 12L43 32"],
+ movil1:["Gira el collar hasta la fecha de uso para leer la hora.","M30 4a18 18 0 1 0 .1 0M4 22H56"],
+ movil2:["Dos caras de lectura para dos ubicaciones. Elige la cara que corresponde.","M30 4a18 18 0 1 0 .1 0M5 16H55M5 27H55"]
+};
+const style=document.createElement('style');
+style.textContent=`
+@media(min-width:961px){
+body .adjust>.splitter{align-self:stretch!important;position:relative;display:flex;align-items:center;justify-content:center;min-height:100%;background:linear-gradient(90deg,transparent 45%,var(--line) 45% 55%,transparent 55%)}
+body .adjust>.splitter button{position:sticky;top:48vh;align-self:flex-start;flex:none;margin:0;min-height:54px;border-radius:12px}
+body .adjust>.splitter:is(:hover,:focus-within,:active){background:linear-gradient(90deg,transparent,#d5994844 35%,var(--gold) 48% 52%,#d5994844 65%,transparent)}
+}
+html body :is(button,select,a,input):is(:hover,:focus-visible),html body .infoBtn:hover{box-shadow:0 0 0 2px var(--gold,#dcad62),0 3px 12px #cd873944!important;z-index:2}
+html body button:active,html body button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #ad712c!important;filter:brightness(1.09)}
+body .modeMenu,body #tipBox{width:min(440px,93vw);max-width:93vw;max-height:82dvh;overflow:auto;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink);box-sizing:border-box}
+.modeMenu::backdrop,#tipBox::backdrop{background:#07171999}
+.touchPending{box-shadow:inset 0 0 0 3px #efc477;outline:2px solid #efc47788;outline-offset:-3px}
+body #tipBox form,body .modeMenu button:last-child{position:sticky;bottom:0;background:var(--panel);text-align:right;justify-content:center;box-shadow:0 6px 0 6px var(--panel)}
+body .modeMenu::backdrop{touch-action:none}
+body .modeMenu button{display:flex;gap:12px;width:100%;align-items:center;text-align:left;white-space:normal;margin:6px 0;padding:10px;font:14px/1.36 system-ui}
+.modeMenu span{display:grid;gap:3px}.modeMenu strong{font-size:15px}
+html[data-theme] body :is(.modeMenu button,.modeOpen,button.lock):not([aria-pressed=true]){
+  color:var(--ink)!important;background:var(--panel)!important;border:1px solid var(--muted)!important;opacity:1!important}
+html[data-theme] body :is(.modeMenu button,.modeOpen,button.lock,#tools [aria-current],button[aria-pressed=true]) :is(svg,strong,span,small){color:inherit!important;opacity:1!important}
+html[data-theme] body :is(.modeMenu button,.modeOpen,button.lock):is(:hover,:focus-visible){outline:2px solid var(--gold);outline-offset:1px}
+html[data-theme] body button.lock{display:inline-grid;place-items:center;min-width:31px;min-height:30px;padding:3px!important;opacity:1!important}
+html[data-theme] body button.lock svg{width:20px;height:20px;stroke:currentColor!important;fill:none!important}
+body .modeMenu svg,body .modeOpen svg{width:53px;height:40px;flex:none;color:var(--gold)}
+body .modeOpen svg{width:21px;height:22px}
+body .instrument .modeOpen{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;font:14px system-ui;min-height:40px}
+body .instrument select.enhanced{position:absolute!important;width:1px!important;height:1px!important;opacity:0;pointer-events:none;min-height:1px!important;padding:0}
+.instrument label:has(.modeOpen)>svg,.instrument:has(#mode)>svg{display:none}
+@media(max-width:540px){body .instrument{gap:4px;margin-block:6px}body .instrument :is(.modeOpen,#reference,#defaults){font-size:12px;padding:4px 6px}body .sizer{height:25px;line-height:24px}body .infoBtn{min-width:36px;min-height:36px}body #stage #scene{height:clamp(240px,45dvh,460px)}}
+@media(prefers-reduced-motion:no-preference){button,select{transition:box-shadow .16s,filter .16s}.modeMenu button:is(:hover,:focus-visible) svg,#tipBox svg .moving{animation:solarPulse 2.4s ease-in-out infinite alternate;transform-origin:center;transform-box:fill-box}@keyframes solarPulse{to{transform:translateX(4px) rotate(9deg)}}}
+`;
+document.head.append(style);
+function build(s){
+ const trigger=document.createElement('button'),box=document.createElement('dialog');
+ trigger.type='button';trigger.className='modeOpen';trigger.setAttribute('aria-haspopup','dialog');
+ box.className='modeMenu';box.setAttribute('aria-label','Elegir modalidad');
+ document.body.append(box);s.after(trigger);s.classList.add('enhanced');s.tabIndex=-1;s.setAttribute('aria-hidden','true');
+ const icon=o=>'<svg aria-hidden="true" viewBox="0 0 60 44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="'+modes[o.value][1]+'"/></svg>';
+ function sync(){const o=s.selectedOptions[0];if(!o||!modes[o.value])return;trigger.innerHTML=icon(o);trigger.append(o.text+' ▾');trigger.setAttribute('aria-label','Modo · '+o.text)}
+ s.addEventListener('change',()=>queueMicrotask(sync));s.syncMenu=sync;sync();
+ trigger.onclick=e=>{
+  e.preventDefault();box.replaceChildren();
+  for(const opt of s.options){
+   const b=document.createElement('button'),span=document.createElement('span'),strong=document.createElement('strong');
+   b.innerHTML=icon(opt);strong.textContent=opt.text;span.append(strong,modes[opt.value][0]);b.append(span);
+   b.setAttribute('aria-pressed',opt.selected);
+   b.onclick=()=>{box.close();if(s.value!==opt.value){s.value=opt.value;s.dispatchEvent(new Event('change',{bubbles:true}))}};
+   box.append(b);
+  }
+  const close=document.createElement('button');close.textContent='Cerrar';close.onclick=()=>box.close();box.append(close);
+  box.showModal();box.querySelector('[aria-pressed=true]')?.focus();
+ };
+ box.onclick=e=>{if(e.target===box)box.close()};
+ const cleanup=new MutationObserver(()=>{if(!s.isConnected){box.remove();cleanup.disconnect()}});
+ cleanup.observe(s.closest('h1')||s.parentNode,{childList:true,subtree:true});
+}
+function scan(){
+ for(const s of document.querySelectorAll('select#variant:not(.enhanced),select#mode:not(.enhanced)'))
+  if(s.options.length&&[...s.options].every(o=>modes[o.value]))build(s);
+}
+addEventListener('DOMContentLoaded',()=>{scan();new MutationObserver(scan).observe(document.body,{childList:true,subtree:true})});
+})();

@@ -6,6 +6,7 @@ uniform vec2 size,panOffset,orbit,bailPath[13];uniform float bailRadius,fast;
 uniform vec4 geom,optics,lightRay,other;
 uniform float zoom,mode,clearance,split,valid,hook,shape,conic,baseAngle,sweep,pivot,seatDepth;
 uniform vec3 bodyColor,bandColor;
+uniform float probe,accentPart;
 uniform sampler2D innerMap,outerMap,bandA,bandB;
 uniform vec4 trackSize; // optical radius, half collar width, collar centre, window half width
 const float pi=3.14159265;
@@ -81,6 +82,7 @@ void main(){
  vec2 uv=(gl_FragCoord.xy-panOffset-size*.5)/min(size.x,size.y);
  vec3 o=eye*geom.x*2.+right*uv.x*zoom+up*uv.y*zoom+vec3(0.,hook>.5?R*.095:-R*.06,-1.5*split);
  vec3 d=-eye;vec2 hit=trace(o,d,geom.x*4.);
+ if(probe>.5){gl_FragColor=vec4(max(hit.y,0.)/8.,0.,0.,1.);return;}
  vec3 col=mix(vec3(.035,.053,.067),vec3(.15,.185,.20),max(0.,1.-dot(uv,uv)*1.7));
  if(hit.y>.5){
    vec3 p=o+d*hit.x;vec2 e=vec2(.018,0.);
@@ -104,6 +106,7 @@ void main(){
    vec3 radiance=tint*(.12+.20*max(dot(n,normalize(vec3(-.5,.9,.6))),0.)+illumination+grain);
    col=1.-exp(-radiance*.94);
    col=mix(col,mix(vec3(.054,.046,.04),vec3(.98,.16,.025),accent),ink*.94);
+   if(abs(hit.y-accentPart)<.4)col=mix(col,vec3(1.,.68,.22),.17+.7*pow(1.-abs(dot(n,d)),2.));
  }
  if(valid>.5&&split<.01){
    vec3 a=vec3(lightRay.z*vec2(cos(lightRay.x),sin(lightRay.x)),lightRay.w);
@@ -145,6 +148,20 @@ function studio(canvas){
      im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace(/width="[^"]+" height="[^"]+"/,'width="2048" height="'+Math.ceil(2048*ratio)+'"'));
    };
  });
+ let hover=0,selected=0,control=0,down=null,probe=null;
+ function sample(e,select){
+   const r=canvas.getBoundingClientRect();
+   probe={x:(e.clientX-r.left)/r.width,y:(r.bottom-e.clientY)/r.height,select};queue()
+ }
+ canvas.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+ canvas.addEventListener('pointermove',e=>{if(!e.buttons&&e.pointerType==='mouse')sample(e,false)});
+ canvas.addEventListener('pointerleave',()=>{hover=0;probe=null;queue()});
+ canvas.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<5)sample(e,true);down=null});
+ for(const event of ['focusin','pointerover','focusout','pointerout'])document.addEventListener(event,e=>{
+   const el=e.target.closest?.('label')?.querySelector('[data-key],[data-joint]');if(!el)return;
+   const key=el.dataset.key||el.dataset.joint;
+   control=/out$/.test(event)?0:key==='hook'?3:/band|trim|annual|clearance|face/.test(key)?2:1;queue()
+ });
  function draw(){
    if(!params||!canvas.clientWidth)return;const [p,s,o]=params,deg=Math.PI/180,g=ringGeometry(p);
    const w=canvas.clientWidth,h=canvas.clientHeight,fast=fingers.size>0||o.moving||controls.wheeling;
@@ -163,6 +180,13 @@ function studio(canvas){
    const split=o.explode?Math.max(p.d*.68,p.w*.85):0;u('split',split);
    u('zoom',(p.d*1.37+p.w*(p.hook==="muescas"?.24:.48)+split*2.45)/(zoom*o.zoom));
    u('bodyColor',...(p.metal==='bronce'?[.84,.53,.29]:[.78,.83,.87]));u('bandColor',...(p.band==='acero'?[.8,.85,.88]:[.99,.72,.31]));
+   if(probe){
+     const x=Math.floor(probe.x*canvas.width),y=Math.floor(probe.y*canvas.height),v=new Uint8Array(4);
+     gl.enable(gl.SCISSOR_TEST);gl.scissor(x,y,1,1);u('probe',1);gl.drawArrays(gl.TRIANGLES,0,3);
+     gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,v);gl.disable(gl.SCISSOR_TEST);u('probe',0);
+     hover=Math.round(v[0]*8/255);if(probe.select)selected=hover;probe=null
+   }
+   u('accentPart',control||hover||selected);
    gl.drawArrays(gl.TRIANGLES,0,3);
  }
  const fingers=new Map();
