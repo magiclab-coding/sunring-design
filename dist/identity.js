@@ -187,6 +187,12 @@ body #tipBox form,body .modeMenu button:last-child{position:sticky;bottom:0;back
 body .modeMenu::backdrop{touch-action:none}
 body .modeMenu button{display:flex;gap:12px;width:100%;align-items:center;text-align:left;white-space:normal;margin:6px 0;padding:10px;font:14px/1.36 system-ui}
 .modeMenu span{display:grid;gap:3px}.modeMenu strong{font-size:15px}
+html[data-theme] body :is(.modeMenu button,.modeOpen,button.lock):not([aria-pressed=true]){
+  color:var(--ink)!important;background:var(--panel)!important;border:1px solid var(--muted)!important;opacity:1!important}
+html[data-theme] body :is(.modeMenu button,.modeOpen,button.lock,#tools [aria-current],button[aria-pressed=true]) :is(svg,strong,span,small){color:inherit!important;opacity:1!important}
+html[data-theme] body :is(.modeMenu button,.modeOpen,button.lock):is(:hover,:focus-visible){outline:2px solid var(--gold);outline-offset:1px}
+html[data-theme] body button.lock{display:inline-grid;place-items:center;min-width:31px;min-height:30px;padding:3px!important;opacity:1!important}
+html[data-theme] body button.lock svg{width:20px;height:20px;stroke:currentColor!important;fill:none!important}
 body .modeMenu svg,body .modeOpen svg{width:53px;height:40px;flex:none;color:var(--gold)}
 body .modeOpen svg{width:21px;height:22px}
 body .instrument .modeOpen{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;font:14px system-ui;min-height:40px}
