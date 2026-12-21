@@ -1,4 +1,8 @@
-# SunRing Design
+# SunRing Design · 0.9.0-dev.1
+
+Arrastra para girar, usa la rueda para ampliar y el botón central o la mano para desplazar. En pantallas táctiles, desliza en vertical para recorrer la página, empieza en horizontal o mantén pulsado para girar, y usa dos dedos para desplazar y ampliar. El doble toque recupera la vista inicial.
+
+La distribución estática incluye una copia de camera.js de SunEngine 0.6.0-dev.1 (94fa99e). Al actualizar el controlador, sincroniza dist/camera.js y revisa ambos renderizadores. El control frontal y el giro de las articulaciones siguen siendo propios del anillo.
 
 Taller paramétrico de relojes solares anulares. Abre `dist/index.html` y selecciona mes y día de un año común. En el móvil, el collar gira hasta la fecha del calendario exterior. En el fijo, una guía naranja señala la lectura en la pared interior. El patrón 2D también muestra la selección. Los SVG para láser contienen únicamente el grabado permanente.
 
