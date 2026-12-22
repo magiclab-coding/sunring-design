@@ -153,7 +153,7 @@ function studio(canvas){
    const r=canvas.getBoundingClientRect();
    probe={x:(e.clientX-r.left)/r.width,y:(r.bottom-e.clientY)/r.height,select};queue()
  }
- canvas.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+ canvas.addEventListener('pointerdown',e=>down=fingers.size?null:[e.clientX,e.clientY]);
  canvas.addEventListener('pointermove',e=>{if(!e.buttons&&e.pointerType==='mouse')sample(e,false)});
  canvas.addEventListener('pointerleave',()=>{hover=0;probe=null;queue()});
  canvas.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<5)sample(e,true);down=null});
@@ -178,7 +178,8 @@ function studio(canvas){
    u('clearance',g.gap);u('mode',['fijo','movil1','movil2'].indexOf(p.mode));u('valid',Number(s.valid&&o.rays));
    u('baseAngle',A.center*deg);u('sweep',A.half*deg);
    const split=o.explode?Math.max(p.d*.68,p.w*.85):0;u('split',split);
-   u('zoom',(p.d*1.37+p.w*(p.hook==="muescas"?.24:.48)+split*2.45)/(zoom*o.zoom));
+   const span=p.d*1.37+p.w*(p.hook==="muescas"?.24:.48)+split*2.45;
+   u('zoom',solarFrame(w,h,span,span,1.07)*Math.min(w,h)/h/(zoom*o.zoom));
    u('bodyColor',...(p.metal==='bronce'?[.84,.53,.29]:[.78,.83,.87]));u('bandColor',...(p.band==='acero'?[.8,.85,.88]:[.99,.72,.31]));
    if(probe){
      const x=Math.floor(probe.x*canvas.width),y=Math.floor(probe.y*canvas.height),v=new Uint8Array(4);
@@ -191,8 +192,8 @@ function studio(canvas){
  }
  const fingers=new Map();
  const controls={panX:0,panY:0,active:fingers,get yaw(){return yaw},set yaw(v){yaw=v},get pitch(){return pitch},set pitch(v){pitch=v},get magnify(){return zoom},set magnify(v){zoom=v}};
- solarCamera(canvas,controls,queue,{pan:true,min:.4,max:3,low:-1.55,high:1.55,joint:()=>params?.[2].joint});
- return (p,s,o)=>{if(prevView!==o.view||prevReset!==o.reset){yaw=o.view==='front'?0:.93;pitch=o.view==='front'?0:.55;zoom=1;controls.panX=controls.panY=0;prevView=o.view;prevReset=o.reset}
+ solarCamera(canvas,controls,queue,{pan:true,home:()=>document.getElementById("reset").click(),low:-1.55,high:1.55,joint:()=>params?.[2].joint});
+ return (p,s,o)=>{if(prevView!==o.view||prevReset!==o.reset){controls.cancelCamera();yaw=o.view==='front'?0:.93;pitch=o.view==='front'?0:.55;zoom=1;controls.panX=controls.panY=0;prevView=o.view;prevReset=o.reset}
    if(prevFocus!==o.dateFocus){[yaw,pitch]=o.explode?[1.43,.12]:s.orbit;prevFocus=o.dateFocus}
    params=[p,s,o];maps[0](s.previewInner);maps[1](s.previewOuter);maps[2](s.bandSvg[0]);maps[3](s.bandSvg[1]||s.bandSvg[0]);queue()};
 }

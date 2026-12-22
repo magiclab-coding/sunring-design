@@ -12,7 +12,7 @@
   };
   function setup(canvas) {
     const st = {canvas,yaw:.67,pitch:.24,magnify:1,panX:0,panY:0,active:new Map(),options:{}};
-    solarCamera(canvas,st,()=>tick(st),{pan:true,min:.45,max:2.8,joint:()=>st.options.joint});
+    solarCamera(canvas,st,()=>tick(st),{pan:true,home:()=>document.getElementById("reset").click(),joint:()=>st.options.joint});
     return st;
   }
   window.drawRing = (canvas,p,s,options={}) => {
@@ -44,7 +44,8 @@
     const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
     const g=ringGeometry(p),dual=p.mode==='movil2',mobile=p.mode!=='fijo',half=p.w/2;
     const gap=mobile&&options.explode?Math.max(p.d*.68,p.w*.85):0;
-    const scale=Math.min(W,H)/(1.26*p.d+.23*p.w+gap*2.45)*st.magnify*(options.zoom||1);
+    const span=p.d*1.37+p.w*(p.hook==="muescas"?.24:.48)+gap*2.45;
+    const scale=H/solarFrame(W,H,span,span,1.07)*st.magnify*(options.zoom||1);
     const cy=Math.cos(st.yaw+(options.spinAngle||0)+(gap?0:(s.yaw||0)*DEG)),sy=Math.sin(st.yaw+(options.spinAngle||0)+(gap?0:(s.yaw||0)*DEG)),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch);
     const eye=[cp*sy,sp,cp*cy],vx=[cy,0,-sy],vy=[-sp*sy,cp,-sp*cy];
     function proj(x,y,z){const q=[x,y,z+1.5*gap];return [W/2+st.panX+scale*dot(q,vx),H*.51+st.panY-scale*dot(q,vy),dot(q,eye)]}
