@@ -2,6 +2,7 @@
 from pathlib import Path
 import os
 from playwright.sync_api import sync_playwright
+from modo import choose_mode
 base = Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),args=['--enable-unsafe-swiftshader'])
@@ -23,7 +24,7 @@ with sync_playwright() as pw:
     page.wait_for_timeout(200)
     page.eval_on_selector('#vertical',"(e)=>{e.value=0;e.dispatchEvent(new Event('input',{bubbles:true}))}")
     page.wait_for_function('Math.abs(s.yaw)<1')
-    page.click('[data-mode=movil2]')
+    choose_mode(page,'movil2')
     page.click('#location summary')
     page.fill('#placeB','Madrid')
     page.locator('.matches button').first.click()
@@ -35,7 +36,7 @@ with sync_playwright() as pw:
     snap('montaje')
     if os.getenv('SNAPS'):
         Path('/tmp/revision.scad').write_text(page.evaluate('cad(p)'))
-    page.click('[data-mode=fijo]')
+    choose_mode(page,'fijo')
     page.click('[data-tab=pattern]')
     page.evaluate('scrollTo(0,0)')
     snap('plano')
@@ -46,7 +47,7 @@ with sync_playwright() as pw:
     }""")
     page.set_viewport_size(dict(width=360,height=640))
     page.click('[data-tab=model]')
-    page.click('[data-mode=movil2]')
+    choose_mode(page,'movil2')
     assert page.evaluate('document.body.scrollWidth===360')
     page.evaluate("update()")
     page.goto((base/'dist/guia.html').as_uri())

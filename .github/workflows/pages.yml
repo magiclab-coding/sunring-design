@@ -1,25 +1,48 @@
 name: Publicar SunRing
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
   pages: write
   id-token: write
-concurrency:
-  group: pages
-  cancel-in-progress: false
 jobs:
-  deploy:
+  test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        prueba: [solar, taller, registro]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar JavaScript
+        run: for source in dist/*.js; do node --check "$source" || exit 1; done
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Instalar Playwright y Chromium
+        run: |
+          pip install playwright==1.66.1
+          playwright install --with-deps chromium
+      - name: Probar en el navegador
+        run: python tests/${{ matrix.prueba }}.py
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.publicar.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Validar JavaScript
-        run: for source in dist/*.js; do node --check "$source" || exit 1; done
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
