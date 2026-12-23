@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
 :root{color-scheme:dark;--base:#111719;--panel:#1b2225;--line:#354044;--muted:#b3bfc1;--gold:#edc489;--ink:#f3f4ed;--control:#11191c}
-body{margin:0;background:var(--base);color:var(--ink);font:15px/1.45 "DM Sans",system-ui,sans-serif}
+body{margin:0;background:var(--base);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
 [hidden]{display:none!important}
 button,input,select,a{font:inherit;color:inherit;accent-color:var(--gold);-webkit-tap-highlight-color:transparent}
 button,a{cursor:pointer;text-decoration:none;touch-action:manipulation}
@@ -22,7 +22,7 @@ nav button,nav a{background:transparent;border:0;color:var(--muted);padding:10px
 nav button.active{background:#293337;color:var(--ink)}
 .primary{background:var(--gold);color:#251f16;padding:10px 18px;font-weight:650}
 .primary span{font-size:19px;margin-right:5px}
-main{width:92%;max-width:1550px;margin:26px auto 60px}
+main{width:100%;margin:0 auto 60px}
 .workspace{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,30%,420px);gap:20px;align-items:start}
 .workspace.inscriptions{grid-template-columns:minmax(0,1fr);max-width:1300px;margin:auto}
 .left{min-width:0;display:grid;gap:16px}
@@ -158,7 +158,6 @@ dialog::backdrop{background:#04090ac9;backdrop-filter:blur(5px)}
 
 
 
-.local-tabs{display:flex;gap:6px;margin-bottom:8px}.local-tabs .active{color:#edc489;background:#382f25;border-color:#a68756}body header#bar,body nav#tools,body .instrument{padding-inline:3%}
+.local-tabs{display:flex;gap:6px;margin-bottom:8px}.local-tabs .active{color:#edc489;background:#382f25;border-color:#a68756}
 
-.instrument .local-tabs{margin:0}
-@media(max-width:600px){.instrument .local-tabs{flex-basis:100%}.instrument .local-tabs button{flex:1}.instrument #reference{margin-left:auto}}
+

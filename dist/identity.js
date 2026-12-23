@@ -1,6 +1,6 @@
 (()=>{
-const names={shadow:'Shadow',planar:'Planar',custom:'Personalizado',digital:'Digital',video:'Video',poem:'Poem',picture:'Picture',calendar:'Calendar',ring:'Ring'};
-const paths={shadow:'<circle cx="6" cy="5" r="3"/><path d="M3 11 8 21h14L12 6M7 15l6-6 4 6-7 3z" /><path d="m8 21 9-6 5 6" fill="currentColor"/>',
+const names={dial:'Dial',shadow:'Shadow',planar:'Planar',custom:'Personalizado',digital:'Digital',video:'Video',poem:'Poem',picture:'Picture',calendar:'Calendar',ring:'Ring'};
+const paths={dial:'<circle cx="12" cy="12" r="10"/><path d="M5 8h6v8H5zM13 8h6v8h-6zM12 2v3m0 14v3"/>',shadow:'<circle cx="6" cy="5" r="3"/><path d="M3 11 8 21h14L12 6M7 15l6-6 4 6-7 3z" /><path d="m8 21 9-6 5 6" fill="currentColor"/>',
 planar:'<path d="m2 8 13-5 7 4-13 5Zm0 4 7 4 13-5M2 16l7 4 13-5M7 8l7-3m-4 4 7-3"/>',
 custom:'<path d="M3 4h8M3 4v17h17v-8M7 16l1-4L18 2l4 4-10 10-5 1ZM15 5l4 4"/>',
 magic:'<circle cx="12" cy="12" r="10" stroke-dasharray="1 2.14" stroke-width="3"/><circle cx="12" cy="12" r="7"/><path d="M5 15 18 7 11 19Z" fill="currentColor"/>',
@@ -13,7 +13,7 @@ ring:'<g transform="rotate(28 12 12)"><ellipse cx="12" cy="13" rx="7" ry="9"/><e
 lab:'<path d="M3 19 12 3l9 16ZM1 11h10l10 4m-10-4 11-2m-11 2 11 1"/>'
 }
 const icon=k=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+paths[k]+'</svg>';
-const families=['digital','planar','shadow','ring'];
+const families=['digital','planar','shadow','ring','dial'];
 const programs=['digital','video','poem','picture','calendar','custom'];
 const rings={fijo:'Fijo',movil1:'Móvil',movil2:'Doble'};
 const label=k=>k==='custom'?names[k]:'Sun'+names[k];
@@ -39,7 +39,7 @@ header#bar{position:sticky;top:0;z-index:25}
 #bar #brand svg,#tools svg,.instrument svg,#guide h2 svg{color:#edc489;vertical-align:middle;width:24px;height:24px;flex:none}
 #bar .actions>*,.instrument a,#tools>*{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:0;min-height:40px;padding:5px 9px;border-radius:10px;font:500 14px system-ui;color:#efeee9;background:#131a1c;border:1px solid #354044;text-decoration:none;cursor:pointer}
 #bar #export{background:#edc489;color:#181917;font-weight:700}
-nav#tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:static;overflow:visible}
+nav#tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:static;overflow:visible}
 #tools>*{flex-direction:row;gap:6px;border-color:transparent;padding:4px 0}
 #tools>[aria-current],#tools>*:hover,.instrument a:hover{color:#f5d399;border-color:#a68756;background:#382f25}
 .instrument{margin:12px auto;max-width:1480px}.instrument a{margin-left:auto;font-size:13px;min-height:36px}
@@ -86,7 +86,7 @@ q('header').id='bar';q('#brand').href='/sunmagic/';q('#brand').innerHTML=icon('m
 q('#help').textContent=guide?'Taller':'Manual'
 const nav=q('nav');nav.id='tools';nav.setAttribute('aria-label','Instrumentos')
 
-const title=q('h1');title.className='instrument';
+const title=q('h1');title.className=guide?'guideTitle':'instrument';
 css.textContent+=`
 #tools a{font:500 clamp(13px,3vw,15px) system-ui;gap:6px;min-height:44px}
 .instrument{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:transparent!important}
@@ -96,7 +96,7 @@ css.textContent+=`
 #forms .model .tabs,#forms .model h1,#forms .model .eyebrow{display:none}
 #bar #brand{cursor:pointer}
 @media(max-width:600px){.instrument .caption{display:none}#tools a{flex-direction:row;gap:3px;font-size:12px}#tools a svg{width:18px}}
-@media(max-width:600px){#tools a{flex-direction:column}}
+@media(max-width:600px){#tools a{flex-direction:column;font-size:clamp(9px,2.77vw,12px);letter-spacing:-.025em;padding-inline:0}}
 `;
 const embedded=location.pathname.startsWith('/sunring-design/')&&window.parent!==window;
 const links={};
@@ -105,7 +105,7 @@ for(const k of families){
  a.innerHTML=icon(k)+'<span>'+label(k)+'</span>';
  a.onclick=e=>{
   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
-  if(k==='shadow'&&mode!=='shadow')return;
+  if((k==='shadow'||k==='dial')&&mode!==k)return;
   if(embedded&&k!=='ring'){e.preventDefault();parent.postMessage({sunFamily:k},location.origin)}
   else if(!guide&&a.hasAttribute('aria-current'))e.preventDefault()
  };
@@ -114,20 +114,23 @@ for(const k of families){
 const fav=q('link[rel=icon]')||document.createElement('link');fav.rel='icon';document.head.append(fav);
 function refresh(family,program,caption=''){
  const ring=family==='ring';
- if(!guide&&family!=='shadow'){
+ if(!guide&&family!=='shadow'&&family!=='dial'){
   remember('last',hash(family,program).slice(1));
   if(!ring)remember(family,program)
  }
  for(const k of families){
   const a=links[k];a.removeAttribute('aria-current');
   if(k===family)a.setAttribute('aria-current','page');
-  a.href=k==='shadow'?'/sunmagic/shadow/':(guide||ring||mode==='shadow'?'/sunmagic/':'')+hash(k,last(k));
+  a.href=k==='dial'||k==='shadow'?'/sunmagic/'+k+'/':(guide||ring||mode==='shadow'||mode==='dial'?'/sunmagic/':'')+hash(k,last(k));
   if(embedded)a.target='_top'
  }
  title.innerHTML='';
  const selected=ring?'ring':program;
  if(guide)title.innerHTML=icon(selected)+'Manual · '+(family==='planar'?'SunPlanar · ':'')+label(selected);
- else{
+ else if(family==='dial'){
+  title.innerHTML='';
+  const span=document.createElement('span');span.className='caption';span.textContent=caption;title.append(span);
+ }else{
   const group=document.createElement('label'),select=document.createElement('select');
   group.innerHTML=icon(selected);select.id='variant';select.setAttribute('aria-label','Modo de '+label(family));
   for(const k of ring?Object.keys(rings):programs)select.add(new Option(ring?rings[k]:label(k),k));
@@ -142,7 +145,7 @@ function refresh(family,program,caption=''){
  fav.href='data:image/svg+xml,'+encodeURIComponent(icon(family).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" color="#e5ac55" '));
 }
 SunIdentity.refresh=refresh;
-const family=mode==='shadow'?'shadow':mode==='ring'?'ring':lab?'planar':'digital';
+const family=mode==='dial'?'dial':mode==='shadow'?'shadow':mode==='ring'?'ring':lab?'planar':'digital';
 refresh(family,mode==='ring'?'movil1':mode);
 q('#brand').href='/sunmagic/changelog.html#magic';
 q('#brand').title='Versiones e historial de SunMagic';
@@ -157,9 +160,9 @@ globalThis.SunIdentity={mount,icon,route,last,hash,label}
 const modes={
  Silueta:["Una luz reúne las sombras de las piezas en una figura.", "M5 10L45 22 5 35M32 9V35M55 6V39"],
  Anamorfosis:["Alinea los fragmentos para ver la imagen desde el foco puntual.", "M3 22L57 4M3 22L57 40M21 18V26M39 10V30M56 5V39"],
- Multisombra:["Dos luces alternas proyectan figuras distintas con las mismas piezas.", "M3 5L54 37M3 37L54 5M30 13V31M55 4V38"],
+ Multisombra:["De dos a cuatro luces alternas proyectan figuras distintas con las mismas piezas.", "M3 5L54 37M3 37L54 5M30 13V31M55 4V38"],
  Articulado:["Gira cada pieza sobre su centro y observa cómo cambia la sombra.", "M8 32L29 21 51 9M24 21a5 5 0 1 0 10 0a5 5 0 1 0-10 0"],
- Puzle:["Recupera la figura girando los fragmentos. Resolver restablece la orientación.", "M5 7H25V19H35V34H5ZM38 9H55V26H42"],
+ Puzle:["Recupera la figura girando los fragmentos. Solución restablece la orientación.", "M5 7H25V19H35V34H5ZM38 9H55V26H42"],
  Solar:["Elige latitud, fecha y hora solar para proyectar sobre el plano.", "M4 35Q30 -18 56 35M4 36H58M30 8L42 35"],
  digital:["Proyecta las horas mediante canales orientados hacia el Sol.","M8 9V34M20 9V34M32 9V34M44 9V34M6 4L54 39"],
  video:["Convierte el movimiento de un vídeo en fotogramas solares.","M14 5L47 22 14 39Z"],
@@ -169,6 +172,14 @@ const modes={
  custom:["Dibuja o importa matrices para definir tu secuencia.","M8 6H49V37H8ZM21 6V37M35 6V37M8 21H49"],
  fijo:["Orificio fijo y escalas interiores para leer cada mes.","M29 4a18 18 0 1 0 .1 0M14 12L43 32"],
  movil1:["Gira el collar hasta la fecha de uso para leer la hora.","M30 4a18 18 0 1 0 .1 0M4 22H56"],
+ libra:["Centra la rendija e iguala la luz de dos ventanas.","M8 6L27 11V34L8 29ZM33 11L52 6V29L33 34ZM13 15V25M18 16V26M22 17V27"],
+ cielo:["Aros cruzados y una esfera que señala la fecha.","M30 4a18 18 0 1 0 .1 0M12 24Q30 34 48 19M20 38L40 6"],
+ chronos:["Escala uniforme en un semicilindro.","M8 12Q12 38 52 30M8 20Q14 46 52 38M8 12V20M52 30V38M24 36L42 4"],
+ subsolaris:["Un espejo proyecta el Sol sobre una cúpula.","M8 32a22 22 0 0 1 44 0ZM16 6L30 32 42 16"],
+ polaris:["Disco ecuatorial con un mapa en cada cara.","M30 8a22 13 0 1 0 .1 0M30 2V40M8 21H52M15 12L45 30M45 12L15 30"],
+ vetro:["Horas y estaciones sobre una pared.","M8 5H52V39H8ZM30 11L14 34M30 11L24 35M30 11L36 35M30 11L46 34"],
+ orbis:["Un rayo refractado cruza un bloque transparente.","M23 8H37L52 34H8ZM18 2L30 8 36 34"],
+ patio:["Tu propia sombra da la hora en el suelo.","M30 5a3 3 0 1 0 .1 0M30 12V24M30 24L25 33M30 24L35 33M24 17H36M30 22a24 9 0 1 0 .1 0"],
  movil2:["Dos caras de lectura para dos ubicaciones. Elige la cara que corresponde.","M30 4a18 18 0 1 0 .1 0M5 16H55M5 27H55"]
 };
 const style=document.createElement('style');
@@ -180,49 +191,127 @@ body .adjust>.splitter:is(:hover,:focus-within,:active){background:linear-gradie
 }
 html body :is(button,select,a,input):is(:hover,:focus-visible),html body .infoBtn:hover{box-shadow:0 0 0 2px var(--gold,#dcad62),0 3px 12px #cd873944!important;z-index:2}
 html body button:active,html body button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #ad712c!important;filter:brightness(1.09)}
-body .modeMenu,body #tipBox{width:min(440px,93vw);max-width:93vw;max-height:82dvh;overflow:auto;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink);box-sizing:border-box}
-.modeMenu::backdrop,#tipBox::backdrop{background:#07171999}
+body #tipBox{width:min(440px,93vw);max-width:93vw;max-height:82dvh;overflow:auto;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink);box-sizing:border-box}
+#tipBox::backdrop{background:#07171999}
 .touchPending{box-shadow:inset 0 0 0 3px #efc477;outline:2px solid #efc47788;outline-offset:-3px}
-body #tipBox form,body .modeMenu button:last-child{position:sticky;bottom:0;background:var(--panel);text-align:right;justify-content:center;box-shadow:0 6px 0 6px var(--panel)}
-body .modeMenu::backdrop{touch-action:none}
-body .modeMenu button{display:flex;gap:12px;width:100%;align-items:center;text-align:left;white-space:normal;margin:6px 0;padding:10px;font:14px/1.36 system-ui}
-.modeMenu span{display:grid;gap:3px}.modeMenu strong{font-size:15px}
-html[data-theme] body :is(.modeMenu button,.modeOpen,button.lock):not([aria-pressed=true]){
-  color:var(--ink)!important;background:var(--panel)!important;border:1px solid var(--muted)!important;opacity:1!important}
-html[data-theme] body :is(.modeMenu button,.modeOpen,button.lock,#tools [aria-current],button[aria-pressed=true]) :is(svg,strong,span,small){color:inherit!important;opacity:1!important}
-html[data-theme] body :is(.modeMenu button,.modeOpen,button.lock):is(:hover,:focus-visible){outline:2px solid var(--gold);outline-offset:1px}
+body #tipBox form{position:sticky;bottom:0;background:var(--panel);text-align:right;box-shadow:0 6px 0 6px var(--panel)}
+body .modeMenu{box-sizing:border-box;width:min(760px,94vw);max-width:94vw;max-height:88dvh;margin:auto;padding:0;overflow:auto;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink)}
+body .modeMenu::backdrop{background:#071719b0;touch-action:none}
+.menuGrid{position:relative;z-index:0;isolation:isolate}
+.menuBar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:12px 14px 12px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+.menuBar strong{font:normal 20px Georgia,serif}
+body .menuBar button{width:40px;min-height:40px;padding:0;font:22px/1 system-ui;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);cursor:pointer}
+.menuGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(158px,44%),1fr));gap:10px;padding:14px}
+body .menuGrid button{display:flex;flex-direction:column;align-items:stretch;gap:9px;width:100%;margin:0;padding:8px 8px 11px;text-align:left;white-space:normal;border-radius:13px;cursor:pointer}
+.menuGrid i{display:grid;place-items:center;aspect-ratio:3/2;overflow:hidden;border-radius:9px;background:radial-gradient(ellipse at 48% 40%,#355357,#15292e 70%,#0d1a1e);color:#f3cd8a}
+.menuGrid i img{display:block;width:100%;height:100%;object-fit:cover}.menuGrid i svg{width:44%;height:auto;color:#f3cd8a!important}
+.menuGrid span{display:grid;gap:3px;padding:0 3px}.menuGrid strong{font:600 15px/1.25 system-ui}.menuGrid small{font:13px/1.35 system-ui;color:var(--muted)}
+html[data-theme] body :is(.menuGrid button,.modeOpen,button.lock){color:var(--ink)!important;background:var(--panel)!important;border:1px solid var(--line)!important;opacity:1!important;filter:none}
+html[data-theme] body .menuGrid button[aria-pressed=true]{border-color:var(--gold)!important;box-shadow:inset 0 0 0 1px var(--gold)!important}
+html[data-theme] body :is(button.lock,#tools [aria-current],button[aria-pressed=true]:not(.menuGrid button)) :is(svg,strong,span,small){color:inherit!important;opacity:1!important}
 html[data-theme] body button.lock{display:inline-grid;place-items:center;min-width:31px;min-height:30px;padding:3px!important;opacity:1!important}
 html[data-theme] body button.lock svg{width:20px;height:20px;stroke:currentColor!important;fill:none!important}
-body .modeMenu svg,body .modeOpen svg{width:53px;height:40px;flex:none;color:var(--gold)}
-body .modeOpen svg{width:21px;height:22px}
-body .instrument .modeOpen{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;font:14px system-ui;min-height:40px}
-body .instrument select.enhanced{position:absolute!important;width:1px!important;height:1px!important;opacity:0;pointer-events:none;min-height:1px!important;padding:0}
+body .instrument select.enhanced{position:absolute!important;width:1px!important;height:1px!important;opacity:0;pointer-events:none;min-height:1px!important;padding:0;order:-1}
 .instrument label:has(.modeOpen)>svg,.instrument:has(#mode)>svg{display:none}
-@media(max-width:540px){body .instrument{gap:4px;margin-block:6px}body .instrument :is(.modeOpen,#reference,#defaults){font-size:12px;padding:4px 6px}body .sizer{height:25px;line-height:24px}body .infoBtn{min-width:36px;min-height:36px}body #stage #scene{height:clamp(240px,45dvh,460px)}}
-@media(prefers-reduced-motion:no-preference){button,select{transition:box-shadow .16s,filter .16s}.modeMenu button:is(:hover,:focus-visible) svg,#tipBox svg .moving{animation:solarPulse 2.4s ease-in-out infinite alternate;transform-origin:center;transform-box:fill-box}@keyframes solarPulse{to{transform:translateX(4px) rotate(9deg)}}}
+/* Barra de taller. Una sola línea en los cinco instrumentos y a cualquier ancho. */
+html body h1.instrument{position:relative;display:flex;flex-wrap:nowrap;align-items:center;gap:8px;width:100%;max-width:1480px;margin:10px auto;padding:0;min-width:0;height:42px;box-sizing:border-box;font:500 14px system-ui;overflow:visible}
+html body h1.instrument>*{flex:none;margin:0}
+html body h1.instrument>label{display:flex;min-width:0;flex:0 1 auto}
+html body h1.instrument :is(button,select:not(.enhanced)){box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:42px;min-height:42px;margin:0;padding:0 12px;border:1px solid var(--line)!important;border-radius:10px;background:var(--panel)!important;color:var(--ink)!important;font:500 14px system-ui;white-space:nowrap;letter-spacing:0;cursor:pointer}
+html body h1.instrument .modeOpen{font-weight:650;min-width:0;max-width:100%;order:1;border-color:var(--gold)!important}
+html body h1.instrument .modeOpen span{overflow:hidden;text-overflow:ellipsis}
+html body h1.instrument .modeOpen em{font:normal 11px system-ui;opacity:.7}
+html body h1.instrument .modeOpen svg{width:30px;height:22px;flex:none;color:var(--gold)}
+html body h1.instrument>select.jump.jump.jump{order:2;flex:0 1 170px;min-width:64px;appearance:none;-webkit-appearance:none;padding-right:26px;text-overflow:ellipsis;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7' fill='none' stroke='%23a8793f' stroke-width='1.8'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 10px center!important}
+html body h1.instrument>.caption{order:3;flex:1 1 0;min-width:0;max-width:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:14px system-ui;color:var(--muted)}
+html body h1.instrument>:is(#reference,#defaults){order:4;margin-left:auto}
+html body h1.instrument>.caption~:is(#reference,#defaults),html body h1.instrument:has(>.caption)>:is(#reference,#defaults){margin-left:0}
+html body h1.instrument>.teachLauncher{order:5}html body h1.instrument .teachLauncher .short{display:none}
+html body h1.instrument :is(#reference,#defaults,.teachLauncher) svg{width:18px;height:18px;flex:none;color:var(--gold)}
+@media(max-width:900px){
+ html body h1.instrument>.caption{display:none}
+ html body h1.instrument{gap:6px;margin-block:8px}
+ html body h1.instrument>select.jump.jump.jump{flex:1 1 0}
+ html body h1.instrument>:is(#reference,#defaults){width:42px;padding:0;margin-left:0}
+ html body h1.instrument>:is(#reference,#defaults) span,html body h1.instrument .teachLauncher .long{display:none}html body h1.instrument .teachLauncher .short{display:inline}
+}
+@media(max-width:480px){
+ html body h1.instrument :is(button,select:not(.enhanced)){padding-inline:9px;font-size:13px;gap:5px}
+ html body h1.instrument>label,html body h1.instrument>.modeOpen{flex:1 1 auto;max-width:none}
+ html body h1.instrument .modeOpen svg{width:24px}
+ /* En el móvil Secciones queda en un botón con icono y deja sitio al nombre. */
+ html body h1.instrument>select.jump.jump.jump{flex:none;min-width:42px;width:42px;padding:0;color:transparent!important;background-position:center!important;background-size:20px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b8792f' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01'/%3E%3C/svg%3E")!important}
+ html body h1.instrument>select.jump option{color:var(--ink)}
+}
+@media(max-width:345px){html body h1.instrument .teachLauncher{width:42px;padding:0}html body h1.instrument .teachLauncher span.short.short{display:none}html body h1.instrument .modeOpen svg{display:none}}
+@media print{html body h1.instrument{display:none}}
+html body h1.guideTitle{display:flex;align-items:center;gap:10px;margin:16px 0;font:normal clamp(21px,5vw,28px) Georgia,serif;color:var(--ink)}html body h1.guideTitle svg{width:28px;height:28px;color:var(--gold)}
+/* Cabecera, márgenes y tipografía iguales en toda la suite. */
+html body{box-sizing:border-box;max-width:1480px;margin-inline:auto;padding-inline:clamp(12px,2.2vw,32px);font-family:system-ui,sans-serif}
+html body :is(header#bar,nav#tools){width:100%;padding-inline:0;margin-inline:0}
+html body header#bar{height:56px;background:var(--paper)!important}
+html body #bar .actions>*{height:40px;min-height:40px;border-radius:10px}
+html body #bar #tone{width:40px;min-width:40px;padding:0!important}html body #bar #tone svg{color:var(--gold)}
+html[data-theme] body #bar .actions>*:not(#export){color:var(--ink)!important;background:var(--panel)!important;border:1px solid var(--line)}
+body dialog.guideBook{margin:auto;padding:0;width:min(860px,96vw);max-width:96vw;max-height:92dvh;overflow:auto;background:var(--panel);color:var(--ink);font:16px/1.55 system-ui}
+body dialog.guideBook .guideBar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;padding:11px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+body dialog.guideBook .guideBar h2{flex:1;min-width:0;margin:0;font:normal clamp(19px,4.6vw,25px)/1.2 Georgia,serif}
+body dialog.guideBook .guideBar button{flex:none}body dialog.guideBook .guideBar button:last-child{width:40px;padding:0;font-size:21px}
+body .guideBook .guideText{padding:16px clamp(14px,3.4vw,30px) 28px}
+body dialog.guideBook img{display:block;width:100%;height:auto;border-radius:14px;background:#15292e}
+body dialog.guideBook .lead{font:normal clamp(20px,3.4vw,26px)/1.35 Georgia,serif;margin:20px 0 10px}
+body dialog.guideBook h3{font:600 18px/1.3 system-ui;margin:28px 0 8px}
+body dialog.guideBook .trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:22px;margin-top:22px}body dialog.guideBook .trio h3{margin-top:0}
+body dialog.guideBook ol{counter-reset:n;list-style:none;margin:16px 0 0;padding:0}
+body dialog.guideBook li{counter-increment:n;position:relative;margin:0 0 13px;padding-left:40px;min-height:28px}
+body dialog.guideBook li::before{content:counter(n);position:absolute;left:0;top:0;width:27px;height:27px;border-radius:50%;background:#edc489;color:#221e15;font:600 14px/27px system-ui;text-align:center}
+body dialog.guideBook table{width:100%;border-collapse:collapse;font-size:14px}body dialog.guideBook :is(th,td){padding:8px 10px 8px 0;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}body dialog.guideBook th{font-weight:600}body dialog.guideBook td:nth-child(n+3){color:var(--muted)}
+body dialog.guideBook .warn{margin-top:26px;padding:13px 16px;border-radius:12px;background:var(--paper);font-weight:600}
+/* Mandos del visor con la misma forma en todos los talleres. */
+html body :is(#stage .toolbar,#tools3d,#lens){gap:6px}
+html body :is(#stage .toolbar,#tools3d,#lens) button{width:40px;min-width:40px;height:40px;min-height:40px;padding:0;border-radius:10px;border:1px solid var(--line);background:var(--panel)!important;color:var(--ink)!important;font:18px/1 system-ui;display:grid;place-items:center}
+html body :is(#stage .toolbar,#tools3d,#lens) button svg{color:inherit}
+html body :is(#stage .toolbar,#tools3d,#lens) button[aria-pressed=true]{background:#edc489!important;color:#221e15!important}
+html body nav#tools{gap:6px;padding-block:8px;background:transparent!important}
+html body nav#tools a{border:1px solid var(--line);background:var(--panel);border-radius:10px;height:46px}
+@media(max-width:600px){html body nav#tools{gap:4px}html body nav#tools a{height:50px}html body #bar #tone{width:36px;min-width:36px}html body #bar .actions>*:not(#tone){padding-inline:10px!important;font-size:13px!important}html body #bar .actions{gap:5px!important}}
+@media(max-width:540px){body .sizer{height:25px;line-height:24px}body .infoBtn{min-width:36px;min-height:36px}body #stage #scene{height:clamp(240px,45dvh,460px)}}
+@media(prefers-reduced-motion:no-preference){button,select{transition:box-shadow .16s,filter .16s}.menuGrid button:is(:hover,:focus-visible) svg,#tipBox svg .moving{animation:solarPulse 2.4s ease-in-out infinite alternate;transform-origin:center;transform-box:fill-box}@keyframes solarPulse{to{transform:translateX(4px) rotate(9deg)}}}
 `;
 document.head.append(style);
-function build(s){
- const trigger=document.createElement('button'),box=document.createElement('dialog');
- trigger.type='button';trigger.className='modeOpen';trigger.setAttribute('aria-haspopup','dialog');
- box.className='modeMenu';box.setAttribute('aria-label','Elegir modalidad');
- document.body.append(box);s.after(trigger);s.classList.add('enhanced');s.tabIndex=-1;s.setAttribute('aria-hidden','true');
- const icon=o=>'<svg aria-hidden="true" viewBox="0 0 60 44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="'+modes[o.value][1]+'"/></svg>';
- function sync(){const o=s.selectedOptions[0];if(!o||!modes[o.value])return;trigger.innerHTML=icon(o);trigger.append(o.text+' ▾');trigger.setAttribute('aria-label','Modo · '+o.text)}
- s.addEventListener('change',()=>queueMicrotask(sync));s.syncMenu=sync;sync();
- trigger.onclick=e=>{
-  e.preventDefault();box.replaceChildren();
-  for(const opt of s.options){
-   const b=document.createElement('button'),span=document.createElement('span'),strong=document.createElement('strong');
-   b.innerHTML=icon(opt);strong.textContent=opt.text;span.append(strong,modes[opt.value][0]);b.append(span);
-   b.setAttribute('aria-pressed',opt.selected);
-   b.onclick=()=>{box.close();if(s.value!==opt.value){s.value=opt.value;s.dispatchEvent(new Event('change',{bubbles:true}))}};
-   box.append(b);
-  }
-  const close=document.createElement('button');close.textContent='Cerrar';close.onclick=()=>box.close();box.append(close);
-  box.showModal();box.querySelector('[aria-pressed=true]')?.focus();
- };
+const glyph=k=>'<svg aria-hidden="true" viewBox="0 0 60 44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+modes[k][1]+'"/></svg>';
+SunIdentity.glyph=glyph;SunIdentity.about=k=>modes[k]?.[0]||'';
+// Mismo diálogo de elección en los cinco talleres: cabecera, tarjetas y cierre.
+SunIdentity.chooser=function(title,items,pick){
+ const box=document.createElement('dialog');box.className='modeMenu';box.setAttribute('aria-label',title);
+ const bar=document.createElement('div'),h=document.createElement('strong'),close=document.createElement('button'),grid=document.createElement('div');
+ bar.className='menuBar';h.textContent=title;close.type='button';close.textContent='×';close.setAttribute('aria-label','Cerrar');close.onclick=()=>box.close();bar.append(h,close);
+ grid.className='menuGrid';box.append(bar,grid);document.body.append(box);
  box.onclick=e=>{if(e.target===box)box.close()};
+ box.fill=current=>{
+  grid.replaceChildren();
+  for(const it of items()){
+   const b=document.createElement('button'),span=document.createElement('span'),strong=document.createElement('strong'),small=document.createElement('small'),art=document.createElement('i');
+   b.type='button';b.dataset.model=it.key;
+   if(it.image){const img=document.createElement('img');img.src=it.image;img.alt='';img.loading='lazy';art.append(img)}else art.innerHTML=glyph(it.key);
+   strong.textContent=it.name;small.textContent=it.text||modes[it.key][0];span.append(strong,small);b.append(art,span);
+   b.setAttribute('aria-pressed',String(it.key===current));b.onclick=()=>{box.close();if(it.key!==current)pick(it.key)};
+   grid.append(b);
+  }
+ };
+ box.show_=current=>{box.fill(current);box.showModal();box.querySelector('[aria-pressed=true]')?.focus()};
+ return box;
+};
+SunIdentity.face=(b,key,name)=>{b.innerHTML=glyph(key)+'<span></span><em aria-hidden="true">▾</em>';b.children[1].textContent=name};
+function build(s){
+ const trigger=document.createElement('button');
+ trigger.type='button';trigger.className='modeOpen';trigger.setAttribute('aria-haspopup','dialog');
+ const family=document.querySelector('#tools [aria-current]')?.textContent.trim()||'SunMagic';
+ const box=SunIdentity.chooser(family+' · Elige modalidad',()=>[...s.options].map(o=>({key:o.value,name:o.text})),k=>{s.value=k;s.dispatchEvent(new Event('change',{bubbles:true}))});
+ s.after(trigger);s.classList.add('enhanced');s.tabIndex=-1;s.setAttribute('aria-hidden','true');
+ function sync(){const o=s.selectedOptions[0];if(!o||!modes[o.value])return;SunIdentity.face(trigger,o.value,o.text);trigger.setAttribute('aria-label','Modo · '+o.text)}
+ s.addEventListener('change',()=>queueMicrotask(sync));s.syncMenu=sync;sync();
+ trigger.onclick=e=>{e.preventDefault();box.show_(s.value)};
  const cleanup=new MutationObserver(()=>{if(!s.isConnected){box.remove();cleanup.disconnect()}});
  cleanup.observe(s.closest('h1')||s.parentNode,{childList:true,subtree:true});
 }
