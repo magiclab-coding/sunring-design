@@ -190,7 +190,6 @@ $('export').onclick=()=>{update();const out=$('outputs');out.replaceChildren();i
  for(const key of Object.keys(s.art))entry('Plano · '+surfaces[key],'SVG en seis capas con mecanizado, escalas y ejes.',()=>save('SunRing-'+key+'-capas.svg',plan(p,key,s.art[key]),'image/svg+xml'));
  $('dialog').showModal()};
 // La referencia afecta al modelo activo. Conserva la ubicación y el calendario.
-const tabs=document.querySelector('.local-tabs');
 const restoreRing=document.createElement('button');
 restoreRing.textContent='Restaurar modelo';
 restoreRing.id='reference';
@@ -203,5 +202,5 @@ restoreRing.onclick=()=>{
  $('reset').click();
  document.querySelector('[data-tab="model"]').click();
 };
-$('variant').parentElement.after(restoreRing,tabs);
+$('variant').parentElement.after(restoreRing);
 bindEditor();forms(true);controls();schedule();
