@@ -174,8 +174,8 @@ const modes={
  movil1:["Gira el collar hasta la fecha de uso para leer la hora.","M30 4a18 18 0 1 0 .1 0M4 22H56"],
  libra:["Centra la rendija e iguala la luz de dos ventanas.","M8 6L27 11V34L8 29ZM33 11L52 6V29L33 34ZM13 15V25M18 16V26M22 17V27"],
  cielo:["Aros cruzados y una esfera que señala la fecha.","M30 4a18 18 0 1 0 .1 0M12 24Q30 34 48 19M20 38L40 6"],
- chronos:["Escala uniforme en un semicilindro.","M8 12Q12 38 52 30M8 20Q14 46 52 38M8 12V20M52 30V38M24 36L42 4"],
- subsolaris:["Un espejo proyecta el Sol sobre una cúpula.","M8 32a22 22 0 0 1 44 0ZM16 6L30 32 42 16"],
+ chronos:["Escala uniforme en un semicilindro.","M8 12Q12 38 52 30M8 20Q14 46 52 38M8 12V20M52 30V38M23 38L27 31M38 11L42 4M27 31C22 22 29 12 38 11C43 20 36 30 27 31Z"],
+ subsolaris:["Un espejo proyecta el Sol sobre una cúpula.","M5 27C9 3 45 -1 56 22C42 10 19 12 5 27ZM25 31H35M30 31V40M21 40H39M50 27L30 31 25 11"],
  polaris:["Disco ecuatorial con un mapa en cada cara.","M30 8a22 13 0 1 0 .1 0M30 2V40M8 21H52M15 12L45 30M45 12L15 30"],
  vetro:["Horas y estaciones sobre una pared.","M8 5H52V39H8ZM30 11L14 34M30 11L24 35M30 11L36 35M30 11L46 34"],
  orbis:["Un rayo refractado cruza un bloque transparente.","M23 8H37L52 34H8ZM18 2L30 8 36 34"],
@@ -204,7 +204,7 @@ body .menuBar button{width:40px;min-height:40px;padding:0;font:22px/1 system-ui;
 .menuGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(158px,44%),1fr));gap:10px;padding:14px}
 body .menuGrid button{display:flex;flex-direction:column;align-items:stretch;gap:9px;width:100%;margin:0;padding:8px 8px 11px;text-align:left;white-space:normal;border-radius:13px;cursor:pointer}
 .menuGrid i{display:grid;place-items:center;aspect-ratio:3/2;overflow:hidden;border-radius:9px;background:radial-gradient(ellipse at 48% 40%,#355357,#15292e 70%,#0d1a1e);color:#f3cd8a}
-.menuGrid i img{display:block;width:100%;height:100%;object-fit:cover}.menuGrid i svg{width:44%;height:auto;color:#f3cd8a!important}
+.menuGrid i svg{width:44%;height:auto;color:#f3cd8a!important}
 .menuGrid span{display:grid;gap:3px;padding:0 3px}.menuGrid strong{font:600 15px/1.25 system-ui}.menuGrid small{font:13px/1.35 system-ui;color:var(--muted)}
 html[data-theme] body :is(.menuGrid button,.modeOpen,button.lock){color:var(--ink)!important;background:var(--panel)!important;border:1px solid var(--line)!important;opacity:1!important;filter:none}
 html[data-theme] body .menuGrid button[aria-pressed=true]{border-color:var(--gold)!important;box-shadow:inset 0 0 0 1px var(--gold)!important}
@@ -293,7 +293,7 @@ SunIdentity.chooser=function(title,items,pick){
   for(const it of items()){
    const b=document.createElement('button'),span=document.createElement('span'),strong=document.createElement('strong'),small=document.createElement('small'),art=document.createElement('i');
    b.type='button';b.dataset.model=it.key;
-   if(it.image){const img=document.createElement('img');img.src=it.image;img.alt='';img.loading='lazy';art.append(img)}else art.innerHTML=glyph(it.key);
+   art.innerHTML=glyph(it.key);
    strong.textContent=it.name;small.textContent=it.text||modes[it.key][0];span.append(strong,small);b.append(art,span);
    b.setAttribute('aria-pressed',String(it.key===current));b.onclick=()=>{box.close();if(it.key!==current)pick(it.key)};
    grid.append(b);
