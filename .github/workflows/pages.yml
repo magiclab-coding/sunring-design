@@ -25,11 +25,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Instalar Playwright y Chromium
-        run: |
-          pip install playwright==1.66.1
-          playwright install --with-deps chromium
+      - name: Instalar Playwright
+        run: pip install playwright==1.66.1
       - name: Probar en el navegador
+        env:
+          CHROMIUM: /usr/bin/google-chrome # incluido en ubuntu-latest, evita descargarlo
         run: python tests/${{ matrix.prueba }}.py
   deploy:
     needs: test
