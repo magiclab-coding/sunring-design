@@ -31,9 +31,24 @@ jobs:
         env:
           CHROMIUM: /usr/bin/google-chrome # incluido en ubuntu-latest, evita descargarlo
         run: python tests/${{ matrix.prueba }}.py
-  deploy:
-    needs: test
+  # Se sube en paralelo con las pruebas: GitHub tarda un instante en listar un artefacto nuevo.
+  package:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      name: ${{ steps.nombre.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: nombre # distinto en cada intento, para no encontrar dos artefactos iguales
+        run: echo "name=github-pages-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          name: ${{ steps.nombre.outputs.name }}
+          path: dist
+  deploy:
+    needs: [test, package]
     runs-on: ubuntu-latest
     concurrency:
       group: pages
@@ -42,13 +57,8 @@ jobs:
       name: github-pages
       url: ${{ steps.publicar.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          name: github-pages-${{ github.run_attempt }} # un reintento no debe encontrar dos artefactos
-          path: dist
       - id: publicar
         uses: actions/deploy-pages@v4
         with:
-          artifact_name: github-pages-${{ github.run_attempt }}
+          artifact_name: ${{ needs.package.outputs.name }}
