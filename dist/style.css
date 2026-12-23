@@ -159,5 +159,5 @@ dialog::backdrop{background:#04090ac9;backdrop-filter:blur(5px)}
 
 
 .local-tabs{display:flex;gap:6px;margin-bottom:8px}.local-tabs .active{color:#edc489;background:#382f25;border-color:#a68756}
-
-
+/* En móvil el botón es un icono. Mientras carga, el texto no debe ensanchar la página. */
+@media(max-width:600px){.instrument #reference{font-size:0!important;overflow:hidden}}
