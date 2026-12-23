@@ -2,6 +2,7 @@
 from pathlib import Path
 import os
 from playwright.sync_api import sync_playwright
+from modo import choose_mode
 
 root = Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
@@ -104,7 +105,7 @@ with sync_playwright() as pw:
     shot("aro-compact")
     for mode in ["fijo","movil2"]:
         page.click("[data-tab=model]")
-        page.click("[data-mode="+mode+"]")
+        choose_mode(page,mode)
         page.click("[data-preset="+mode+"]")
         page.click("[data-tab=pattern]")
         for key in page.evaluate("Object.keys(s.art)"):
