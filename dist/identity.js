@@ -1,6 +1,6 @@
 (()=>{
 const names={dial:'Dial',shadow:'Shadow',planar:'Planar',custom:'Personalizado',digital:'Digital',video:'Video',poem:'Poem',picture:'Picture',calendar:'Calendar',ring:'Ring'};
-const paths={dial:'<circle cx="12" cy="12" r="10"/><path d="M5 8h6v8H5zM13 8h6v8h-6zM12 2v3m0 14v3"/>',shadow:'<circle cx="6" cy="5" r="3"/><path d="M3 11 8 21h14L12 6M7 15l6-6 4 6-7 3z" /><path d="m8 21 9-6 5 6" fill="currentColor"/>',
+const paths={dial:'<circle cx="5" cy="5" r="2.4"/><path d="M12 18V7" stroke-width="2.4"/><path d="M12 18l8.5-3"/><ellipse cx="12" cy="18" rx="10" ry="4"/>',shadow:'<circle cx="6" cy="5" r="3"/><path d="M3 11 8 21h14L12 6M7 15l6-6 4 6-7 3z" /><path d="m8 21 9-6 5 6" fill="currentColor"/>',
 planar:'<path d="m2 8 13-5 7 4-13 5Zm0 4 7 4 13-5M2 16l7 4 13-5M7 8l7-3m-4 4 7-3"/>',
 custom:'<path d="M3 4h8M3 4v17h17v-8M7 16l1-4L18 2l4 4-10 10-5 1ZM15 5l4 4"/>',
 magic:'<circle cx="12" cy="12" r="10" stroke-dasharray="1 2.14" stroke-width="3"/><circle cx="12" cy="12" r="7"/><path d="M5 15 18 7 11 19Z" fill="currentColor"/>',
@@ -17,6 +17,8 @@ const families=['digital','planar','shadow','ring','dial'];
 const programs=['digital','video','poem','picture','calendar','custom'];
 const rings={fijo:'Fijo',movil1:'Móvil',movil2:'Doble'};
 const label=k=>k==='custom'?names[k]:'Sun'+names[k];
+// La primera modalidad del taller tiene nombre propio. Su clave no cambia.
+const program=k=>k==='digital'?'SunClock':label(k);
 function get(k){try{return localStorage.getItem('solar.nav.'+k)}catch{}}
 function remember(k,v){try{localStorage.setItem('solar.nav.'+k,v)}catch{}}
 function last(k){const v=get(k);return programs.includes(v)?v:'digital'}
@@ -112,11 +114,11 @@ for(const k of families){
  nav.append(a)
 }
 const fav=q('link[rel=icon]')||document.createElement('link');fav.rel='icon';document.head.append(fav);
-function refresh(family,program,caption=''){
+function refresh(family,current,caption=''){
  const ring=family==='ring';
  if(!guide&&family!=='shadow'&&family!=='dial'){
-  remember('last',hash(family,program).slice(1));
-  if(!ring)remember(family,program)
+  remember('last',hash(family,current).slice(1));
+  if(!ring)remember(family,current)
  }
  for(const k of families){
   const a=links[k];a.removeAttribute('aria-current');
@@ -125,16 +127,16 @@ function refresh(family,program,caption=''){
   if(embedded)a.target='_top'
  }
  title.innerHTML='';
- const selected=ring?'ring':program;
- if(guide)title.innerHTML=icon(selected)+'Manual · '+(family==='planar'?'SunPlanar · ':'')+label(selected);
+ const selected=ring?'ring':current;
+ if(guide)title.innerHTML=icon(selected)+'Manual · '+(family==='planar'?'SunPlanar · ':'')+program(selected);
  else if(family==='dial'){
   title.innerHTML='';
   const span=document.createElement('span');span.className='caption';span.textContent=caption;title.append(span);
  }else{
   const group=document.createElement('label'),select=document.createElement('select');
   group.innerHTML=icon(selected);select.id='variant';select.setAttribute('aria-label','Modo de '+label(family));
-  for(const k of ring?Object.keys(rings):programs)select.add(new Option(ring?rings[k]:label(k),k));
-  select.value=program;
+  for(const k of ring?Object.keys(rings):programs)select.add(new Option(ring?rings[k]:program(k),k));
+  select.value=current;
   select.onchange=()=>{
    if(ring)q('#forms [data-mode="'+select.value+'"]')?.click();
    else location.hash=hash(family,select.value)
@@ -151,7 +153,7 @@ q('#brand').href='/sunmagic/changelog.html#magic';
 q('#brand').title='Versiones e historial de SunMagic';
 if(guide&&embedded)q('#help').href='./';
 }
-globalThis.SunIdentity={mount,icon,route,last,hash,label}
+globalThis.SunIdentity={mount,icon,route,last,hash,label,program}
 })();
 
 ;
@@ -174,8 +176,8 @@ const modes={
  movil1:["Gira el collar hasta la fecha de uso para leer la hora.","M30 4a18 18 0 1 0 .1 0M4 22H56"],
  libra:["Centra la rendija e iguala la luz de dos ventanas.","M8 6L27 11V34L8 29ZM33 11L52 6V29L33 34ZM13 15V25M18 16V26M22 17V27"],
  cielo:["Aros cruzados y una esfera que señala la fecha.","M30 4a18 18 0 1 0 .1 0M12 24Q30 34 48 19M20 38L40 6"],
- chronos:["Escala uniforme en un semicilindro.","M8 12Q12 38 52 30M8 20Q14 46 52 38M8 12V20M52 30V38M24 36L42 4"],
- subsolaris:["Un espejo proyecta el Sol sobre una cúpula.","M8 32a22 22 0 0 1 44 0ZM16 6L30 32 42 16"],
+ chronos:["Escala uniforme en un semicilindro.","M8 12Q12 38 52 30M8 20Q14 46 52 38M8 12V20M52 30V38M23 38L27 31M38 11L42 4M27 31C22 22 29 12 38 11C43 20 36 30 27 31Z"],
+ subsolaris:["Un espejo proyecta el Sol sobre una cúpula.","M5 27C9 3 45 -1 56 22C42 10 19 12 5 27ZM25 31H35M30 31V40M21 40H39M50 27L30 31 25 11"],
  polaris:["Disco ecuatorial con un mapa en cada cara.","M30 8a22 13 0 1 0 .1 0M30 2V40M8 21H52M15 12L45 30M45 12L15 30"],
  vetro:["Horas y estaciones sobre una pared.","M8 5H52V39H8ZM30 11L14 34M30 11L24 35M30 11L36 35M30 11L46 34"],
  orbis:["Un rayo refractado cruza un bloque transparente.","M23 8H37L52 34H8ZM18 2L30 8 36 34"],
@@ -191,10 +193,30 @@ body .adjust>.splitter:is(:hover,:focus-within,:active){background:linear-gradie
 }
 html body :is(button,select,a,input):is(:hover,:focus-visible),html body .infoBtn:hover{box-shadow:0 0 0 2px var(--gold,#dcad62),0 3px 12px #cd873944!important;z-index:2}
 html body button:active,html body button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #ad712c!important;filter:brightness(1.09)}
-body #tipBox{width:min(440px,93vw);max-width:93vw;max-height:82dvh;overflow:auto;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink);box-sizing:border-box}
-#tipBox::backdrop{background:#07171999}
 .touchPending{box-shadow:inset 0 0 0 3px #efc477;outline:2px solid #efc47788;outline-offset:-3px}
-body #tipBox form{position:sticky;bottom:0;background:var(--panel);text-align:right;box-shadow:0 6px 0 6px var(--panel)}
+/* Botón de ayuda y su ventana. Son los mismos en los cinco talleres. */
+html[data-theme] body button.infoBtn{box-sizing:border-box;display:inline-grid;place-items:center;flex:none;width:36px;min-width:36px;height:36px;min-height:36px;margin:0;padding:0;border:0!important;border-radius:50%;background:transparent!important;color:var(--gold)!important}
+html[data-theme] body button.infoBtn svg{display:block;width:20px;height:20px;color:inherit}
+html body summary{position:relative!important}
+html[data-theme] body summary>button.infoBtn{position:absolute;right:4px;top:50%;transform:translateY(-50%)}
+/* Un apartado dentro de un panel es una sección sencilla, sin otra caja. */
+html[data-theme] body aside details details{margin:16px 0 0!important;padding:10px 0 0!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible}
+html body aside details details>summary{padding:4px 0!important;font-size:15px!important}
+html body aside details>button{margin:4px 6px 4px 0}
+.projectInset{padding:4px 14px 14px}#project small{display:block;margin:10px 0 0;line-height:1.5}.projectActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.projectActions button{width:100%;min-height:42px;margin:0!important}.projectActions button:last-child{grid-column:1/-1}#projectNote{margin:10px 0 0;font-size:14px}#projectNote:empty{display:none}
+html body aside details>small{display:block;margin:4px 0 12px}
+html body dialog#helpBox{box-sizing:border-box;inset:0;margin:auto;width:min(480px,93vw);max-width:93vw;max-height:84dvh;overflow:auto;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink);font:15px/1.5 system-ui}
+#helpBox::backdrop{background:#071719b0}
+#helpBox .helpBar{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:10px;padding:12px 14px 12px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+#helpBox .helpBar h2{flex:1;min-width:0;margin:0;font:normal 22px/1.25 Georgia,serif}
+html[data-theme] body #helpBox .helpBar button{flex:none;width:40px;min-width:40px;height:40px;min-height:40px;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--paper)!important;color:var(--ink)!important;font-size:20px}
+#helpBox .helpText{padding:16px 20px 20px}
+#helpBox figure{margin:0 0 14px;padding:12px;border-radius:12px;background:radial-gradient(ellipse at 48% 40%,#355357,#15292e 70%,#0d1a1e);color:#cfe3dc}
+html[data-theme] body #helpBox figure svg{color:#cfe3dc!important;display:block;width:100%;height:auto;max-height:118px}
+#helpBox p{margin:0 0 12px}#helpBox dl{margin:0;border-top:1px solid var(--line)}
+#helpBox dt{margin-top:11px;font-weight:650}#helpBox dd{margin:1px 0 0;color:var(--muted)}
+#helpBox h3{margin:20px 0 4px;font:normal 19px/1.3 Georgia,serif}
+#helpBox a{display:inline-block;margin-top:16px;color:var(--gold);text-decoration:underline}
 body .modeMenu{box-sizing:border-box;width:min(760px,94vw);max-width:94vw;max-height:88dvh;margin:auto;padding:0;overflow:auto;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink)}
 body .modeMenu::backdrop{background:#071719b0;touch-action:none}
 .menuGrid{position:relative;z-index:0;isolation:isolate}
@@ -204,8 +226,8 @@ body .menuBar button{width:40px;min-height:40px;padding:0;font:22px/1 system-ui;
 .menuGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(158px,44%),1fr));gap:10px;padding:14px}
 body .menuGrid button{display:flex;flex-direction:column;align-items:stretch;gap:9px;width:100%;margin:0;padding:8px 8px 11px;text-align:left;white-space:normal;border-radius:13px;cursor:pointer}
 .menuGrid i{display:grid;place-items:center;aspect-ratio:3/2;overflow:hidden;border-radius:9px;background:radial-gradient(ellipse at 48% 40%,#355357,#15292e 70%,#0d1a1e);color:#f3cd8a}
-.menuGrid i img{display:block;width:100%;height:100%;object-fit:cover}.menuGrid i svg{width:44%;height:auto;color:#f3cd8a!important}
-.menuGrid span{display:grid;gap:3px;padding:0 3px}.menuGrid strong{font:600 15px/1.25 system-ui}.menuGrid small{font:13px/1.35 system-ui;color:var(--muted)}
+.menuGrid i svg{width:44%;height:auto;color:#f3cd8a!important}
+.menuGrid span{display:grid;gap:3px;padding:0 3px}.menuGrid strong{font:600 15px/1.25 system-ui}.menuGrid small{font:13px/1.35 system-ui;color:var(--muted)}html[data-theme] body .menuGrid button[aria-pressed=true] :is(strong,small){color:#221e15!important}
 html[data-theme] body :is(.menuGrid button,.modeOpen,button.lock){color:var(--ink)!important;background:var(--panel)!important;border:1px solid var(--line)!important;opacity:1!important;filter:none}
 html[data-theme] body .menuGrid button[aria-pressed=true]{border-color:var(--gold)!important;box-shadow:inset 0 0 0 1px var(--gold)!important}
 html[data-theme] body :is(button.lock,#tools [aria-current],button[aria-pressed=true]:not(.menuGrid button)) :is(svg,strong,span,small){color:inherit!important;opacity:1!important}
@@ -275,12 +297,96 @@ html body :is(#stage .toolbar,#tools3d,#lens) button[aria-pressed=true]{backgrou
 html body nav#tools{gap:6px;padding-block:8px;background:transparent!important}
 html body nav#tools a{border:1px solid var(--line);background:var(--panel);border-radius:10px;height:46px}
 @media(max-width:600px){html body nav#tools{gap:4px}html body nav#tools a{height:50px}html body #bar #tone{width:36px;min-width:36px}html body #bar .actions>*:not(#tone){padding-inline:10px!important;font-size:13px!important}html body #bar .actions{gap:5px!important}}
-@media(max-width:540px){body .sizer{height:25px;line-height:24px}body .infoBtn{min-width:36px;min-height:36px}body #stage #scene{height:clamp(240px,45dvh,460px)}}
-@media(prefers-reduced-motion:no-preference){button,select{transition:box-shadow .16s,filter .16s}.menuGrid button:is(:hover,:focus-visible) svg,#tipBox svg .moving{animation:solarPulse 2.4s ease-in-out infinite alternate;transform-origin:center;transform-box:fill-box}@keyframes solarPulse{to{transform:translateX(4px) rotate(9deg)}}}
+@media(max-width:540px){body .sizer{height:25px;line-height:24px}body #stage #scene{height:clamp(240px,45dvh,460px)}}
+@media(prefers-reduced-motion:no-preference){button,select{transition:box-shadow .16s,filter .16s}.menuGrid button:is(:hover,:focus-visible) svg,#helpBox svg .moving{animation:solarPulse 2.4s ease-in-out infinite alternate;transform-origin:center;transform-box:fill-box}@keyframes solarPulse{to{transform:translateX(4px) rotate(9deg)}}}
 `;
 document.head.append(style);
 const glyph=k=>'<svg aria-hidden="true" viewBox="0 0 60 44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+modes[k][1]+'"/></svg>';
 SunIdentity.glyph=glyph;SunIdentity.about=k=>modes[k]?.[0]||'';
+// Ayuda: {title, art, lead, rows:[[control, texto]], link:[texto, dirección]}.
+SunIdentity.help=function({title,art,lead,rows=[],more=[],link}){
+ let box=document.getElementById('helpBox');
+ const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
+ if(!box){box=el('dialog');box.id='helpBox';box.onclick=e=>{if(e.target===box)box.close()};document.body.append(box)}
+ const bar=el('div'),close=el('button','×'),text=el('div');
+ bar.className='helpBar';close.type='button';close.setAttribute('aria-label','Cerrar');close.onclick=()=>box.close();
+ bar.append(el('h2',title),close);text.className='helpText';
+ if(art){const f=el('figure');f.innerHTML='<svg aria-hidden="true" viewBox="0 0 268 100" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+art+'</svg>';text.append(f)}
+ for(const p of [lead].flat().filter(Boolean))text.append(el('p',p));
+ const table=rows=>{const list=el('dl');for(const [name,about] of rows)list.append(el('dt',name),el('dd',about));text.append(list)};
+ if(rows.length)table(rows);
+ for(const part of more){text.append(el('h3',part.title),el('p',part.lead));if(part.rows?.length)table(part.rows)}
+ if(link){const a=el('a',link[0]);a.href=link[1];text.append(a)}
+ box.setAttribute('aria-label',title);box.replaceChildren(bar,text);box.showModal();box.scrollTop=0;
+};
+SunIdentity.infoButton=function(title,open){
+ const b=document.createElement('button');b.type='button';b.className='infoBtn';b.setAttribute('aria-label','Información · '+title);
+ b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v.5"/></svg>';
+ b.onclick=e=>{e.preventDefault();e.stopPropagation();open()};
+ return b;
+};
+// Guardar, abrir y restaurar funcionan igual en los cinco talleres. Cada uno
+// aporta su contenido y aquí se resuelven el archivo, los avisos y el traslado
+// de un proyecto que pertenece a otro instrumento.
+const STASH='solar.open';
+SunIdentity.owner=function(d){
+ if(!d||typeof d!=='object')return null;
+ if(typeof d.type==='string'&&d.type.startsWith('sundial-')){const k=d.model||'libra';return /^[a-z]+$/.test(k)?{family:'dial',mode:k,url:'/sunmagic/dial/#'+k}:null}
+ if(d.type==='sunshadow-1'||d.state?.parts&&Array.isArray(d.solution))return {family:'shadow',mode:'shadow',url:'/sunmagic/shadow/'};
+ if(d.type==='sunring-1')return {family:'ring',mode:'ring',url:'/sunmagic/#ring'};
+ if(typeof d.mode==='string'&&d.values&&typeof d.values==='object'){
+  const family=d.planar?'planar':'digital';
+  return ['digital','video','poem','picture','calendar','custom'].includes(d.mode)?{family,mode:d.mode,url:'/sunmagic/'+SunIdentity.hash(family,d.mode)}:null
+ }
+ return null;
+};
+SunIdentity.project=function({panel,here,save,open,restore,inset=false}){
+ const make=(tag,id,text)=>{const e=document.createElement(tag);if(id&&!document.getElementById(id))e.id=id;if(text)e.textContent=text;return e};
+ const summary=make('summary','','Proyecto'),row=make('div'),note=make('p','projectNote'),small=make('small','','Este navegador recuerda tu último diseño. El archivo sirve para conservar varios o llevarlos a otro dispositivo.');
+ const store=make('button','save','Guardar archivo'),load=make('button','open','Abrir archivo'),back=make('button','','Restaurar modelo'),file=make('input','load');
+ for(const b of [store,load,back])b.type='button';
+ row.className='projectActions';note.setAttribute('role','status');file.type='file';file.accept='.json,application/json';file.hidden=true;file.setAttribute('aria-label','Archivo de proyecto');
+ const body=make('div');body.className=inset?'projectInset':'';row.append(store,load,back);body.append(row,file,note,small);panel.append(summary,body);
+ const say=t=>note.textContent=t;
+ summary.append(SunIdentity.infoButton('Proyecto',()=>SunIdentity.help({title:'Proyecto',
+  art:'<path d="M74 12H116L132 28V88H74ZM116 12V28H132M86 44H120M86 56H120M86 68H108"/><path class="moving" stroke="#edc489" stroke-width="3" d="M148 50H196M184 38L196 50 184 62"/>',
+  lead:'Tu diseño cabe en un archivo pequeño. Guárdalo antes de hacer pruebas y podrás volver a este punto.',
+  rows:[['Guardar archivo','Descarga el diseño completo. Sirve para seguir otro día o en otro ordenador.'],['Abrir archivo','Recupera un diseño guardado. Si es de otro instrumento de SunMagic, te lleva a él.'],['Restaurar modelo','Vuelve a las medidas de partida. Guarda antes si quieres conservar lo que tienes.']]})));
+ store.onclick=()=>{
+  try{
+   const at=here(),data=save(),a=document.createElement('a'),day=new Date(),two=n=>String(n).padStart(2,'0');
+   a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
+   a.download='sun'+at.family+(at.mode===at.family?'':'-'+at.mode)+'-'+day.getFullYear()+two(day.getMonth()+1)+two(day.getDate())+'.json';
+   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);say('Proyecto guardado en '+a.download+'.');
+  }catch(e){say('No se pudo guardar el proyecto.');console.error(e)}
+ };
+ load.onclick=()=>file.click();back.onclick=()=>{restore();say('Modelo restaurado.')};
+ async function take(data){
+  try{await open(data);say('Proyecto abierto.')}
+  catch(e){say('No se pudo abrir. Se conserva el diseño que tenías.');console.warn(e)}
+ }
+ file.onchange=async()=>{
+  const f=file.files[0];if(!f)return;
+  try{
+   if(f.size>3e7)throw Error('tamaño');
+   const data=JSON.parse(await f.text()),to=SunIdentity.owner(data),at=here();
+   if(!to)throw Error('tipo');
+   if(to.family===at.family&&(to.mode===at.mode||!['digital','planar'].includes(to.family)))return await take(data);
+   try{sessionStorage.setItem(STASH,JSON.stringify(data))}
+   catch{return say('Este proyecto es de Sun'+to.family[0].toUpperCase()+to.family.slice(1)+'. Ábrelo desde ese taller.')}
+   const w=window.top,same=new URL(to.url,location.origin).pathname===w.location.pathname;
+   w.location.href=to.url;if(same)w.location.reload();
+  }catch(e){say('El archivo no es un proyecto de SunMagic.');console.warn(e)}
+  finally{file.value=''}
+ };
+ // Proyecto que llega desde otro taller. Se consume una sola vez.
+ return {say,resume(){
+  let data;try{data=JSON.parse(sessionStorage.getItem(STASH))}catch{}
+  const to=SunIdentity.owner(data),at=here();
+  if(!to||to.family!==at.family||['digital','planar'].includes(to.family)&&to.mode!==at.mode)return false;
+  sessionStorage.removeItem(STASH);panel.open=true;take(data);return true;
+ }};
+};
 // Mismo diálogo de elección en los cinco talleres: cabecera, tarjetas y cierre.
 SunIdentity.chooser=function(title,items,pick){
  const box=document.createElement('dialog');box.className='modeMenu';box.setAttribute('aria-label',title);
@@ -293,7 +399,7 @@ SunIdentity.chooser=function(title,items,pick){
   for(const it of items()){
    const b=document.createElement('button'),span=document.createElement('span'),strong=document.createElement('strong'),small=document.createElement('small'),art=document.createElement('i');
    b.type='button';b.dataset.model=it.key;
-   if(it.image){const img=document.createElement('img');img.src=it.image;img.alt='';img.loading='lazy';art.append(img)}else art.innerHTML=glyph(it.key);
+   art.innerHTML=glyph(it.key);
    strong.textContent=it.name;small.textContent=it.text||modes[it.key][0];span.append(strong,small);b.append(art,span);
    b.setAttribute('aria-pressed',String(it.key===current));b.onclick=()=>{box.close();if(it.key!==current)pick(it.key)};
    grid.append(b);
