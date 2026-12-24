@@ -203,4 +203,52 @@ restoreRing.onclick=()=>{
  document.querySelector('[data-tab="model"]').click();
 };
 $('variant').parentElement.after(restoreRing);
+// Un archivo ajeno puede traer cualquier cosa. Solo pasan valores del mismo tipo
+// que los de partida, textos sin marcas y trazados SVG sin enlaces ni código.
+function checkedRing(raw){
+ const out={...defaults},text=/^[\p{L}\p{N} .,'’()·/-]{0,80}$/u,fail=()=>{throw Error('Proyecto de SunRing no válido')};
+ if(!raw||typeof raw!=='object'||!['fijo','movil1','movil2'].includes(raw.mode))fail();
+ for(const [key,v] of Object.entries(defaults)){
+  const x=raw[key];if(x===undefined)continue;
+  if(typeof x!==typeof v||typeof x==='number'&&!Number.isFinite(x)||typeof x==='string'&&!text.test(x))fail();
+  out[key]=x;
+ }
+ for(const [key,min,max] of [['d',20,120],['w',10,40],['t',1,5],['ap',.3,2],['month',1,12],['day',1,31],['lat',-90,90],['lon',-180,180],['latB',-90,90],['lonB',-180,180]])if(out[key]<min||out[key]>max)fail();
+ out.layout={};
+ for(const [id,a] of Object.entries(raw.layout||{})){
+  if(!/^(fijo|movil1|movil2)-(interior|exterior|collarA|collarB)$/.test(id)||!a||typeof a!=='object')fail();
+  const clean={turn:0,style:'alternos',count:32,weight:.08,length:0,phase:0,diameter:0};
+  for(const key of ['turn','count','weight','length','phase','diameter'])if(Number.isFinite(a[key]))clean[key]=a[key];
+  if(['alternos','rectos','curvos','svg','ninguno'].includes(a.style))clean.style=a.style;
+  if(a.custom!==undefined){
+   if(typeof a.custom!=='string'||a.custom.length>500000)fail();
+   clean.custom=insideSvg(validatedSvg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1" width="1mm" height="1mm">'+a.custom+'</svg>','<svg viewBox="0 0 1 1"><title></title></svg>','motivo'));
+  }
+  out.layout[id]=clean;
+ }
+ return out;
+}
+const projectPanel=document.createElement('details');projectPanel.id='project';
+$('forms').after(projectPanel);
+const surfacesOf=()=>Object.keys(s?.base||{});
+const ringProject=SunIdentity.project({
+ inset:true,panel:projectPanel,here:()=>({family:'ring',mode:p.mode}),
+ save:()=>({type:'sunring-1',design:p,drawings:Object.fromEntries(surfacesOf().map(key=>[key,edit(p,key)]).filter(([,a])=>a))}),
+ restore:()=>restoreRing.click(),
+ async open(data){
+  const next=checkedRing(data.design),before=p,old=Object.fromEntries(['interior','exterior','collarA','collarB'].map(key=>[key,edit({mode:next.mode},key)]));
+  const put=(key,a)=>{const id=artKey(next,key);edits[id]=a;try{if(a)localStorage.setItem(id,JSON.stringify(a));else localStorage.removeItem(id)}catch{}};
+  playing=turning=false;run();
+  try{
+   for(const key of Object.keys(old))put(key,null);
+   p=next;k='interior';message='';forms();controls();update();
+   for(const [key,a] of Object.entries(data.drawings||{})){
+    if(!s.base[key]||typeof a?.svg!=='string')throw Error('Grabado no válido');
+    put(key,{svg:validatedSvg(a.svg,s.base[key],key),angle:Number(a.angle)||0,sig:signature(p)});
+   }
+   options.dateFocus++;$('month').value=p.month;days();update();
+  }catch(e){for(const [key,a] of Object.entries(old))put(key,a);p=before;forms();controls();update();throw e}
+ }
+});
 bindEditor();forms(true);controls();schedule();
+requestAnimationFrame(()=>requestAnimationFrame(()=>ringProject.resume()));
