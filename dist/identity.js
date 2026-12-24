@@ -203,8 +203,15 @@ html[data-theme] body summary>button.infoBtn{position:absolute;right:4px;top:50%
 html[data-theme] body aside details details{margin:16px 0 0!important;padding:10px 0 0!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible}
 html body aside details details>summary{padding:4px 0!important;font-size:15px!important}
 html body aside details>button{margin:4px 6px 4px 0}
-.projectInset{padding:4px 14px 14px}#project small{display:block;margin:10px 0 0;line-height:1.5}.projectActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.projectActions button{width:100%;min-height:42px;margin:0!important}.projectActions button:last-child{grid-column:1/-1}#projectNote{margin:10px 0 0;font-size:14px}#projectNote:empty{display:none}
+.projectInset{padding:4px 14px 14px}#forms~#project .projectInset{padding-inline:0}#project small{display:block;margin:10px 0 0;line-height:1.5}.projectActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.projectActions button{width:100%;min-height:42px;margin:0!important}#projectNote{margin:10px 0 0;font-size:14px}#projectNote:empty{display:none}
 html body aside details>small{display:block;margin:4px 0 12px}
+/* El título queda centrado con su botón y no se mueve al abrir el panel. */
+html[data-theme] body:has(:is(#viewport,#view)) aside details>summary:has(>.infoBtn){padding-block:9px!important}
+html[data-theme] body:has(:is(#viewport,#view)) aside>details:not([open]){padding-block:6px!important}
+html[data-theme] body aside details p{color:var(--muted)}
+.shareNote{position:fixed;z-index:60;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);box-sizing:border-box;display:flex;align-items:center;gap:10px;width:max-content;max-width:min(560px,94vw);padding:10px 10px 10px 18px;border:1px solid var(--gold);border-radius:14px;background:var(--panel);color:var(--ink);font:15px/1.4 system-ui;box-shadow:0 10px 40px #0005}
+.shareNote span{flex:1}html[data-theme] body .shareNote button{flex:none;min-height:40px;margin:0;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:600 14px system-ui;cursor:pointer}html[data-theme] body .shareNote button:last-child{width:40px;padding:0;font-size:20px}
+@media print{.shareNote{display:none}}
 html body dialog#helpBox{box-sizing:border-box;inset:0;margin:auto;width:min(480px,93vw);max-width:93vw;max-height:84dvh;overflow:auto;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink);font:15px/1.5 system-ui}
 #helpBox::backdrop{background:#071719b0}
 #helpBox .helpBar{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:10px;padding:12px 14px 12px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
@@ -328,7 +335,42 @@ SunIdentity.infoButton=function(title,open){
 // Guardar, abrir y restaurar funcionan igual en los cinco talleres. Cada uno
 // aporta su contenido y aquí se resuelven el archivo, los avisos y el traslado
 // de un proyecto que pertenece a otro instrumento.
-const STASH='solar.open';
+const STASH='solar.open',BEFORE='solar.before',LINK='/sunmagic/abrir/';
+// Un diseño viaja en el enlace, detrás de #, que el navegador nunca envía al
+// servidor. La primera letra indica el formato: z comprimido, j sin comprimir.
+const LONGEST=16000,OPENED=3e7;
+const to64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')};
+const from64=text=>Uint8Array.from(atob(text.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
+async function pump(stream){
+ const chunks=[],reader=stream.getReader();let size=0;
+ for(;;){
+  const {done,value}=await reader.read();if(done)break;
+  // Un enlace pequeño puede contener un archivo enorme. Se corta a tiempo.
+  size+=value.length;if(size>OPENED){reader.cancel();throw Error('tamaño')}
+  chunks.push(value);
+ }
+ return new Uint8Array(await new Blob(chunks).arrayBuffer());
+}
+SunIdentity.pack=async function(data){
+ const bytes=new TextEncoder().encode(JSON.stringify(data));
+ if(!globalThis.CompressionStream)return 'j'+to64(bytes);
+ return 'z'+to64(await pump(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))));
+};
+SunIdentity.unpack=async function(code){
+ let bytes=from64(code.slice(1));
+ if(code[0]==='z')bytes=await pump(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')));
+ else if(code[0]!=='j')throw Error('formato');
+ return JSON.parse(new TextDecoder().decode(bytes));
+};
+// Página /abrir/: comprueba el enlace y lleva el diseño a su taller.
+SunIdentity.receive=async function(fail){
+ try{
+  const data=await SunIdentity.unpack(location.hash.slice(1)),to=SunIdentity.owner(data);
+  if(!to)throw Error('tipo');
+  sessionStorage.setItem(STASH,JSON.stringify(data));sessionStorage.setItem(STASH+'.shared','1');
+  location.replace(to.url);
+ }catch(e){console.warn(e);fail()}
+};
 SunIdentity.owner=function(d){
  if(!d||typeof d!=='object')return null;
  if(typeof d.type==='string'&&d.type.startsWith('sundial-')){const k=d.model||'libra';return /^[a-z]+$/.test(k)?{family:'dial',mode:k,url:'/sunmagic/dial/#'+k}:null}
@@ -343,15 +385,15 @@ SunIdentity.owner=function(d){
 SunIdentity.project=function({panel,here,save,open,restore,inset=false}){
  const make=(tag,id,text)=>{const e=document.createElement(tag);if(id&&!document.getElementById(id))e.id=id;if(text)e.textContent=text;return e};
  const summary=make('summary','','Proyecto'),row=make('div'),note=make('p','projectNote'),small=make('small','','Este navegador recuerda tu último diseño. El archivo sirve para conservar varios o llevarlos a otro dispositivo.');
- const store=make('button','save','Guardar archivo'),load=make('button','open','Abrir archivo'),back=make('button','','Restaurar modelo'),file=make('input','load');
- for(const b of [store,load,back])b.type='button';
+ const store=make('button','save','Guardar archivo'),load=make('button','open','Abrir archivo'),back=make('button','','Restaurar modelo'),share=make('button','share','Copiar enlace'),file=make('input','load');
+ for(const b of [store,load,share,back])b.type='button';
  row.className='projectActions';note.setAttribute('role','status');file.type='file';file.accept='.json,application/json';file.hidden=true;file.setAttribute('aria-label','Archivo de proyecto');
- const body=make('div');body.className=inset?'projectInset':'';row.append(store,load,back);body.append(row,file,note,small);panel.append(summary,body);
+ const body=make('div');body.className=inset?'projectInset':'';row.append(store,load,share,back);body.append(row,file,note,small);panel.append(summary,body);
  const say=t=>note.textContent=t;
  summary.append(SunIdentity.infoButton('Proyecto',()=>SunIdentity.help({title:'Proyecto',
   art:'<path d="M74 12H116L132 28V88H74ZM116 12V28H132M86 44H120M86 56H120M86 68H108"/><path class="moving" stroke="#edc489" stroke-width="3" d="M148 50H196M184 38L196 50 184 62"/>',
   lead:'Tu diseño cabe en un archivo pequeño. Guárdalo antes de hacer pruebas y podrás volver a este punto.',
-  rows:[['Guardar archivo','Descarga el diseño completo. Sirve para seguir otro día o en otro ordenador.'],['Abrir archivo','Recupera un diseño guardado. Si es de otro instrumento de SunMagic, te lleva a él.'],['Restaurar modelo','Vuelve a las medidas de partida. Guarda antes si quieres conservar lo que tienes.']]})));
+  rows:[['Guardar archivo','Descarga el diseño completo. Sirve para seguir otro día o en otro ordenador.'],['Abrir archivo','Recupera un diseño guardado. Si es de otro instrumento de SunMagic, te lleva a él.'],['Copiar enlace','Prepara una dirección con el diseño dentro, incluido el lugar. Quien la abra lo verá en su navegador. No se sube a ningún servidor.'],['Restaurar modelo','Vuelve a las medidas de partida. Guarda antes si quieres conservar lo que tienes.']]})));
  store.onclick=()=>{
   try{
    const at=here(),data=save(),a=document.createElement('a'),day=new Date(),two=n=>String(n).padStart(2,'0');
@@ -362,7 +404,7 @@ SunIdentity.project=function({panel,here,save,open,restore,inset=false}){
  };
  load.onclick=()=>file.click();back.onclick=()=>{restore();say('Modelo restaurado.')};
  async function take(data){
-  try{await open(data);say('Proyecto abierto.')}
+  try{await open(data);say('Proyecto abierto.');return true}
   catch(e){say('No se pudo abrir. Se conserva el diseño que tenías.');console.warn(e)}
  }
  file.onchange=async()=>{
@@ -379,12 +421,60 @@ SunIdentity.project=function({panel,here,save,open,restore,inset=false}){
   }catch(e){say('El archivo no es un proyecto de SunMagic.');console.warn(e)}
   finally{file.value=''}
  };
- // Proyecto que llega desde otro taller. Se consume una sola vez.
+ async function link(){
+  const code=await SunIdentity.pack(save());
+  if(code.length>LONGEST)throw RangeError('largo');
+  return location.origin+LINK+'#'+code;
+ }
+ share.onclick=async()=>{
+  share.disabled=true;
+  try{
+   // Safari solo deja copiar si la promesa se entrega dentro del propio toque.
+   const made=link();let copied=true;
+   try{await navigator.clipboard.write([new ClipboardItem({'text/plain':made.then(t=>new Blob([t],{type:'text/plain'}))})])}
+   catch{const text=await made;try{await navigator.clipboard.writeText(text)}catch{copied=false;manual(text)}}
+   await made;
+   if(copied)say('Enlace copiado. Lleva el diseño completo, incluido el lugar.');
+  }catch(e){
+   say(e instanceof RangeError?'Este diseño no cabe en un enlace. Usa Guardar archivo y envíalo.':'No se pudo crear el enlace.');
+   if(!(e instanceof RangeError))console.error(e);
+  }finally{share.disabled=false}
+ };
+ // Sin permiso para copiar, el enlace queda seleccionado en una casilla.
+ function manual(text){
+  const box=make('input');box.readOnly=true;box.value=text;box.setAttribute('aria-label','Enlace del diseño');
+  note.replaceChildren('Copia este enlace:',box);box.focus();box.select();
+ }
+ // Al abrir un enlace se guarda antes el diseño que había, para poder volver.
+ // Hay una copia por instrumento. SunRing y SunShadow recuerdan un solo diseño.
+ const before=()=>{const {family,mode}=here();return BEFORE+'.'+(['ring','shadow'].includes(family)?family:family+'.'+mode)};
+ function offer(){
+  const key=before();let old;try{old=JSON.parse(localStorage.getItem(key))}catch{}
+  if(SunIdentity.owner(old))notice('Estás viendo un diseño compartido.',old,key);
+ }
+ function notice(message,old,key){
+  document.querySelector('.shareNote')?.remove();
+  const bar=make('div'),text=make('span','',message),mine=make('button','','Volver al mío'),close=make('button','','×');
+  bar.className='shareNote';bar.setAttribute('role','status');close.setAttribute('aria-label',old?'Quedarme con este diseño':'Cerrar aviso');
+  for(const b of [mine,close])b.type='button';
+  const end=()=>{bar.remove();if(key)localStorage.removeItem(key)};
+  mine.onclick=async()=>{mine.disabled=true;await take(old);end()};close.onclick=end;
+  bar.append(...old?[text,mine,close]:[text,close]);document.body.append(bar);
+ }
+ // Proyecto que llega desde otro taller o desde un enlace. Se consume una sola vez.
  return {say,resume(){
   let data;try{data=JSON.parse(sessionStorage.getItem(STASH))}catch{}
   const to=SunIdentity.owner(data),at=here();
-  if(!to||to.family!==at.family||['digital','planar'].includes(to.family)&&to.mode!==at.mode)return false;
-  sessionStorage.removeItem(STASH);panel.open=true;take(data);return true;
+  if(!to||to.family!==at.family||['digital','planar'].includes(to.family)&&to.mode!==at.mode){offer();return false}
+  const shared=sessionStorage.getItem(STASH+'.shared');
+  sessionStorage.removeItem(STASH);sessionStorage.removeItem(STASH+'.shared');panel.open=true;
+  if(shared){
+   // Con varios enlaces seguidos se conserva el diseño propio, no el ajeno anterior.
+   const key=before();
+   try{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(save()))}catch{}
+   take(data).then(ok=>{if(ok)offer();else{localStorage.removeItem(key);notice('El enlace no contiene un diseño válido. Se conserva el tuyo.')}});
+  }else take(data);
+  return true;
  }};
 };
 // Mismo diálogo de elección en los cinco talleres: cabecera, tarjetas y cierre.
