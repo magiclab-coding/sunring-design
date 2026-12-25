@@ -4,14 +4,14 @@
   const rad = Math.PI / 180;
   const mod = (v, n) => (v % n + n) % n;
   const starts = [0,31,59,90,120,151,181,212,243,273,304,334];
+  // Series cortas del Astronomical Almanac, las mismas de SunEngine. SunRing no
+  // pide año: 2026 queda en mitad del ciclo de bisiestos y reparte el desfase.
   function season(start) {
-    const y = 2 * Math.PI * (start + 14) / 365;
-    const c = n => Math.cos(n*y), s = n => Math.sin(n*y);
-    return {
-      dec: 0.006918 - 0.399912*c(1) + 0.070257*s(1) - 0.006758*c(2)
-        + 0.000907*s(2) - 0.002697*c(3) + 0.00148*s(3),
-      eot: 229.18*(0.000075+0.001868*c(1)-0.032077*s(1)-0.014615*c(2)-0.040849*s(2))
-    };
+    const n = Date.UTC(2026,0,1+start+14,12)/864e5-10957.5, r = v => v*rad;
+    const mean = 280.46+0.9856474*n, g = r(357.528+0.9856003*n), tilt = r(23.439-4e-7*n);
+    const lon = r(mean+1.915*Math.sin(g)+0.02*Math.sin(2*g));
+    const ascension = Math.atan2(Math.cos(tilt)*Math.sin(lon),Math.cos(lon))/rad;
+    return {dec:Math.asin(Math.sin(tilt)*Math.sin(lon)), eot:4*(mod(mean-ascension+180,360)-180)};
   }
   const seasons=starts.map(season);
   const monthDays=m=>(starts[m]??365)-starts[m-1];
