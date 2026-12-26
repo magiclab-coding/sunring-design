@@ -14,6 +14,7 @@
   <div class="workspace">
     <div class="left"><div class="local-tabs"><button data-tab="model" class="active">Diseñador</button><button data-tab="pattern">Inscripciones</button></div>
       <section class="panel visual">
+        <div class="viewbar"><button id="turn">Girar</button><button id="aim">Ver impacto</button><button id="explode">Despiece</button></div>
         <div id="stage">
           <canvas id="canvas" aria-label="Anillo solar. Arrastra para girar y pellizca para ampliar."></canvas>
           <div class="topline"><span id="badge"></span><span id="dim"></span></div>
@@ -22,7 +23,6 @@
             <button id="reset" aria-label="Restablecer vista" title="Restablecer vista">↺</button>
             <button id="front" aria-label="Vista frontal" title="Vista frontal">◎</button>
           </div>
-          <div class="viewbar"><button id="turn">▷ Girar</button><button id="aim">Ver impacto</button><button id="explode">Despiece</button></div>
           <span id="vunit" hidden></span>
         </div>
         <div id="motion"></div>
@@ -55,8 +55,8 @@
         <div class="simtitle"><h2>Simulación solar</h2><label><input type="checkbox" id="rays" checked> <span id="lightLabel">Mostrar rayo</span></label></div>
         <div class="date">
           <label>Mes<select id="month"></select></label><label>Día<select id="day"></select></label>
-          <label class="clock">Hora solar <output id="time"></output><input id="hour" type="range" min="0" max="1439" step="1"></label>
-          <button id="play" aria-label="Animar hora solar">▷</button>
+          <label class="clock">Hora solar <output id="time" class="readout"></output><input id="hour" type="range" min="0" max="1439" step="1"></label>
+          <button id="play" class="primary" aria-label="Animar hora solar">▶ Simular</button>
         </div>
         <div id="warnings" role="status"></div><div id="result"></div>
       </section>

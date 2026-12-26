@@ -59,7 +59,7 @@ function update(){
  $('aim').disabled=!s.valid;
  $('dim').textContent=options.explode?['Cuerpo','A',p.mode==='movil2'?'B':'','Retenedor'].filter(Boolean).join(' → '):$('dim').textContent;
  $('explode').hidden=p.mode==='fijo';
- $('explode').setAttribute('aria-pressed',!!options.explode);
+ $('explode').setAttribute('aria-pressed',!!options.explode);$('aim').setAttribute('aria-pressed',!!options.aim);
  if(tab==='pattern'){
    if(!s.art[k])k='interior';
    const faces=$('faces');
@@ -145,10 +145,11 @@ function animate(now){
 }
 function run(){
  cancelAnimationFrame(animation);options.moving=turning||playing;
- $('turn').textContent=turning?'Ⅱ Parar':'▷ Girar';$('play').textContent=playing?'Ⅱ':'▷';
+ $('play').textContent=playing?'Ⅱ Pausa':'▶ Simular';
  $('turn').setAttribute('aria-pressed',turning);$('play').setAttribute('aria-pressed',playing);
  if(options.moving)animation=requestAnimationFrame(animate);schedule()
 }
+SunIdentity.dock(document.querySelector('.viewbar'),$('stage'));
 $('turn').onclick=()=>{turning=!turning;run()};
 $('play').onclick=()=>{playing=!playing;run()};
 $('down').onclick=()=>{update();save('SunRing-'+k+'.svg',s.art[k],'image/svg+xml')};

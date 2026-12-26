@@ -301,6 +301,31 @@ html body :is(#stage .toolbar,#tools3d,#lens){gap:6px}
 html body :is(#stage .toolbar,#tools3d,#lens) button{width:40px;min-width:40px;height:40px;min-height:40px;padding:0;border-radius:10px;border:1px solid var(--line);background:var(--panel)!important;color:var(--ink)!important;font:18px/1 system-ui;display:grid;place-items:center}
 html body :is(#stage .toolbar,#tools3d,#lens) button svg{color:inherit}
 html body :is(#stage .toolbar,#tools3d,#lens) button[aria-pressed=true]{background:#edc489!important;color:#221e15!important}
+/* Vistas y acciones: columna de iconos en el borde izquierdo del visor, frente a los mandos de la cámara. */
+html[data-theme] body .dock{position:absolute;z-index:4;left:10px;top:50%;transform:translateY(-50%);box-sizing:border-box;display:flex;flex-direction:column;flex-wrap:nowrap;gap:2px;width:auto;max-height:calc(100% - 16px);margin:0;padding:4px;overflow:hidden auto;scrollbar-width:none;border:1px solid var(--line);border-radius:13px;background:color-mix(in srgb,var(--panel) 94%,transparent)}
+html[data-theme] body .dock[hidden],html[data-theme] body .dock button[hidden]{display:none}
+html[data-theme] body .dock button{box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;gap:0;width:36px;min-width:36px;height:36px;min-height:36px;margin:0;padding:0;border:0!important;border-radius:9px;background:transparent!important;color:var(--ink)!important;font-size:0;box-shadow:none!important}
+html[data-theme] body .dock button:hover{background:var(--paper)!important}
+html[data-theme] body .dock.dock button[aria-pressed=true]{background:#edc489!important;color:#221e15!important;border:0!important;box-shadow:none!important}
+html[data-theme] body .dock button:not(:focus-visible){outline:0!important}
+html body .dock button::before{content:"";flex:none;width:21px;height:21px;background:currentColor;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
+.dockTip{position:absolute;z-index:5;left:62px;transform:translateY(-50%);padding:6px 10px;border-radius:8px;background:#0d1a1ef2;color:#fff4db;font:500 13px/1.2 system-ui;white-space:nowrap;pointer-events:none}
+.dockTip[hidden]{display:none}
+@media(max-width:480px){html[data-theme] body .dock{left:6px;padding:3px}.dockTip{left:54px}}
+/* Visor con las esquinas redondeadas en todos los talleres. En modo museo ocupa la pantalla entera. */
+html body:not(.museum) :is(#viewport,#stage .view),html body .visual>#stage{margin:0 8px;border-radius:12px;overflow:hidden}
+html body #stage .toolbar{background:transparent!important}
+/* Las horas usan la letra de la interfaz y cifras del mismo ancho, para que no bailen al simular. */
+html body output{font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums}
+html body output.readout{font:500 clamp(24px,2.3vw,32px)/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+/* Cada panel lleva su propia caja: entre ellos se ve el fondo de la página. */
+html[data-theme] body :is(main,.workspace)>aside:not(.panel){background:transparent!important}
+/* Los navegadores terminan la barra en negro sobre fondo claro: se dibuja aquí. */
+html[data-theme] body input[type=range]{appearance:none;-webkit-appearance:none;height:24px;padding:0;background:transparent!important;border:0!important}
+html[data-theme] body input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--line)}
+html[data-theme] body input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+html[data-theme] body input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:#c19452;border:3px solid var(--panel);box-shadow:0 0 0 1px #a5763b}
+html[data-theme] body input[type=range]::-moz-range-thumb{box-sizing:border-box;width:20px;height:20px;border-radius:50%;background:#c19452;border:3px solid var(--panel);box-shadow:0 0 0 1px #a5763b}
 html body nav#tools{gap:6px;padding-block:8px;background:transparent!important}
 html body nav#tools a{border:1px solid var(--line);background:var(--panel);border-radius:10px;height:46px}
 @media(max-width:600px){html body nav#tools{gap:4px}html body nav#tools a{height:50px}html body #bar #tone{width:36px;min-width:36px}html body #bar .actions>*:not(#tone){padding-inline:10px!important;font-size:13px!important}html body #bar .actions{gap:5px!important}}
@@ -308,6 +333,46 @@ html body nav#tools a{border:1px solid var(--line);background:var(--panel);borde
 @media(prefers-reduced-motion:no-preference){button,select{transition:box-shadow .16s,filter .16s}.menuGrid button:is(:hover,:focus-visible) svg,#helpBox svg .moving{animation:solarPulse 2.4s ease-in-out infinite alternate;transform-origin:center;transform-box:fill-box}@keyframes solarPulse{to{transform:translateX(4px) rotate(9deg)}}}
 `;
 document.head.append(style);
+// Iconos de la columna del visor, por id del botón o por su vista.
+const cube='<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>',split='<path d="M12 2.5l7 3-7 3-7-3zM5 12l7 3 7-3M5 18l7 3 7-3"/>',spin='<path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4.5h-4.5"/>',zoom='<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>',beams='<path d="M3 4l12 12M9 3l9 9M3 10l9 9M18 21h-6M21 18v-6"/>',shade='<circle cx="8" cy="7" r="4"/><path d="M11 11l9 9M4 20h16M7 11.5V20"/>';
+const icons={
+ sceneView:cube,scene:cube,detail:zoom,piece:zoom,shadow:shade,rays:beams,beamView:beams,explode:split,splitView:split,spin,turn:spin,
+ readView:'<circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l4 2.5"/>',
+ mounted:'<circle cx="12" cy="8" r="5"/><path d="M12 13v5M5 21h14M8 18h8"/>',
+ fold:'<path d="M12 5v15M12 5C9 3 5 3 3 4v14c3-1 6-1 9 2 3-3 6-3 9-2V4c-2-1-6-1-9 1"/>',
+ flat:'<path d="M3 6h18v12H3zM8 6v12M13 6v12M18 6v12"/>',
+ follow:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1.5V6M12 18v4.5M1.5 12H6M18 12h4.5"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+ aim:'<circle cx="12" cy="17" r="4"/><circle cx="12" cy="17" r=".8"/><path d="M20 3l-6.5 10M13 9.5v4l4-1"/>',
+ source:'<path d="M9 18h6M10 21h4M8.5 15a6 6 0 1 1 7 0v1.5h-7z"/>',
+ orbit:'<ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-25 12 12)"/><circle cx="12" cy="12" r="2.5"/>',
+ museum:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'
+};
+// Lleva los botones al interior del visor. El texto sigue en el botón, invisible:
+// lo leen los lectores de pantalla y sale al pasar el ratón, al tocar o con el tabulador.
+SunIdentity.dock=function(bar,box){
+ const tip=document.createElement('span');let timer;
+ tip.className='dockTip';tip.hidden=true;tip.setAttribute('aria-hidden','true');bar.className='dock';
+ const hide=()=>{clearTimeout(timer);tip.hidden=true};
+ const show=(b,time)=>{
+  hide();tip.textContent=b.textContent.trim();tip.hidden=false;
+  const r=b.getBoundingClientRect(),o=box.getBoundingClientRect();tip.style.top=r.top-o.top+r.height/2+'px';
+  if(time)timer=setTimeout(hide,time);
+ };
+ for(const b of bar.querySelectorAll('button')){
+  const art=icons[b.dataset.view||b.id];if(!art)throw Error('Falta el icono de '+b.textContent);
+  b.style.setProperty('--icon','url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+art+'</svg>')+'")');
+  // La explicación larga queda como descripción: con title saldrían dos rótulos.
+  if(b.title){b.setAttribute('aria-description',b.title);b.removeAttribute('title')}
+  b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')show(b)});
+  b.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hide()});
+  b.addEventListener('focus',()=>{if(b.matches(':focus-visible'))show(b)});
+  b.addEventListener('blur',hide);
+  // Después de la acción, por si cambia el nombre del botón (Museo y Salir).
+  b.addEventListener('click',()=>setTimeout(()=>show(b,1400)));
+ }
+ box.append(bar,tip);
+};
 const glyph=k=>'<svg aria-hidden="true" viewBox="0 0 60 44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+modes[k][1]+'"/></svg>';
 SunIdentity.glyph=glyph;SunIdentity.about=k=>modes[k]?.[0]||'';
 // Ayuda: {title, art, lead, rows:[[control, texto]], link:[texto, dirección]}.
