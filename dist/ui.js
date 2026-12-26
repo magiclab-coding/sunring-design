@@ -122,7 +122,7 @@ $('faces').onclick=e=>{if(e.target.dataset.id){k=e.target.dataset.id;resetSheet=
 document.querySelectorAll('[data-tab]').forEach(btn=>btn.onclick=()=>{
  message='';tab=btn.dataset.tab;const flat=tab==='pattern';
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b===btn));
- $('stage').hidden=document.querySelector('.viewbar').hidden=motion.hidden=document.querySelector('.settings').hidden=flat;
+ $('stage').hidden=motion.hidden=document.querySelector('.settings').hidden=flat;
  document.querySelector('.workspace').classList.toggle('inscriptions',flat);
  $('patterns').hidden=!flat;$('lightLabel').textContent=flat?'Punto de luz':'Mostrar rayo';
  if(turning)$('turn').click();schedule()
@@ -149,6 +149,7 @@ function run(){
  $('turn').setAttribute('aria-pressed',turning);$('play').setAttribute('aria-pressed',playing);
  if(options.moving)animation=requestAnimationFrame(animate);schedule()
 }
+SunIdentity.dock(document.querySelector('.viewbar'),$('stage'));
 $('turn').onclick=()=>{turning=!turning;run()};
 $('play').onclick=()=>{playing=!playing;run()};
 $('down').onclick=()=>{update();save('SunRing-'+k+'.svg',s.art[k],'image/svg+xml')};
