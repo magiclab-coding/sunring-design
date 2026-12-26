@@ -59,7 +59,7 @@ function update(){
  $('aim').disabled=!s.valid;
  $('dim').textContent=options.explode?['Cuerpo','A',p.mode==='movil2'?'B':'','Retenedor'].filter(Boolean).join(' → '):$('dim').textContent;
  $('explode').hidden=p.mode==='fijo';
- $('explode').setAttribute('aria-pressed',!!options.explode);
+ $('explode').setAttribute('aria-pressed',!!options.explode);$('aim').setAttribute('aria-pressed',!!options.aim);
  if(tab==='pattern'){
    if(!s.art[k])k='interior';
    const faces=$('faces');
@@ -122,7 +122,7 @@ $('faces').onclick=e=>{if(e.target.dataset.id){k=e.target.dataset.id;resetSheet=
 document.querySelectorAll('[data-tab]').forEach(btn=>btn.onclick=()=>{
  message='';tab=btn.dataset.tab;const flat=tab==='pattern';
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b===btn));
- $('stage').hidden=motion.hidden=document.querySelector('.settings').hidden=flat;
+ $('stage').hidden=document.querySelector('.viewbar').hidden=motion.hidden=document.querySelector('.settings').hidden=flat;
  document.querySelector('.workspace').classList.toggle('inscriptions',flat);
  $('patterns').hidden=!flat;$('lightLabel').textContent=flat?'Punto de luz':'Mostrar rayo';
  if(turning)$('turn').click();schedule()
@@ -145,7 +145,7 @@ function animate(now){
 }
 function run(){
  cancelAnimationFrame(animation);options.moving=turning||playing;
- $('turn').textContent=turning?'Ⅱ Parar':'▷ Girar';$('play').textContent=playing?'Ⅱ':'▷';
+ $('play').textContent=playing?'Ⅱ Pausa':'▶ Simular';
  $('turn').setAttribute('aria-pressed',turning);$('play').setAttribute('aria-pressed',playing);
  if(options.moving)animation=requestAnimationFrame(animate);schedule()
 }

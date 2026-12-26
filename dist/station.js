@@ -47,7 +47,8 @@ function syncYear(){
  if(trackKey!==sig&&!playing){
    trackKey=sig;track=Array.from({length:365},(_,i)=>({...dayRay(p,i+1),n:i+1})).filter(r=>r.valid);
    yaw.disabled=!track.length;
-   yaw.min=Math.min(0,...track.map(r=>r.yaw));yaw.max=Math.max(0,...track.map(r=>r.yaw));
+   // Con todos los decimales, el valor del solsticio cae fuera por redondeo y el navegador lo marca como error.
+   yaw.min=Math.floor(100*Math.min(0,...track.map(r=>r.yaw)))/100;yaw.max=Math.ceil(100*Math.max(0,...track.map(r=>r.yaw)))/100;
  }
  yaw.disabled=playing||!track?.length;yaw.value=s.yaw||0;yaw.previousElementSibling.value=s.valid?s.yaw.toFixed(2)+'°':'—';
 }

@@ -301,6 +301,26 @@ html body :is(#stage .toolbar,#tools3d,#lens){gap:6px}
 html body :is(#stage .toolbar,#tools3d,#lens) button{width:40px;min-width:40px;height:40px;min-height:40px;padding:0;border-radius:10px;border:1px solid var(--line);background:var(--panel)!important;color:var(--ink)!important;font:18px/1 system-ui;display:grid;place-items:center}
 html body :is(#stage .toolbar,#tools3d,#lens) button svg{color:inherit}
 html body :is(#stage .toolbar,#tools3d,#lens) button[aria-pressed=true]{background:#edc489!important;color:#221e15!important}
+/* Barra de vistas y acciones: encima del visor, nunca sobre el instrumento. */
+html body :is(#views.tools,.visual>.viewbar){display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;padding:8px}
+html body :is(#views.tools,.visual>.viewbar)[hidden]{display:none}
+html body :is(#views.tools,.visual>.viewbar) button{width:auto;min-width:0;min-height:40px;margin:0;padding:4px 5px;border-radius:10px;font:500 14px/1.2 system-ui}
+@media(max-width:1180px){html body #views.tools{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:480px){html body #views.tools button{font-size:13px;padding-inline:2px}}
+/* Visor con las esquinas redondeadas en todos los talleres. En modo museo ocupa la pantalla entera. */
+html body:not(.museum) :is(#viewport,#stage .view),html body .visual>#stage{margin:0 8px;border-radius:12px;overflow:hidden}
+html body #stage .toolbar{background:transparent!important}
+/* Las horas usan la letra de la interfaz y cifras del mismo ancho, para que no bailen al simular. */
+html body output{font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums}
+html body output.readout{font:500 clamp(24px,2.3vw,32px)/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+/* Cada panel lleva su propia caja: entre ellos se ve el fondo de la página. */
+html[data-theme] body :is(main,.workspace)>aside:not(.panel){background:transparent!important}
+/* Los navegadores terminan la barra en negro sobre fondo claro: se dibuja aquí. */
+html[data-theme] body input[type=range]{appearance:none;-webkit-appearance:none;height:24px;padding:0;background:transparent!important;border:0!important}
+html[data-theme] body input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--line)}
+html[data-theme] body input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+html[data-theme] body input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:#c19452;border:3px solid var(--panel);box-shadow:0 0 0 1px #a5763b}
+html[data-theme] body input[type=range]::-moz-range-thumb{box-sizing:border-box;width:20px;height:20px;border-radius:50%;background:#c19452;border:3px solid var(--panel);box-shadow:0 0 0 1px #a5763b}
 html body nav#tools{gap:6px;padding-block:8px;background:transparent!important}
 html body nav#tools a{border:1px solid var(--line);background:var(--panel);border-radius:10px;height:46px}
 @media(max-width:600px){html body nav#tools{gap:4px}html body nav#tools a{height:50px}html body #bar #tone{width:36px;min-width:36px}html body #bar .actions>*:not(#tone){padding-inline:10px!important;font-size:13px!important}html body #bar .actions{gap:5px!important}}
