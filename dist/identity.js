@@ -313,7 +313,19 @@ html body .dock button::before{content:"";flex:none;width:21px;height:21px;backg
 .dockTip[hidden]{display:none}
 @media(max-width:480px){html[data-theme] body .dock{left:6px;padding:3px}.dockTip{left:54px}}
 /* Visor con las esquinas redondeadas en todos los talleres. En modo museo ocupa la pantalla entera. */
-html body:not(.museum) :is(#viewport,#stage .view),html body .visual>#stage{margin:0 8px;border-radius:12px;overflow:hidden}
+html body:not(.museum) :is(#viewport,#stage .view),html body .visual #stage{margin:0;border-radius:12px;overflow:hidden}
+/* La vista 3D va en su propia tarjeta y los mandos en otra, igual en los cinco talleres. */
+html[data-theme] body:not(.museum) .splitCards.splitCards{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none;overflow:visible!important}
+html[data-theme] body article:has(>.splitCards){background:transparent!important}
+html[data-theme] body:not(.museum) :is(.visorCard,.underCard){box-sizing:border-box;border:1px solid var(--line);border-radius:16px;background:var(--panel)!important}
+html[data-theme] body:not(.museum) .visorCard{margin:0 0 12px;padding:7px}
+html[data-theme] body:not(.museum) .underCard{overflow:hidden}
+html body .underCard>:first-child{border-top:0}
+html body .visorCard .visorHint{margin:2px 0;padding:0 8px;color:var(--muted);font-size:13px;line-height:19px}
+html body .visorCard:has(#scene[hidden]) .visorHint{visibility:hidden}
+html body .visorCard:has(>#stage[hidden]),html body .underCard:not(:has(>:not([hidden],:empty))){display:none}
+html body.museum :is(.visorCard,.underCard){display:contents}html body.museum .visorHint{display:none}
+@media(max-width:600px){html[data-theme] body:not(.museum) .visorCard{padding:4px}html body .visorCard .visorHint{font-size:12px;padding:0 6px}}
 html body #stage .toolbar{background:transparent!important}
 /* Las horas usan la letra de la interfaz y cifras del mismo ancho, para que no bailen al simular. */
 html body output{font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums}
@@ -348,6 +360,18 @@ const icons={
  orbit:'<ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-25 12 12)"/><circle cx="12" cy="12" r="2.5"/>',
  museum:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'
 };
+// Dos tarjetas: arriba el visor con su tirador y la ayuda, debajo lo demás.
+// SunDial ya las trae en su página, y allí solo hay que reconocer la primera.
+function separate(box){
+ if(box.closest('.visorCard'))return;
+ const outer=box.parentElement,card=document.createElement('div'),under=document.createElement('div'),hint=document.createElement('p');
+ card.className='visorCard';under.className='underCard';hint.className='visorHint';
+ hint.textContent='Arrastra para girar. Pellizca o usa la rueda para ampliar.';
+ let next=box.nextElementSibling;box.before(card);card.append(box);
+ // El tirador puede llegar antes o después; si llega después, se pone tras el visor.
+ while(next){const e=next;next=e.nextElementSibling;(e.matches('.sizer')?card:under).append(e)}
+ card.append(hint);card.after(under);outer.classList.add('splitCards');
+}
 // Lleva los botones al interior del visor. El texto sigue en el botón, invisible:
 // lo leen los lectores de pantalla y sale al pasar el ratón, al tocar o con el tabulador.
 SunIdentity.dock=function(bar,box){
@@ -371,7 +395,7 @@ SunIdentity.dock=function(bar,box){
   // Después de la acción, por si cambia el nombre del botón (Museo y Salir).
   b.addEventListener('click',()=>setTimeout(()=>show(b,1400)));
  }
- box.append(bar,tip);
+ box.append(bar,tip);separate(box);
 };
 const glyph=k=>'<svg aria-hidden="true" viewBox="0 0 60 44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+modes[k][1]+'"/></svg>';
 SunIdentity.glyph=glyph;SunIdentity.about=k=>modes[k]?.[0]||'';
