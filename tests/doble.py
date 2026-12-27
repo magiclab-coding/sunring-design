@@ -40,6 +40,11 @@ with sync_playwright() as pw:
     assert [r["separator"] > 0 for r in rows if r["d"] == 24 and r["shape"] == "circular"] == [False]*4+[True]*3
     # Con la base más inclinada los dos calendarios se acercan en el aro central y aun así caben.
     assert page.evaluate("solar({...defaults,mode:'movil2',w:20,angle:35}).missing") == []
+    # Cada cara se lee por su lado: la letra de B va girada media vuelta respecto a la de A.
+    for w in (14, 18):
+        turns = page.evaluate("""w=>[...solar({...defaults,mode:'movil2',w}).calendarSvg.matchAll(/translate\\(([\\d.]+) [^)]*\\) rotate\\((-?\\d+)\\)/g)]
+          .map(m=>[+m[1]>Math.PI*12,+m[2]])""", w)
+        assert len(turns) == 24 and all(r == (90 if a else -90) for a, r in turns), turns
     choose_mode(page, "movil2")
     page.fill("[data-key=w]", "20")
     page.wait_for_function("p.w===20")

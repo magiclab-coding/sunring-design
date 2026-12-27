@@ -177,7 +177,8 @@ function ringEngravings(p,calculate,angle){
   // Todos los meses llevan la misma letra: la mayor con la que caben los doce.
   const months=factor=>{for(const {m,face,x,y,edge,dir,depth} of slots){
     const size=factor*Math.min(1.22,depth*(packed?.145:.245)),zone=dir<0?[edge-depth,edge]:[edge,edge+depth];
-    const label=outer.label(ringMonthNames[m-1],x,y,size,90,{dir:m<=6?-1:1,range:1.65,zone,uniform:true});
+    // La cara B se lee por el lado opuesto, con el colgante arriba: su letra va girada media vuelta.
+    const label=outer.label(ringMonthNames[m-1],x,y,size,face==='B'?-90:90,{dir:m<=6?-1:1,range:1.65,zone,uniform:true});
     calendarLabels[face+m]={...(label||{x,y}),edge,dir};
   }};
   if(![1,.93,.86,.79,.72].some(factor=>outer.attempt(()=>months(factor))))months(1);
