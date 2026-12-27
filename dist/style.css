@@ -24,7 +24,6 @@ nav button.active{background:#293337;color:var(--ink)}
 .primary span{font-size:19px;margin-right:5px}
 main{width:100%;margin:0 auto 60px}
 .workspace{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,30%,420px);gap:20px;align-items:start}
-.workspace.inscriptions{grid-template-columns:minmax(0,1fr);max-width:1300px;margin:auto}
 .left{min-width:0;display:grid;gap:12px}
 .panel,dialog{background:var(--panel);border:1px solid var(--line);border-radius:17px;overflow:hidden}
 #stage{position:relative;background:#212a2e;height:clamp(380px,55vh,700px);isolation:isolate}
@@ -65,7 +64,7 @@ label select,label input:not([type=checkbox],[type=range]){display:block;width:1
 #result,#notice{color:var(--muted);font-size:13px;margin-top:12px}
 #patterns{padding:20px}
 .patternhead{gap:22px;margin-bottom:16px}
-.patternhead h1{margin-right:auto}
+.patternhead h2{margin-right:auto}
 .sheet{border-radius:12px;background:#faf7ed;color:#292e2d;margin:15px 0;overflow:hidden}
 #patternview{width:100%;min-height:280px;display:grid;place-items:center;touch-action:none;cursor:grab}
 #patternview>svg{width:100%;display:block;transform-origin:center}
@@ -92,7 +91,7 @@ dialog::backdrop{background:#04090ac9;backdrop-filter:blur(5px)}
  #motion{flex-wrap:wrap;gap:9px}#motion select{font-size:13px;padding:7px;max-width:42%}
  #motion label{min-width:116px}.simtitle h2,summary{font-size:16px}
  .date{grid-template-columns:1fr 78px auto;gap:9px}.date label:nth-child(2){grid-column:2/4}
- .patternhead{gap:10px}.patternhead h1{width:100%;font-size:25px}
+ .patternhead{gap:10px}.patternhead h2{width:100%}
  #faces button,.actions button{font-size:13px;padding:8px}
  #patternview{min-height:235px}.actions{gap:6px}
 }
@@ -150,6 +149,23 @@ dialog::backdrop{background:#04090ac9;backdrop-filter:blur(5px)}
 
 
 
-.local-tabs{display:flex;gap:6px;margin-bottom:8px}.local-tabs .active{color:#edc489;background:#382f25;border-color:#a68756}
+
 /* En móvil el botón es un icono. Mientras carga, el texto no debe ensanchar la página. */
 @media(max-width:600px){.instrument #reference{font-size:0!important;overflow:hidden}}
+
+/* Grabado: el plano ocupa el visor y deja libre la columna de iconos. */
+#stage .proof{display:none}
+#stage{scroll-margin-top:70px}
+#stage.flat{background:var(--panel);container-type:inline-size}
+#stage.flat :is(#canvas,.topline,.toolbar){display:none}
+#stage.flat .proof{box-sizing:border-box;height:100%;margin:0;padding:8px 8px 8px 62px;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) clamp(150px,24%,230px);gap:10px}
+#stage.flat .sheet{min-width:0;min-height:0}
+#stage.flat #patternview{height:100%;min-height:0}
+#stage.flat #patternview>svg{max-height:100%}
+#stage.flat #detail{box-sizing:border-box;min-width:0;min-height:0}
+#stage.flat #detail svg{height:100%}
+.visorCard:has(#stage.flat) .visorHint{visibility:hidden}
+@container(max-width:640px){
+#stage.flat .proof{padding:4px 4px 4px 54px;grid-template:minmax(0,1fr) minmax(88px,auto)/minmax(0,1fr);gap:8px}
+#stage.flat .sheet{grid-row:2}
+}

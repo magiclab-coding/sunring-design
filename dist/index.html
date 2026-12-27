@@ -12,11 +12,12 @@
 <header><a id="brand" href="/sunmagic/">SunMagic</a><div class="actions"><a id="help" href="guia.html">Manual</a><button class="primary" id="export">Exportar</button></div></header><nav></nav><h1></h1><script src="identity.js?v=0170"></script><script>SunIdentity.mount("ring")</script>
 <main>
   <div class="workspace">
-    <div class="left"><div class="local-tabs"><button data-tab="model" class="active">Diseñador</button><button data-tab="pattern">Inscripciones</button></div>
+    <div class="left">
       <section class="panel visual">
-        <div class="viewbar"><button id="turn">Girar</button><button id="aim">Ver impacto</button><button id="explode">Despiece</button></div>
+        <div class="viewbar"><button data-view="scene" data-tab="model" aria-pressed="true">Diseño</button><button data-view="flat" data-tab="pattern" aria-pressed="false">Grabado</button><button id="turn">Girar</button><button id="aim">Ver impacto</button><button id="explode">Despiece</button></div>
         <div id="stage">
           <canvas id="canvas" aria-label="Anillo solar. Arrastra para girar y pellizca para ampliar."></canvas>
+          <div class="proof"><div class="sheet"><div id="patternview"></div></div><div id="detail" aria-label="Detalle vertical"></div></div>
           <div class="topline"><span id="badge"></span><span id="dim"></span></div>
           <div class="toolbar">
             <button id="plus" aria-label="Acercar">+</button><button id="minus" aria-label="Alejar">−</button>
@@ -27,7 +28,7 @@
         </div>
         <div id="motion"></div>
         <section id="patterns" hidden>
-          <div class="patternhead"><h1>Inscripciones</h1><label><input id="flourish" type="checkbox"> Florituras</label><label><input id="guides" type="checkbox" checked> Mecanizados</label><label><input id="grid" type="checkbox"> Retícula 5 mm</label></div>
+          <div class="patternhead"><h2>Grabado</h2><label><input id="flourish" type="checkbox"> Florituras</label><label><input id="guides" type="checkbox" checked> Mecanizados</label><label><input id="grid" type="checkbox"> Retícula 5 mm</label></div>
           <div id="faces"></div>
           <div class="alignment">
             <button id="grip" aria-pressed="false">✥ Arrastrar grabado</button>
@@ -46,7 +47,6 @@
             </div>
             <div class="actions"><button id="custom">↑ Cargar motivo SVG</button><input id="motif" type="file" accept=".svg,image/svg+xml" hidden><button id="standard">Restablecer sol</button><small id="hint"></small></div>
           </details>
-          <div class="proof"><div class="sheet"><div id="patternview"></div></div><div id="detail" aria-label="Detalle vertical"></div></div>
           <div class="actions"><button id="down">↓ SVG láser</button><button id="layered">↓ SVG por capas</button><button id="load">↑ Importar SVG</button><button id="restore">Recuperar original</button><input id="file" type="file" accept=".svg,image/svg+xml" hidden></div>
           <div id="notice" role="status"></div>
         </section>
