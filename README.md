@@ -1,4 +1,4 @@
-# SunRing Design · 0.11.0
+# SunRing Design · 0.12.0
 
 Arrastra para girar, usa la rueda para ampliar y el botón central o la mano para desplazar. En pantallas táctiles, desliza en vertical para recorrer la página, empieza en horizontal o mantén pulsado para girar, y usa dos dedos para desplazar y ampliar. El doble toque recupera la vista inicial.
 
@@ -12,13 +12,21 @@ Taller paramétrico de relojes solares anulares. Abre `dist/index.html` y selecc
 | --- | --- | --- |
 | Fijo | 23 × 20 × 14 mm | Cuerpo de una pieza con dos muescas de suspensión, abertura avellanada y sol grabado |
 | Móvil simple | 24 × 20 × 14 mm | Cuerpo con labio integral, collar giratorio y retenedor |
-| Móvil doble | 24 × 20 × 14 mm | Dos collares independientes sobre el mismo cuerpo |
+| Móvil doble | 24 × 20 × 14 mm | Dos collares independientes, un aro desmontable en cada extremo y, desde unos 17,3 mm de ancho, un aro central |
 
 Las dimensiones del fijo y del móvil simple proceden de las fichas [Helios II](https://www.helios-sonnenuhren.de/en/helios-solar-ring-ii) y [Helios I](https://www.helios-sonnenuhren.de/en/helios-solar-ring-i?sku=BR006). El doble es una variante propia. Las cotas excluyen el enganche.
 
 Apoyar la cadena en las dos muescas de los cantos. El móvil simple reserva el 32 % de la anchura para la pista. Los meses de enero a junio y de julio a diciembre se graban en hombros opuestos. En el interior se leen las curvas AM/PM. La localidad y la latitud se graban en grados y minutos. El fijo conserva la escala anual por meses.
 
-El ancho admite 10 mm y la pared radial **total** admite 1 mm, incluido el collar. En el móvil, introducir el collar A desde el extremo abierto, seguido del B cuando corresponda. Alinear las muescas y fijar el retenedor sobre su asiento. El diseño propone 0,10 mm de juego radial por lado y 0,06 mm radial en el asiento para adhesivo. A 10 mm de ancho, el juego axial nominal en cada extremo del collar es 0,06 mm. Comprobar tolerancias, recubrimiento, ajuste y resistencia en una muestra del material elegido.
+### Móvil doble
+
+- **Collares:** desde unos 17,3 mm de ancho, cada collar mide lo que pide el avellanado de su agujero, 2,76 mm con la abertura de 0,4 mm. Una abertura mayor los ensancha.
+- **Aros de acero:** el resto del ancho se reparte en tres aros iguales, de 3,8 mm como mínimo. El central se tornea con el cuerpo.
+- **Calendario:** con aro central, cada collar tiene de julio a diciembre a un lado y de enero a junio al otro, con una muesca de índice en cada borde. Sin aro central, los doce meses van en el aro del extremo.
+- **Montaje:** el collar A y su retenedor entran por +Z, y el collar B y el suyo por −Z. Alinea las muescas de suspensión y fija solo los dos retenedores.
+- **Anillos estrechos:** si el avellanado no cabe en el collar, se achata a lo ancho y deja 0,12 mm de borde. A lo largo conserva los 60°.
+
+El ancho admite 10 mm y la pared radial **total** admite 1 mm, incluido el collar. En el móvil simple, introducir el collar desde el extremo abierto. Alinear las muescas y fijar el retenedor sobre su asiento. El diseño propone 0,10 mm de juego radial por lado y 0,06 mm radial en el asiento para adhesivo. A 10 mm de ancho, el juego axial nominal en cada extremo del collar es 0,06 mm. Comprobar tolerancias, recubrimiento, ajuste y resistencia en una muestra del material elegido.
 
 Elegir la pieza en «Al arrastrar» y arrastrar sobre el visor. Los controles angulares permiten un ajuste fino relativo al mes seleccionado. Activar «Despiece» para identificar los componentes. En OpenSCAD seleccionar `pieza`, renderizar con F6 y exportar cada sólido individualmente.
 
@@ -32,11 +40,11 @@ En **Grabado** descarga cada superficie por separado. Conserva el tamaño de pá
 
 En **Grabado**, selecciona el collar o el exterior del fijo para editar el motivo solar. El registro de cada superficie se mide desde el enganche, de 0° a 360°. El giro se aplica solo al dibujo. «SVG por capas» conserva el ángulo de montaje, las seis capas de Inkscape y los márgenes de las reglas. Para láser usa «SVG láser» y verifica el recorte de los trazos al cruzar el cierre.
 
-El análisis de interferencias usa una máscara rasterizada de hasta 36 píxeles/mm. La guía describe las limitaciones y el flujo de Inkscape. Pruebas de navegador en tests/taller.py y tests/registro.py con Playwright y Chromium.
+El análisis de interferencias usa una máscara rasterizada de hasta 36 píxeles/mm. La guía describe las limitaciones y el flujo de Inkscape. Pruebas de navegador en tests/taller.py, tests/registro.py y tests/doble.py con Playwright y Chromium.
 
 El visor WebGL reduce resolución y omite el rebote secundario durante los gestos. Si WebGL no está disponible utiliza Canvas 2D. La guía incluye el montaje y las limitaciones de calibración.
 
-El flujo de GitHub Actions ejecuta `tests/solar.py`, `tests/taller.py` y `tests/registro.py` en `develop`, en `main` y en cada pull request. Solo publica el contenido de `dist` al integrar en `main`, y únicamente si las tres pruebas pasan.
+El flujo de GitHub Actions ejecuta `tests/solar.py`, `tests/taller.py`, `tests/registro.py` y `tests/doble.py` en `develop`, en `main` y en cada pull request. Solo publica el contenido de `dist` al integrar en `main`, y únicamente si las cuatro pruebas pasan.
 
 
 En SunMagic 0.8.0 la barra incluye [SunShadow](https://magiclab-coding.github.io/sunmagic/shadow/). El enlace abre el taller en la ventana principal incluso desde el anillo integrado.
