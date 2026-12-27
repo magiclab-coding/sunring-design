@@ -21,9 +21,11 @@ Apoyar la cadena en las dos muescas de los cantos. El móvil simple reserva el 3
 ### Móvil doble
 
 - **Collares:** desde unos 17,3 mm de ancho, cada collar mide lo que pide el avellanado de su agujero, 2,76 mm con la abertura de 0,4 mm. Una abertura mayor los ensancha.
-- **Aros de acero:** el resto del ancho se reparte en tres aros iguales, de 3,8 mm como mínimo. El central se tornea con el cuerpo.
+- **Aros de acero:** el resto del ancho se reparte en tres aros iguales, de 3,8 mm como mínimo. Los tres se desmontan.
 - **Calendario:** con aro central, cada collar tiene de julio a diciembre a un lado y de enero a junio al otro, con una muesca de índice en cada borde. Sin aro central, los doce meses van en el aro del extremo.
-- **Montaje:** el collar A y su retenedor entran por +Z, y el collar B y el suyo por −Z. Alinea las muescas de suspensión y fija solo los dos retenedores.
+- **Chavetas:** cada aro de acero lleva una, encajada en el cuerpo y en el aro, abajo y frente al colgante. Impiden que gire y dejan el calendario en su sitio. Son iguales: tres con aro central y dos sin él.
+- **Montaje:** coloca la chaveta central y desliza el aro central. Después entran el collar A por +Z y el collar B por −Z. Coloca las chavetas de los extremos y cierra con los dos retenedores.
+- **Desmontaje:** las chavetas frenan el giro, no la salida. Los retenedores sujetan el conjunto: usa un ajuste con apriete o un adhesivo reversible.
 - **Anillos estrechos:** si el avellanado no cabe en el collar, se achata a lo ancho y deja 0,12 mm de borde. A lo largo conserva los 60°.
 
 El ancho admite 10 mm y la pared radial **total** admite 1 mm, incluido el collar. En el móvil simple, introducir el collar desde el extremo abierto. Alinear las muescas y fijar el retenedor sobre su asiento. El diseño propone 0,10 mm de juego radial por lado y 0,06 mm radial en el asiento para adhesivo. A 10 mm de ancho, el juego axial nominal en cada extremo del collar es 0,06 mm. Comprobar tolerancias, recubrimiento, ajuste y resistencia en una muestra del material elegido.

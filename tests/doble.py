@@ -49,9 +49,9 @@ with sync_playwright() as pw:
     page.fill("[data-key=w]", "20")
     page.wait_for_function("p.w===20")
     page.click("#explode")
-    page.wait_for_function("$('warnings').textContent.includes('Cuerpo con aro central')")
+    page.wait_for_function("$('warnings').textContent.includes('Aro central')")
     page.click("#export")
-    for part in ["cuerpo", "collar_A", "collar_B", "retenedor_A", "retenedor_B"]:
+    for part in ["cuerpo", "collar_A", "collar_B", "anillo_central", "retenedor_A", "retenedor_B", "chaveta"]:
         assert page.get_by_text("Pieza · "+part, exact=True).count() == 1, part
     assert not errors, errors
     browser.close()

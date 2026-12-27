@@ -20,6 +20,14 @@ function ringGeometry(p){
     seat:track-Math.min(.28,(track-inner)*.38),notch:Math.min(1.45,p.w*.09),
     windowHalf:halfBand-.10};
 }
+// Chavetas del doble: una por aro de acero, todas iguales, abajo y frente al colgante.
+// deep entra en el cuerpo y high en el aro. El ajuste deja 0,03 mm por lado y 0,05 mm encima.
+function ringKeys(p){
+  const g=ringGeometry(p),steel=(p.w-g.span)/2;
+  const deep=Math.min(.5,.4*(g.seat-g.inner)),high=Math.min(.35,.5*(g.outer-g.track-.06));
+  const width=Math.max(1,Math.min(2,p.d/30)),length=Math.min(6,steel*.5);
+  return {deep,high,width,length,height:deep+.06+high-.05,z:g.span/2+.4+length/2};
+}
 function sunlightEngraving(p){
   const g=ringGeometry(p),depth=p.mode==='fijo'?p.t:g.bandWall;
   const mouth=funnelMouth(p,depth),base=p.ap*.5;

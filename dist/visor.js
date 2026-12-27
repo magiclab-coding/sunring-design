@@ -44,11 +44,11 @@
     const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
     const g=ringGeometry(p),dual=p.mode==='movil2',mobile=p.mode!=='fijo',half=p.w/2;
     const gap=mobile&&options.explode?(dual?Math.max(p.d*.5,p.w*.72):Math.max(p.d*.68,p.w*.85)):0;
-    const span=p.d*1.37+p.w*(p.hook==="muescas"?.24:.48)+gap*(dual?4.8:2.45);
+    const span=p.d*1.37+p.w*(p.hook==="muescas"?.24:.48)+gap*(dual?(g.separator?5.8:4.8):2.45);
     const scale=H/solarFrame(W,H,span,span,1.07)*st.magnify*(options.zoom||1);
     const cy=Math.cos(st.yaw+(options.spinAngle||0)+(gap?0:(s.yaw||0)*DEG)),sy=Math.sin(st.yaw+(options.spinAngle||0)+(gap?0:(s.yaw||0)*DEG)),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch);
     const eye=[cp*sy,sp,cp*cy],vx=[cy,0,-sy],vy=[-sp*sy,cp,-sp*cy];
-    function proj(x,y,z){const q=[x,y,z+(dual?0:1.5)*gap];return [W/2+st.panX+scale*dot(q,vx),H*.51+st.panY-scale*dot(q,vy),dot(q,eye)]}
+    function proj(x,y,z){const q=[x,y,z+(dual?(g.separator?-.5:0):1.5)*gap];return [W/2+st.panX+scale*dot(q,vx),H*.51+st.panY-scale*dot(q,vy),dot(q,eye)]}
     const pt=(r,a,z)=>proj(r*Math.cos(a),r*Math.sin(a),z);
     const back=ctx.createRadialGradient(W*.5,H*.43,0,W*.5,H*.5,W*.75);back.addColorStop(0,'#556168');back.addColorStop(1,'#152126');ctx.fillStyle=back;ctx.fillRect(0,0,W,H);
     const parts=[],img=svg=>texture(svg,()=>tick(st)),ext=img(s.previewOuter),interior=img(boreTexture(s.previewInner));
@@ -88,11 +88,19 @@
     }
     if(!mobile)sleeve(g.inner,g.outer,-half,half,0,p.metal,ext,0,[p.angle*DEG,0],true);
     else{
-      // El doble abre por los dos lados. El aro central va torneado con el cuerpo.
+      // El doble abre por los dos lados. El aro central sale hacia +Z, y las chavetas se enseñan bajo el cuerpo.
       if(dual){
         sleeve(g.inner,g.seat,g.span/2,half,0,p.metal,null,0,null,true);
-        sleeve(g.seat+.06,g.outer,g.span/2,half,2*gap,p.metal,ext,0,null,true);
-        if(g.separator)sleeve(g.track,g.outer,-g.separator/2,g.separator/2,0,p.metal,ext);
+        sleeve(g.seat+.06,g.outer,g.span/2,half,(g.separator?3:2)*gap,p.metal,ext,0,null,true);
+        if(g.separator)sleeve(g.track+.06,g.outer,-g.separator/2,g.separator/2,gap,p.metal,ext);
+        if(gap){
+          const k=ringKeys(p),b=k.width/2,l=k.length/2;
+          for(const [z,base] of [[k.z,g.seat],[-k.z,g.seat],...(g.separator?[[0,g.track]]:[])]){
+            const lo=-(base+k.high)-.3*g.outer,hi=lo+k.height,at=(x,y,c)=>proj(x*b,y>0?hi:lo,z+c*l);
+            for(const [n,q] of [[[1,0,0],[[1,-1,-1],[1,1,-1],[1,1,1],[1,-1,1]]],[[0,1,0],[[-1,1,-1],[1,1,-1],[1,1,1],[-1,1,1]]],[[0,0,1],[[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]]]])
+              for(const sign of [1,-1])if(dot(n,eye)*sign>0)face(q.map(v=>at(...v.map((c,i)=>n[i]?c*sign:c))),shade(n.map(c=>c*sign),p.band));
+          }
+        }
       }else sleeve(g.inner,g.outer,g.span/2,half,0,p.metal,ext,0,null,true);
       const windows=(dual?[-g.center,g.center]:[0]).map(z=>{const win=sunringWindow(p,z<0?'B':'A');return {z,center:win.center*DEG,cosSweep:Math.cos(win.half*DEG)}});
       let floor=-g.span/2;
@@ -105,7 +113,7 @@
       sleeve(g.inner,g.seat,-half,-g.span/2,0,p.metal,null,0,null,true);
       sleeve(g.seat+.06,g.outer,-half,-g.span/2,-(dual?2:3)*gap,p.metal,ext,0,null,true);
       (dual?['A','B']:['A']).forEach((side,i)=>{const a=(sunringAngle(p,p.month,side)+(i?p.trimB:p.trimA))*DEG,z=i?-g.center:g.center;
-        sleeve(g.optical,g.optical+g.bandWall,z-g.halfBand,z+g.halfBand,dual&&!i?gap:-gap,p.band,img(s.bandSvg[i]),0,[a,z])});
+        sleeve(g.optical,g.optical+g.bandWall,z-g.halfBand,z+g.halfBand,dual&&!i?(g.separator?2:1)*gap:-gap,p.band,img(s.bandSvg[i]),0,[a,z])});
     }
     parts.sort((a,b)=>a.depth-b.depth);
     for(const {v,color,map,uv} of parts){

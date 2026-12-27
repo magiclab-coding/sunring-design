@@ -29,7 +29,7 @@ recorrido = ${number(p.offset)};
 posiciones = ${JSON.stringify(months)};
 posiciones_B = ${JSON.stringify(months.map((_,i)=>number(sunringAngle(p,i+1,"B"))))};
 mes = ${number(p.month)}; // [1:12]
-pieza = "montaje"; // [montaje,cuerpo,collar_A,collar_B,retenedor,retenedor_A,retenedor_B,colgante]
+pieza = "montaje"; // [montaje,cuerpo,collar_A,collar_B,anillo_central,retenedor,retenedor_A,retenedor_B,chaveta,colgante]
 // Holguras radiales (por lado) y axiales, adaptables al proceso.
 juego_radial = ${number(geo.gap)};
 juego_axial = ${number(geo.axialGap)};
@@ -49,7 +49,7 @@ boca=apertura/2+(diafragma=="plano" ? 0 : anillo*tan(60));
 alargo=forma=="ranura" ? 0.7*apertura : 0;
 justo=2*(boca+alargo+0.225+juego_axial);
 acero=(w-2*justo)/3;
-separador=doble && acero>=3.8 ? acero : 0; // aro central, torneado con el cuerpo
+separador=doble && acero>=3.8 ? acero : 0; // aro central, desmontable
 zona=doble ? (separador>0 ? justo : w*0.20) : w*0.32;
 span=doble ? 2*zona+separador : zona;
 labio=(w-span)/2;
@@ -133,16 +133,36 @@ module cuerpo(){
       aro(Ri,asiento,-w/2,-span/2+eps);
       if(doble)aro(Ri,asiento,span/2-eps,w/2);
       else aro(Ri,R,span/2,w/2);
-      if(separador>0)aro(Ri,R,-separador/2,separador/2);
     }else aro(Ri,R,-w/2,w/2);
     muescas();
+    if(doble)chaveteros_cuerpo();
     if(movil){ventana(false);if(doble)ventana(true);}
     else perforacion(Ri,t,angulo,0);
   }
 }
+// Chavetas iguales para todos los aros del doble, abajo, frente al colgante.
+// Impiden que los aros giren y dejan el calendario siempre en su sitio.
+ch_hondo=min(0.5,0.4*(asiento-Ri));
+ch_alto=min(0.35,0.5*(R-Rc-0.06));
+ch_ancho=max(1,min(2,d/30));
+ch_largo=min(6,(w-span)/4);
+ch_z=span/2+0.4+ch_largo/2;
+// Bloque entre los radios r1 y r2, y entre z1 y z2, sobre la generatriz inferior.
+module bloque(r1,r2,z1,z2,ancho){translate([-ancho/2,-r2,z1])cube([ancho,r2-r1,z2-z1]);}
+module chaveteros_cuerpo(){
+  l=ch_largo/2+0.03;
+  for(z=[-ch_z,ch_z])bloque(asiento-ch_hondo,R,z-l,z+l,ch_ancho+0.06);
+  if(separador>0)bloque(Rc-ch_hondo,R,-l,l,ch_ancho+0.06);
+}
+module chaveta(base,z){bloque(base-ch_hondo,base+0.06+ch_alto-0.05,z-ch_largo/2,z+ch_largo/2,ch_ancho);}
+// El ranurado cruza el aro central. En los extremos es ciego y no se ve desde fuera.
+module anillo_central(){difference(){
+  aro(Rc+juego_encolado,R,-separador/2,separador/2);
+  bloque(Rc-0.2,Rc+0.06+ch_alto,-w,w,ch_ancho+0.06);}}
 // El doble lleva un aro desmontable en cada extremo: A en +Z y B en -Z.
 module retenedor(A=false){difference(){
   if(A)aro(asiento+juego_encolado,R,span/2+0.035,w/2);else aro(asiento+juego_encolado,R,-w/2,-span/2-0.035);
+  if(doble)mirror([0,0,A?0:1])bloque(asiento-0.2,asiento+0.06+ch_alto,0,ch_z+ch_largo/2+0.2,ch_ancho+0.06);
   muescas();}}
 module collar(B) {
   a=posicion(B); z=axial(B); indice=B ? -1 : 1;
@@ -156,11 +176,15 @@ module collar(B) {
       cube([0.6,0.28,min(0.65,ancho_col*0.10)+2*eps]);
   }
 }
-// En el doble, collar A y retenedor A entran por +Z, y collar B y retenedor B por -Z. En el simple todo entra por -Z.
-// Fijar solo los retenedores sobre su asiento.
+// En el doble, colocar la chaveta y el aro central, y después cada collar y su retenedor por su lado, con su chaveta.
+// En el simple todo entra por -Z. Fijar solo los retenedores sobre su asiento.
 if (pieza=="montaje" || pieza=="cuerpo") color(${literal(p.metal==='bronce'?'#B98753':'#BFC6C9')}) cuerpo();
 if (movil && (pieza=="montaje" || pieza=="collar_A")) color(${literal(p.band==='acero'?'#C4CCCE':'#DAB56D')}) collar(false);
 if (doble && (pieza=="montaje" || pieza=="collar_B")) color(${literal(p.band==='acero'?'#C4CCCE':'#DAB56D')}) collar(true);
+if (separador>0 && (pieza=="montaje" || pieza=="anillo_central")) color(${literal(p.metal==='bronce'?'#B98753':'#BFC6C9')}) anillo_central();
+// Se fabrica una chaveta por aro: tres con aro central, dos sin él.
+if (doble && pieza=="chaveta") chaveta(asiento,0);
+if (doble && pieza=="montaje") color("#DAB56D") {chaveta(asiento,ch_z);chaveta(asiento,-ch_z);if(separador>0)chaveta(Rc,0);}
 if (doble && (pieza=="montaje" || pieza=="retenedor_A")) color(${literal(p.metal==='bronce'?'#B98753':'#BFC6C9')}) retenedor(true);
 if (movil && (pieza=="montaje" || pieza=="retenedor" || pieza=="retenedor_B")) color(${literal(p.metal==='bronce'?'#B98753':'#BFC6C9')}) retenedor();
 `;
