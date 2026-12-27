@@ -89,15 +89,16 @@
     }
     if(!mobile)sleeve(g.inner,g.outer,-half,half,0,p.metal,ext,0,[p.angle*DEG,0],true);
     else{
-      // El doble abre por los dos lados. El aro central sale hacia +Z, y las chavetas se enseñan bajo el cuerpo.
+      // El doble abre por los dos lados. El aro central sale hacia +Z, y la chaveta se enseña bajo el cuerpo.
       if(dual){
         sleeve(g.inner,g.seat,g.span/2,half,0,p.metal,null,0,null,true);
         sleeve(g.seat+.06,g.outer,g.span/2,half,out.ringA,p.metal,ext,0,null,true);
         if(g.separator)sleeve(g.track+.06,g.outer,-g.separator/2,g.separator/2,out.middle,p.metal,ext);
         if(gap){
-          const k=ringKeys(p),b=k.width/2,l=k.length/2;
-          for(const [z,base] of [[k.z,g.seat],[-k.z,g.seat],...(g.separator?[[0,g.track]]:[])]){
-            const lo=-(base+k.high)-.3*g.outer,hi=lo+k.height,at=(x,y,c)=>proj(x*b,y>0?hi:lo,z+c*l);
+          const k=ringKey(p),b=k.width/2,drop=.3*g.outer,step=g.track-.05,end=g.span/2;
+          const teeth=[[-half,-end],[end,half],...(g.separator?[[-g.separator/2,g.separator/2]]:[])];
+          for(const [z0,z1,r1,r2] of [[-half,half,g.track-k.deep,step],...teeth.map(([l,h])=>[l,h,step,g.track+k.high])]){
+            const at=(x,y,c)=>proj(x*b,-drop-(y>0?r1:r2),c>0?z1:z0);
             for(const [n,q] of [[[1,0,0],[[1,-1,-1],[1,1,-1],[1,1,1],[1,-1,1]]],[[0,1,0],[[-1,1,-1],[1,1,-1],[1,1,1],[-1,1,1]]],[[0,0,1],[[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]]]])
               for(const sign of [1,-1])if(dot(n,eye)*sign>0)face(q.map(v=>at(...v.map((c,i)=>n[i]?c*sign:c))),shade(n.map(c=>c*sign),p.band));
           }

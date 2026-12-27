@@ -73,7 +73,7 @@ function warnings(){
  }
  if(p.mode==='movil2'&&2*axial>=2*g.center)out.push('Se solapan las aperturas axiales de los dos collares.');
  if(s.missing.length)out.push('Sin espacio de grabado para '+[...new Set(s.missing)].join(', ')+'.');
- if(options.explode)out.unshift([...(p.mode==='movil2'?['Aro A','Collar A',g.separator?'Aro central':'','Cuerpo','Collar B','Aro B',(g.separator?3:2)+' chavetas']:['Cuerpo','Collar A','Retenedor']),p.hook==='muescas'?'':'Asa superior'].filter(Boolean).join('  ·  '));
+ if(options.explode)out.unshift([...(p.mode==='movil2'?['Aro A','Collar A',g.separator?'Aro central':'','Cuerpo','Collar B','Aro B','Chaveta']:['Cuerpo','Collar A','Retenedor']),p.hook==='muescas'?'':'Asa superior'].filter(Boolean).join('  ·  '));
  if(p.hook!=='muescas'){
    const a=suspension(p);out.push('Dos asientos Ø '+(2*a.pocket).toFixed(2)+' × '+a.depth.toFixed(2)+' mm. Verifica el ajuste antes de soldar.');
  }

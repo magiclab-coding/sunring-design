@@ -10,14 +10,14 @@ function ringGeometry(p){
   // En el doble cada collar mide lo que pide su agujero, con 0,225 mm de borde.
   // El resto se reparte en tres aros iguales. Con menos de 3,8 mm por aro no hay aro central.
   let collar=p.w*(dual?.20:.32),separator=0;
-  if(dual){
+  if(dual&&p.collars!=='juntos'){
     const fitted=2*(funnelMouth(p,bandWall)+slotReach(p)+.225+axialGap),steel=(p.w-2*fitted)/3;
     if(steel>=3.8){collar=fitted;separator=steel}
   }
   const span=dual?2*collar+separator:collar,halfBand=collar*.5-axialGap;
   const center=dual?(collar+separator)*.5:0;
-  // Los meses van a los dos lados de cada collar solo si hay aro central y no se pide lo contrario.
-  const bothSides=separator>0&&p.months!=='uno';
+  // Si no se elige otra cosa, los meses van a los dos lados con aro central y a uno sin él.
+  const bothSides=dual&&(p.months==='dos'||p.months!=='uno'&&separator>0);
   return {outer,inner,optical,track,bandWall,gap,span,separator,bothSides,center,halfBand,axialGap,
     // En el doble los tres aros de acero apoyan en el mismo diámetro y tienen el mismo grosor.
     seat:dual?track:track-Math.min(.28,(track-inner)*.38),notch:Math.min(1.45,p.w*.09),
@@ -36,14 +36,17 @@ function ringSpread(p){
   return {gap,middle:g.separator?middle:a.end,collarA:a.collar,ringA:a.end,collarB:b.collar,ringB:b.end,
     length:a.edge+b.edge,shift:(a.edge-b.edge)/2};
 }
-// Chavetas del doble: una por aro de acero, todas iguales, abajo y frente al colgante.
-// Entran desde fuera, cruzan el aro y encajan en el cuerpo: sujetan el giro y la salida.
-// deep entra en el cuerpo y high llega a 0,03 mm de la superficie. Ajuste de 0,03 mm por lado.
-function ringKeys(p){
-  const g=ringGeometry(p),steel=(p.w-g.span)/2;
-  const deep=Math.min(.5,.4*(g.seat-g.inner)),high=g.outer-g.track-.03;
-  const width=Math.max(1,Math.min(2,p.d/30)),length=Math.min(6,steel*.5);
-  return {deep,high,width,length,height:deep+high,z:(p.w+g.span)/4};
+// Chaveta del doble: una sola, de cara a cara, abajo y frente al colgante.
+// deep entra en el cuerpo y high sobresale para encajar en los aros de acero, hasta medio collar.
+// Bajo los collares queda rebajada para que giren. Al meterla cruza cada collar por una ranura interior.
+function ringKey(p){
+  const g=ringGeometry(p),deep=Math.min(.5,.4*(g.track-g.inner)),high=g.gap+.5*g.bandWall-.05;
+  return {deep,high,width:Math.max(1,Math.min(2,p.d/30)),length:p.w,height:deep+high};
+}
+// Giro de esa ranura respecto al agujero. Queda arriba a mitad de año, lejos de la chaveta en cualquier fecha.
+function collarSlot(p,face){
+  const turn=90-sunringWindow(p,face).center;
+  return face==='B'?Math.min(-25,turn):Math.max(25,turn);
 }
 function sunlightEngraving(p){
   const g=ringGeometry(p),depth=p.mode==='fijo'?p.t:g.bandWall;

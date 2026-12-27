@@ -149,25 +149,27 @@ function ringEngravings(p,calculate,angle){
   const slots=[];
   // Con los meses a los dos lados, cada collar tiene medio año a cada lado, como el móvil simple.
   // Los dos calendarios comparten ese aro: suelen ocupar arcos distintos y, si se cruzan, se reparten el ancho.
-  const split=dual&&g.bothSides,packed=dual&&!split,A=sunringWindow(p),B=sunringWindow(p,'B');
+  // Con los collares juntos, el medio año del otro lado va en el aro opuesto y se lee por encima del otro collar.
+  const split=dual&&g.bothSides&&g.separator>0,across=dual&&g.bothSides&&!split,A=sunringWindow(p),B=sunringWindow(p,'B');
   const clear=Math.abs(((A.lo+A.hi-B.lo-B.hi)/2%360+540)%360-180)>(A.hi-A.lo+B.hi-B.lo)/2+12;
+  const packed=dual&&!split&&(!across||!clear);
   if(!fixed)for(const [i,face] of faces.entries()){
     for(const side of [-1,1]){
-      const dir=packed?(i?1:-1):side,middle=split&&dir===(i?-1:1);
+      const dir=dual&&!g.bothSides?(i?1:-1):side,second=across?dir===(i?-1:1):side>0,middle=split&&dir===(i?-1:1);
       const edge=w/2+(split?(i?1:-1)*g.center+dir*(g.span-g.separator)/4:dir*g.span/2);
       const depth=(w-g.span)/2*(middle&&!clear?.5:1);
-      const lane=packed?(side<0?.32:.77):.625;
+      const lane=packed?(second?.77:.32):.625;
       const first=side>0?1:7;
       for(let m=first;m<first+6;m++){
         const at=d=>ringArc(angle(p,sunringDate(m,d),face),g.outer);
         for(const day of [1,5,10,15,20,25]){
-          const x=at(day),from=packed?(side<0?0:.50):0;
+          const x=at(day),from=packed&&second?.5:0;
           const tick=day===1?(packed?.135:.31):day===15?(packed?.09:.21):(packed?.05:.115);
           outer.line(x,edge+dir*(depth*from+.095),x,edge+dir*(depth*(from+tick)+.095),day===1?.105:.065);
         }
         if(m===6||m===12){
           // Longer twin graduation at the approximate solstice.
-          const x=at(21),base=packed&&side>0?.5:0;
+          const x=at(21),base=packed&&second?.5:0;
           for(const dx of [-.055,.055])outer.line(x+dx,edge+dir*(depth*base+.095),x+dx,edge+dir*(depth*(base+(packed?.155:.345))+.095),.045);
         }
         slots.push({m,face,x:at(15),y:edge+dir*depth*lane,edge,dir,depth});
