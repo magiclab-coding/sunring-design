@@ -12,6 +12,8 @@ function bindEditor(){
    moveArtwork=!moveArtwork;
    $('grip').setAttribute('aria-pressed',moveArtwork);
    $('patternview').classList.toggle('dragging',moveArtwork);
+   // El plano está encima del botón: si no se ve, no hay qué arrastrar.
+   if(moveArtwork)$('stage').scrollIntoView({block:'nearest'});
  };
  $('degrees').oninput=e=>{if(e.target.value&&e.target.checkValidity())turnDrawing(+e.target.value)};
  $('degrees').onblur=()=>{$('degrees').value=settings(p,k).turn};

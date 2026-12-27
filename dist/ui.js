@@ -59,7 +59,7 @@ function update(){
  $('aim').disabled=!s.valid;
  $('dim').textContent=options.explode?['Cuerpo','A',p.mode==='movil2'?'B':'','Retenedor'].filter(Boolean).join(' → '):$('dim').textContent;
  $('explode').hidden=p.mode==='fijo';
- $('explode').setAttribute('aria-pressed',!!options.explode);
+ $('explode').setAttribute('aria-pressed',!!options.explode);$('aim').setAttribute('aria-pressed',!!options.aim);
  if(tab==='pattern'){
    if(!s.art[k])k='interior';
    const faces=$('faces');
@@ -119,19 +119,22 @@ $('plus').onclick=()=>{options.zoom=Math.min(3,options.zoom*1.15);schedule()};$(
 $('front').onclick=()=>{options.aim=false;options.spinAngle=0;options.view=options.view==='iso'?'front':'iso';$('badge').textContent=options.view==='iso'?'Perspectiva':'Frontal';schedule()};
 $('reset').onclick=()=>{options.zoom=1;options.focusMonth=false;options.dateFocus++;options.aim=false;options.spinAngle=0;options.view='iso';options.reset++;$('badge').textContent='Perspectiva';schedule()};
 $('faces').onclick=e=>{if(e.target.dataset.id){k=e.target.dataset.id;resetSheet=true;message='';schedule()}};
+// El plano se abre dentro del visor, como «Desplegada» en SunDigital. Así la columna
+// de iconos sigue a mano para volver y las medidas no se pierden de vista.
 document.querySelectorAll('[data-tab]').forEach(btn=>btn.onclick=()=>{
  message='';tab=btn.dataset.tab;const flat=tab==='pattern';
- document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b===btn));
- $('stage').hidden=motion.hidden=document.querySelector('.settings').hidden=flat;
- document.querySelector('.workspace').classList.toggle('inscriptions',flat);
+ document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b===btn));
+ $('stage').classList.toggle('flat',flat);motion.hidden=flat;
  $('patterns').hidden=!flat;$('lightLabel').textContent=flat?'Punto de luz':'Mostrar rayo';
  if(turning)$('turn').click();schedule()
 });
+// Girar, Ver impacto y Despiece solo tienen sentido en el modelo.
+function solid(){if(tab!=='model')document.querySelector('[data-tab="model"]').click()}
 $('flourish').checked=p.flourish;
 $('flourish').onchange=e=>{p.flourish=e.target.checked;schedule()};
 $('grid').onchange=schedule;
-$('explode').onclick=()=>{options.explode=!options.explode;options.dateFocus++;options.spinAngle=0;options.zoom=1;schedule()};
-$('aim').onclick=()=>{options.aim=true;options.spinAngle=0;options.explode=false;options.dateFocus++;schedule()};
+$('explode').onclick=()=>{solid();options.explode=!options.explode;options.dateFocus++;options.spinAngle=0;options.zoom=1;schedule()};
+$('aim').onclick=()=>{solid();options.aim=true;options.spinAngle=0;options.explode=false;options.dateFocus++;schedule()};
 let animation,lastTick=0;
 function animate(now){
  if(!playing&&!turning)return;
@@ -145,11 +148,12 @@ function animate(now){
 }
 function run(){
  cancelAnimationFrame(animation);options.moving=turning||playing;
- $('turn').textContent=turning?'Ⅱ Parar':'▷ Girar';$('play').textContent=playing?'Ⅱ':'▷';
+ $('play').textContent=playing?'Ⅱ Pausa':'▶ Simular';
  $('turn').setAttribute('aria-pressed',turning);$('play').setAttribute('aria-pressed',playing);
  if(options.moving)animation=requestAnimationFrame(animate);schedule()
 }
-$('turn').onclick=()=>{turning=!turning;run()};
+SunIdentity.dock(document.querySelector('.viewbar'),$('stage'));
+$('turn').onclick=()=>{if(!turning)solid();turning=!turning;run()};
 $('play').onclick=()=>{playing=!playing;run()};
 $('down').onclick=()=>{update();save('SunRing-'+k+'.svg',s.art[k],'image/svg+xml')};
 $('load').onclick=()=>$('file').click();

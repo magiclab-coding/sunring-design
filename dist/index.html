@@ -5,29 +5,30 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#111719">
   <link rel="icon" href="sun.svg"><title>SunRing · Taller solar</title>
-  <link rel="stylesheet" href="style.css?v=c141">
+  <link rel="stylesheet" href="style.css?v=0220">
 </head>
 <body>
 
-<header><a id="brand" href="/sunmagic/">SunMagic</a><div class="actions"><a id="help" href="guia.html">Manual</a><button class="primary" id="export">Exportar</button></div></header><nav></nav><h1></h1><script src="identity.js?v=0170"></script><script>SunIdentity.mount("ring")</script>
+<header><a id="brand" href="/sunmagic/">SunMagic</a><div class="actions"><a id="help" href="guia.html">Manual</a><button class="primary" id="export">Exportar</button></div></header><nav></nav><h1></h1><script src="identity.js?v=0220"></script><script>SunIdentity.mount("ring")</script>
 <main>
   <div class="workspace">
-    <div class="left"><div class="local-tabs"><button data-tab="model" class="active">Diseñador</button><button data-tab="pattern">Inscripciones</button></div>
+    <div class="left">
       <section class="panel visual">
+        <div class="viewbar"><button data-view="scene" data-tab="model" aria-pressed="true">Diseño</button><button data-view="flat" data-tab="pattern" aria-pressed="false">Grabado</button><button id="turn">Girar</button><button id="aim">Ver impacto</button><button id="explode">Despiece</button></div>
         <div id="stage">
           <canvas id="canvas" aria-label="Anillo solar. Arrastra para girar y pellizca para ampliar."></canvas>
+          <div class="proof"><div class="sheet"><div id="patternview"></div></div><div id="detail" aria-label="Detalle vertical"></div></div>
           <div class="topline"><span id="badge"></span><span id="dim"></span></div>
           <div class="toolbar">
             <button id="plus" aria-label="Acercar">+</button><button id="minus" aria-label="Alejar">−</button>
             <button id="reset" aria-label="Restablecer vista" title="Restablecer vista">↺</button>
             <button id="front" aria-label="Vista frontal" title="Vista frontal">◎</button>
           </div>
-          <div class="viewbar"><button id="turn">▷ Girar</button><button id="aim">Ver impacto</button><button id="explode">Despiece</button></div>
           <span id="vunit" hidden></span>
         </div>
         <div id="motion"></div>
         <section id="patterns" hidden>
-          <div class="patternhead"><h1>Inscripciones</h1><label><input id="flourish" type="checkbox"> Florituras</label><label><input id="guides" type="checkbox" checked> Mecanizados</label><label><input id="grid" type="checkbox"> Retícula 5 mm</label></div>
+          <div class="patternhead"><h2>Grabado</h2><label><input id="flourish" type="checkbox"> Florituras</label><label><input id="guides" type="checkbox" checked> Mecanizados</label><label><input id="grid" type="checkbox"> Retícula 5 mm</label></div>
           <div id="faces"></div>
           <div class="alignment">
             <button id="grip" aria-pressed="false">✥ Arrastrar grabado</button>
@@ -46,7 +47,6 @@
             </div>
             <div class="actions"><button id="custom">↑ Cargar motivo SVG</button><input id="motif" type="file" accept=".svg,image/svg+xml" hidden><button id="standard">Restablecer sol</button><small id="hint"></small></div>
           </details>
-          <div class="proof"><div class="sheet"><div id="patternview"></div></div><div id="detail" aria-label="Detalle vertical"></div></div>
           <div class="actions"><button id="down">↓ SVG láser</button><button id="layered">↓ SVG por capas</button><button id="load">↑ Importar SVG</button><button id="restore">Recuperar original</button><input id="file" type="file" accept=".svg,image/svg+xml" hidden></div>
           <div id="notice" role="status"></div>
         </section>
@@ -55,8 +55,8 @@
         <div class="simtitle"><h2>Simulación solar</h2><label><input type="checkbox" id="rays" checked> <span id="lightLabel">Mostrar rayo</span></label></div>
         <div class="date">
           <label>Mes<select id="month"></select></label><label>Día<select id="day"></select></label>
-          <label class="clock">Hora solar <output id="time"></output><input id="hour" type="range" min="0" max="1439" step="1"></label>
-          <button id="play" aria-label="Animar hora solar">▷</button>
+          <label class="clock">Hora solar <output id="time" class="readout"></output><input id="hour" type="range" min="0" max="1439" step="1"></label>
+          <button id="play" class="primary" aria-label="Animar hora solar">▶ Simular</button>
         </div>
         <div id="warnings" role="status"></div><div id="result"></div>
       </section>
@@ -67,5 +67,5 @@
 <dialog id="dialog"><form method="dialog"><button class="close" aria-label="Cerrar">×</button></form><h2>Exportar diseño</h2><div id="outputs"></div></dialog>
 <script src="geometry.js"></script><script src="engraving.js"></script><script src="solar.js?v=0101"></script>
 <script src="cad.js"></script><script src="camera.js?v=090"></script><script src="visor.js?v=090"></script><script src="metal.js?v=090"></script>
-<script src="layout.js"></script><script src="artwork.js"></script><script src="editor.js"></script><script src="atlas.js"></script><script src="station.js"></script><script src="ui.js?v=0141"></script>
-<script src="/sunmagic/tools.js?v=0200"></script></body></html>
+<script src="layout.js"></script><script src="artwork.js"></script><script src="editor.js?v=0220"></script><script src="atlas.js"></script><script src="station.js"></script><script src="ui.js?v=0220"></script>
+<script src="/sunmagic/tools.js?v=0220"></script></body></html>
