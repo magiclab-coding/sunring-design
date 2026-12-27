@@ -8,7 +8,7 @@ uniform float zoom,mode,clearance,split,valid,hook,shape,conic,baseAngle,sweep,p
 uniform vec3 bodyColor,bandColor;
 uniform float probe,accentPart;
 uniform sampler2D innerMap,outerMap,bandA,bandB;
-uniform vec4 trackSize; // optical radius, half collar width, collar centre, window half width
+uniform float separator,lip0;uniform vec4 trackSize; // optical radius, half collar width, collar centre, window half width
 const float pi=3.14159265;
 float R,I,W,G,lip;
 float shell(vec3 p,float inner,float outer,float mid,float halfWidth){
@@ -21,8 +21,11 @@ float cut(vec3 p,float a,float rad,float z,float depth){
  vec2 n=vec2(cos(a),sin(a)); float u=dot(p.xy,n)-rad;
  vec2 q=vec2(dot(p.xy,vec2(-n.y,n.x)),p.z-z);
  if(shape>1.5)q.y=max(abs(q.y)-.7*optics.x,0.);
+ // optics.z achata el avellanado a lo ancho en los collares estrechos.
+ float flare=1.732*(conic>.5?max(u,0.):max(u-optics.y,0.));
+ q.y*=(optics.x*.5+flare)/(optics.x*.5+optics.z*flare);
  float h=shape>.5&&shape<1.5?max(abs(q.x),abs(q.y)):length(q);
- return max(max(-u-.35,u-depth-.35),h-optics.x*.5-1.732*(conic>.5?max(u,0.):max(u-optics.y,0.)));
+ return max(max(-u-.35,u-depth-.35),h-optics.x*.5-flare);
 }
 float windowCut(vec3 p,float a,float z,float extent){
  float arc=abs(atan(sin(atan(p.y,p.x)-a),cos(atan(p.y,p.x)-a)));
@@ -41,15 +44,24 @@ vec2 scene(vec3 p){
  else{
    float track=dr-clearance,seat=track-min(.28,(track-I)*.38);
    body=min(shell(p,I,track,lip*.5,(W-lip)*.5),shell(p,I,seat,0.,W*.5));
-   body=min(body,shell(p,I,R,W*.5-lip*.5,lip*.5));
+   // El doble abre por los dos lados: aro y collar A salen hacia +Z, aro y collar B hacia -Z.
+   if(mode<1.5)body=min(body,shell(p,I,R,W*.5-lip*.5,lip*.5));
+   else{
+     body=min(shell(p,I,track,0.,W*.5-lip),shell(p,I,seat,0.,W*.5));
+     if(separator>.01)body=min(body,shell(p,I,R,0.,separator*.5));
+   }
    body=max(body,-windowCut(p,baseAngle,center,sweep));
    if(mode>1.5)body=max(body,-windowCut(p,other.z,-center,other.w));
-   vec3 q=p;q.z+=split*3.;
+   vec3 q=p;q.z+=split*(mode>1.5?2.:3.);
    float ret=shell(q,seat+.06,R,-W*.5+lip*.5,lip*.5);
    if(ret<body){body=ret;endPoint=q;}
-   q=p;q.z+=split;
+   if(mode>1.5){
+     q=p;q.z-=split*2.;ret=shell(q,seat+.06,R,W*.5-lip*.5,lip*.5);
+     if(ret<body){body=ret;endPoint=q;}
+   }
+   q=p;q.z+=mode>1.5?-split:split;
    band=max(shell(q,dr,dr+G,center,halfBand),-cut(q,other.x,dr,center,G)*.5);
-   if(mode>1.5){q.z+=split;band=min(band,max(shell(q,dr,dr+G,-center,halfBand),-cut(q,other.y,dr,-center,G)*.5));}
+   if(mode>1.5){q.z+=split*2.;band=min(band,max(shell(q,dr,dr+G,-center,halfBand),-cut(q,other.y,dr,-center,G)*.5));}
  }
  if(hook<.5&&endPoint.y>0.){float r=min(1.45,.09*W);body=max(body,r-length(vec2(endPoint.x,max(0.,W*.5-abs(endPoint.z)-.42*r))));}
  if(hook>.5){
@@ -76,11 +88,11 @@ vec3 environment(vec3 d){
  return vec3(.21,.23,.27)+vec3(1.,.97,.91)*(strips*1.65+.54*max(d.y,0.)+1.7*smoothstep(.82,.93,abs(d.y)));
 }
 void main(){
- R=geom.x*.5;I=R-geom.y;W=geom.z;G=geom.w;lip=W*(mode>1.5?.30:.34);
+ R=geom.x*.5;I=R-geom.y;W=geom.z;G=geom.w;lip=lip0;
  vec3 eye=vec3(sin(orbit.x)*cos(orbit.y),sin(orbit.y),cos(orbit.x)*cos(orbit.y));
  vec3 right=vec3(cos(orbit.x),0.,-sin(orbit.x)),up=cross(eye,right);
  vec2 uv=(gl_FragCoord.xy-panOffset-size*.5)/min(size.x,size.y);
- vec3 o=eye*geom.x*2.+right*uv.x*zoom+up*uv.y*zoom+vec3(0.,hook>.5?R*.095:-R*.06,-1.5*split);
+ vec3 o=eye*geom.x*2.+right*uv.x*zoom+up*uv.y*zoom+vec3(0.,hook>.5?R*.095:-R*.06,(mode>1.5?0.:-1.5)*split);
  vec3 d=-eye;vec2 hit=trace(o,d,geom.x*4.);
  if(probe>.5){gl_FragColor=vec4(max(hit.y,0.)/8.,0.,0.,1.);return;}
  vec3 col=mix(vec3(.035,.053,.067),vec3(.15,.185,.20),max(0.,1.-dot(uv,uv)*1.7));
@@ -89,20 +101,23 @@ void main(){
    vec3 n=normalize(vec3(scene(p+e.xyy).x-scene(p-e.xyy).x,scene(p+e.yxy).x-scene(p-e.yxy).x,scene(p+e.yyx).x-scene(p-e.yyx).x));
    vec3 ref=reflect(d,n),tint=hit.y<1.5?bodyColor:hit.y<2.5?bandColor:bodyColor;
    float a=atan(p.y,p.x),u=fract((a-pi*.5)/(2.*pi)+1.);
-   float z=p.z;if(mode>.5&&p.z< -W*.5+lip+.01&&hit.y<1.5)z+=split*3.;
+   float z=p.z;
+   if(mode>1.5){if(split>.01&&abs(p.z)>W*.5+.01&&hit.y<1.5)z-=sign(p.z)*split*2.;}
+   else if(mode>.5&&p.z< -W*.5+lip+.01&&hit.y<1.5)z+=split*3.;
    vec2 tex=vec2(u,clamp(.5-z/W,0.,1.));
    bool inside=dot(n.xy,p.xy)<-.65*I;
    float ink=0.,accent=0.;
-   if(hit.y<1.5&&abs(n.z)<.65&&(inside||length(p.xy)>R-.25)){vec4 mark=inside?texture2D(innerMap,vec2(1.-tex.x,tex.y)):texture2D(outerMap,tex);ink=mark.a;accent=smoothstep(.15,.43,mark.r-mark.b);}
+   if(hit.y<1.5&&abs(n.z)<.65&&(inside||length(p.xy)>R-.25)){vec4 mark=inside?texture2D(innerMap,vec2(1.-tex.x,tex.y)):texture2D(outerMap,tex);ink=inside&&length(p.xy)>I+.12?0.:mark.a;accent=smoothstep(.15,.43,mark.r-mark.b);}
    if(hit.y>1.5&&hit.y<2.5&&abs(n.z)<.65){
-     bool second=mode>1.5&&abs(p.z+2.*split+trackSize.z)<abs(p.z+split-trackSize.z);
+     bool second=mode>1.5&&p.z<0.;
+     float moved=mode>1.5&&!second?-split:split;
      float theta=second?other.y:other.x;
-     vec2 uvBand=vec2(u,clamp(.5-(p.z+(second?2.:1.)*split)/W,0.,1.));
+     vec2 uvBand=vec2(u,clamp(.5-(p.z+moved)/W,0.,1.));
      ink=second?texture2D(bandB,uvBand).a:texture2D(bandA,uvBand).a;
    }
    float grain=sin(z*170.+sin(a*13.)*.6)*.018;
    vec3 illumination=environment(ref);vec2 bounce=vec2(0.);if(fast<.5)bounce=trace(p+n*.06,ref,geom.x*1.8);
-   if(bounce.y>.5)illumination=mix(illumination,(bounce.y<1.5?bodyColor:bandColor)*.35,.65);
+   if(bounce.y>.5)illumination=mix(illumination,(bounce.y>1.5&&bounce.y<2.5?bandColor:bodyColor)*.35,.65);
    vec3 radiance=tint*(.12+.20*max(dot(n,normalize(vec3(-.5,.9,.6))),0.)+illumination+grain);
    col=1.-exp(-radiance*.94);
    col=mix(col,mix(vec3(.054,.046,.04),vec3(.98,.16,.025),accent),ink*.94);
@@ -171,14 +186,14 @@ function studio(canvas){
    const bail=suspension(p);gl.uniform2fv(loc('bailPath[0]'),new Float32Array(bail.points.flat()));u('bailRadius',bail.r);u('fast',fast?1:0);
    gl.viewport(0,0,canvas.width,canvas.height);
    u('size',canvas.width,canvas.height);
-   u('panOffset',controls.panX*canvas.width/w,-controls.panY*canvas.height/h);u('orbit',yaw+(o.spinAngle||0)+(o.explode?0:(s.yaw||0)*deg),pitch);u('geom',p.d,p.t,p.w,g.bandWall);u('trackSize',g.optical,g.halfBand,g.center,g.windowHalf);u('optics',p.ap,p.g,0,(s.hit||0)*deg);
+   u('panOffset',controls.panX*canvas.width/w,-controls.panY*canvas.height/h);u('orbit',yaw+(o.spinAngle||0)+(o.explode?0:(s.yaw||0)*deg),pitch);u('geom',p.d,p.t,p.w,g.bandWall);u('trackSize',g.optical,g.halfBand,g.center,g.windowHalf);u('separator',g.separator);u('lip0',(p.w-g.span)*.5);u('optics',p.ap,p.g,sunlightEngraving(p).flat,(s.hit||0)*deg);
    const A=sunringWindow(p),B=sunringWindow(p,'B');u('seatDepth',bail.depth);
    u('lightRay',s.angle*deg,s.targetZ,s.rg,s.z);u('other',(sunringAngle(p,p.month,'A')+p.trimA)*deg,(sunringAngle(p,p.month,'B')+p.trimB)*deg,B.center*deg,B.half*deg);u('pivot',p.pivot*deg);
    u('shape',['circular','cuadrado','ranura'].indexOf(p.shape));u('hook',['muescas','redondo','oval','triangular'].indexOf(p.hook));u('conic',Number(p.gnomon==='cónico'));
    u('clearance',g.gap);u('mode',['fijo','movil1','movil2'].indexOf(p.mode));u('valid',Number(s.valid&&o.rays));
    u('baseAngle',A.center*deg);u('sweep',A.half*deg);
-   const split=o.explode?Math.max(p.d*.68,p.w*.85):0;u('split',split);
-   const span=p.d*1.37+p.w*(p.hook==="muescas"?.24:.48)+split*2.45;
+   const split=o.explode?(p.mode==='movil2'?Math.max(p.d*.5,p.w*.72):Math.max(p.d*.68,p.w*.85)):0;u('split',split);
+   const span=p.d*1.37+p.w*(p.hook==="muescas"?.24:.48)+split*(p.mode==='movil2'?4.8:2.45);
    u('zoom',solarFrame(w,h,span,span,1.07)*Math.min(w,h)/h/(zoom*o.zoom));
    u('bodyColor',...(p.metal==='bronce'?[.84,.53,.29]:[.78,.83,.87]));u('bandColor',...(p.band==='acero'?[.8,.85,.88]:[.99,.72,.31]));
    if(probe){
