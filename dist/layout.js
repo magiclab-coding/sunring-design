@@ -47,7 +47,17 @@ function ornament(p,key,w){
    const side=a.length||edge*2;
    art=`<g fill="black" stroke="none" transform="rotate(${a.phase}) scale(${side}) translate(-.5 -.5)">${a.custom}</g>`;
  }else if(a.style!=='ninguno'){
-   if(radius<edge||a.diameter)art=`<circle r="${radius}" fill="none" stroke="#181d1e" stroke-width="${a.weight}"/>`;
+   if(radius<edge||a.diameter){
+     // En collares justos el aro llega a las muescas de índice: se abre para no pisarlas.
+     const signs=!collar?[]:g.separator?[-1,1]:[key==='collarB'?1:-1],half=a.weight*.5;
+     const open=radius+half>g.halfBand-Math.min(.65,g.halfBand*.2)-.045?Math.asin(Math.min(1,(.14+half+.06)/radius)):0;
+     if(!open||!signs.length)art=`<circle r="${radius}" fill="none" stroke="#181d1e" stroke-width="${a.weight}"/>`;
+     else{
+       const at=t=>roundMM(radius*Math.cos(t))+' '+roundMM(radius*Math.sin(t));
+       const gaps=signs.map(sign=>sign*Math.PI/2),arcs=gaps.map((t,i)=>[t+open,(gaps[i+1]??gaps[0]+2*Math.PI)-open]);
+       art=arcs.map(([from,to])=>`<path d="M${at(from)}A${radius} ${radius} 0 ${to-from>Math.PI?1:0} 1 ${at(to)}" fill="none" stroke="#181d1e" stroke-width="${a.weight}"/>`).join('');
+     }
+   }
    for(let j=0;j<a.count;j++){
      const alt=a.style==='alternos'&&j%2;
      const t=(a.phase+360*j/a.count)*Math.PI/180;
@@ -67,8 +77,10 @@ function ornament(p,key,w){
          lo=Math.max(0,Math.min(t1,t2));hi=Math.min(1,Math.max(t1,t2));
        }else if(Math.abs(prev[1])>edge)hi=-1;
        // Stop rays at the index nick cut into the corresponding shoulder.
+       // With a central ring both edges carry a nick, one per half of the calendar.
        if(collar&&hi>lo){
-         const sign=key==='collarB'?1:-1;
+        let stopped=false;
+        for(const sign of g.separator?[-1,1]:[key==='collarB'?1:-1]){
          const bound=g.halfBand-Math.min(.65,g.halfBand*.2)-a.weight*.5-.045;
          const tx=next[0]-prev[0],margin=.14+a.weight*.5+.04;
          let first=lo,last=hi;
@@ -82,8 +94,10 @@ function ornament(p,key,w){
          if(last>first){
            hi=first;
            if(hi>lo)d+=(lo||!d?'M'+coord(lo):'')+'L'+coord(hi);
-           break;
+           stopped=true;break;
          }
+        }
+        if(stopped)break;
        }
        function coord(f){return roundMM(prev[0]+(next[0]-prev[0])*f)+' '+roundMM(prev[1]+dy*f)}
        if(hi>lo)d+=(lo||!d?'M'+coord(lo):'')+'L'+coord(hi);
@@ -128,10 +142,10 @@ function tooling(p,key,w,h){
  const wrap=(cx,dx,fn)=>[cx-w,cx,cx+w].filter(v=>v+dx>=0&&v-dx<=w).map(fn).join('');
  const line=(x,y,X,Y)=>`<path d="M${x} ${y}L${X} ${Y}"/>`;
  const cross=(a,b)=>line(a-.55,b,a+.55,b)+line(a,b-.55,a,b+.55);
- const cut=r=>{
-   const extra=p.shape==='ranura'?.7*p.ap:0;
-   return wrap(x,r,c=>p.shape==='cuadrado'?rect(c-r,y-r,2*r,2*r):
-     `<rect x="${c-r}" y="${y-r-extra}" width="${2*r}" height="${2*(r+extra)}" rx="${r}"/>`);
+ const cut=(r,tall=r)=>{
+   const extra=slotReach(p);
+   return wrap(x,r,c=>p.shape==='cuadrado'?rect(c-r,y-tall,2*r,2*tall):
+     `<rect x="${c-r}" y="${y-tall-extra}" width="${2*r}" height="${2*(tall+extra)}" rx="${r}" ry="${tall}"/>`);
  };
  if(!collar){
    for(const z of [0,h]){
@@ -142,7 +156,8 @@ function tooling(p,key,w,h){
    }
  }
  if(!mobile||collar){
-   holes+=cut(inner?p.ap/2:sunlightEngraving(p).mouth);
+   const {mouth,mouthZ}=sunlightEngraving(p);
+   holes+=inner?cut(p.ap/2):cut(mouth,mouthZ);
    if(!inner)refs+=cut(p.ap/2);
    refs+=wrap(x,.55,c=>cross(c,y));
  }
@@ -150,7 +165,7 @@ function tooling(p,key,w,h){
    const lo=y-g.halfBand,hi=y+g.halfBand;
    limits+=rect(0,0,w,lo)+rect(0,hi,w,h-hi);
    const nick=Math.min(.65,g.halfBand*.2);
-   holes+=wrap(x,.14,c=>rect(c-.14,key==='collarB'?hi-nick:lo,.28,nick));
+   for(const top of g.separator?[lo,hi-nick]:[key==='collarB'?hi-nick:lo])holes+=wrap(x,.14,c=>rect(c-.14,top,.28,nick));
    refs+=line(0,y,w,y)+line(0,lo,w,lo)+line(0,hi,w,hi);
  }else if(mobile){
 
@@ -159,7 +174,10 @@ function tooling(p,key,w,h){
      const cx=inner?boreArc(a,radius):ringArc(a,radius);
      holes+=wrap(cx,span,c=>rect(c-span,h/2-sign*g.center-g.windowHalf,span*2,g.windowHalf*2));
    }
-   if(!inner)limits+=rect(0,(h-g.span)/2,w,g.span);
+   // Zonas tapadas por los collares. El aro central queda libre para grabar.
+   const covered=(g.span-g.separator)/(g.separator?2:1);
+   if(!inner)for(const top of g.separator?[(h-g.span)/2,(h+g.separator)/2]:[(h-g.span)/2])limits+=rect(0,top,w,covered);
+   if(g.separator)for(const side of [-1,1])refs+=line(0,(h+side*g.separator)/2,w,(h+side*g.separator)/2);
    for(const side of [-1,1])refs+=line(0,(h+side*g.span)/2,w,(h+side*g.span)/2);
  }
  refs+=line(0,h/2,w,h/2)+line(w/2,0,w/2,h)+cross(w/2,h/2);

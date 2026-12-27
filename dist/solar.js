@@ -43,7 +43,7 @@
     return sense*((dual?p.w*.25:0)-axialFraction(delta)*p.w*(dual?.125:.25));
   }
   const angleCache=new Map(),unreachable=new Set();
-  const calibrationKey=(p,delta)=>[p.d,p.t,p.g,p.clearance,p.w,p.mode,p.lat,p.angle,delta].join("/");
+  const calibrationKey=(p,delta)=>[p.d,p.t,p.g,p.clearance,p.w,p.mode,p.lat,p.angle,ringGeometry(p).center,delta].join("/");
   function calibratedAngle(p,delta){
     const key=calibrationKey(p,delta);
     if(angleCache.has(key))return angleCache.get(key);
@@ -72,9 +72,8 @@
   }
   const envelopes=new Map();
   window.sunringWindow=(p,face='A')=>{
-    const loc=siteFor(p,face),key=[p.mode,p.d,p.t,p.g,p.clearance,p.w,loc.lat,p.angle,p.ap,face].join('/');
+    const loc=siteFor(p,face),geo=ringGeometry(p),key=[p.mode,geo.center,p.d,p.t,p.g,p.clearance,p.w,loc.lat,p.angle,p.ap,face].join('/');
     if(envelopes.has(key))return envelopes.get(key);
-    const geo=ringGeometry(p);
     let lo=Infinity,hi=-Infinity,jump=0,last;
     for(let i=0;i<365;i++){
       const a=angle(p,fromOrdinal(i),face);
@@ -113,7 +112,7 @@
       const disc=(rg*dot)**2-plane*(rg*rg-ri*ri);
       if(dot<=0||disc<=0||plane<1e-10)return null;
       const length=(rg*dot+Math.sqrt(disc))/plane;
-      return {length,near:(rg*dot-Math.sqrt(disc))/plane,sx,dot,dz:length*sz};
+      return {length,near:(rg*dot-Math.sqrt(disc))/plane,sx,sz,dot,dz:length*sz};
     }
     let solution=chord(0),lo=0,hi=0;
     if(solution&&axial>1e-8){
@@ -124,11 +123,13 @@
       if(found){for(let i=0;i<27;i++){const mid=(lo+hi)/2,c=chord(mid);if(c&&c.dz>=axial)hi=mid;else lo=mid}solution=chord(hi)}
       else solution=null;
     }
-    const {sx=0,dot=0,length=0}=solution||{};
+    const {sx=0,sz=0,dot=0,length=0}=solution||{};
     const incline=Math.sqrt(Math.max(0,1-dot*dot))/Math.max(1e-9,dot);
     const thickness = p.mode === 'fijo' ? Math.min(p.g,p.t) : geo.bandWall;
     const slope = p.gnomon === 'cónico' ? Math.sqrt(3) : 0;
-    const shift = Math.max(0,incline-slope)*thickness;
+    // El avellanado achatado de un collar estrecho recorta antes el rayo a lo ancho.
+    const axialIncline=sz/Math.max(1e-9,dot),axialSlope=slope*sunlightEngraving(p).flat;
+    const shift = Math.max(0,incline-slope,axialIncline-axialSlope)*thickness;
     let reason = '';
     if (alt <= 0) reason = 'Sol bajo el horizonte';
     else if(p.mode!=='fijo'&&unreachable.has(calibrationKey(siteFor(p,face),delta)))reason='Sin calibración de mediodía para esta fecha y latitud';

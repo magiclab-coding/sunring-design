@@ -61,8 +61,8 @@ function closestYaw(value){
  if(track.length)setAnnual(track.reduce((a,b)=>score(a)<score(b)?a:b).n);
 }
 function warnings(){
- const g=ringGeometry(p),out=[],extra=p.shape==='ranura'?.7*p.ap:0;
- const axial=sunlightEngraving(p).mouth+extra;
+ const g=ringGeometry(p),out=[],extra=slotReach(p);
+ const axial=sunlightEngraving(p).mouthZ+extra;
  if(axial>=(p.mode==='fijo'?p.w/2:g.halfBand))out.push('La apertura alcanza el borde de la pieza.');
  for(const face of p.mode==='movil2'?['A','B']:['A']){
    const lat=Math.abs(siteFor(p,face).lat),win=sunringWindow(p,face);
@@ -73,7 +73,7 @@ function warnings(){
  }
  if(p.mode==='movil2'&&2*axial>=2*g.center)out.push('Se solapan las aperturas axiales de los dos collares.');
  if(s.missing.length)out.push('Sin espacio de grabado para '+[...new Set(s.missing)].join(', ')+'.');
- if(options.explode)out.unshift(['Cuerpo','Collar A',p.mode==='movil2'?'Collar B':'','Retenedor',p.hook==='muescas'?'':'Asa superior'].filter(Boolean).join('  ·  '));
+ if(options.explode)out.unshift([...(p.mode==='movil2'?['Aro A','Collar A',g.separator?'Cuerpo con aro central':'Cuerpo','Collar B','Aro B']:['Cuerpo','Collar A','Retenedor']),p.hook==='muescas'?'':'Asa superior'].filter(Boolean).join('  ·  '));
  if(p.hook!=='muescas'){
    const a=suspension(p);out.push('Dos asientos Ø '+(2*a.pocket).toFixed(2)+' × '+a.depth.toFixed(2)+' mm. Verifica el ajuste antes de soldar.');
  }

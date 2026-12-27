@@ -29,7 +29,7 @@ recorrido = ${number(p.offset)};
 posiciones = ${JSON.stringify(months)};
 posiciones_B = ${JSON.stringify(months.map((_,i)=>number(sunringAngle(p,i+1,"B"))))};
 mes = ${number(p.month)}; // [1:12]
-pieza = "montaje"; // [montaje,cuerpo,collar_A,collar_B,retenedor,colgante]
+pieza = "montaje"; // [montaje,cuerpo,collar_A,collar_B,retenedor,retenedor_A,retenedor_B,colgante]
 // Holguras radiales (por lado) y axiales, adaptables al proceso.
 juego_radial = ${number(geo.gap)};
 juego_axial = ${number(geo.axialGap)};
@@ -44,14 +44,23 @@ Rg = movil ? R-0.04-min(g,0.42*t) : Ri;
 Rc = Rg-juego_radial;
 Rlip = R;
 anillo = movil ? min(g,0.42*t) : g;
-span = w*(doble ? 0.40 : 0.32);
+// Cada collar del doble mide lo que pide su agujero. El resto son tres aros iguales, desde 3,8 mm cada uno.
+boca=apertura/2+(diafragma=="plano" ? 0 : anillo*tan(60));
+alargo=forma=="ranura" ? 0.7*apertura : 0;
+justo=2*(boca+alargo+0.225+juego_axial);
+acero=(w-2*justo)/3;
+separador=doble && acero>=3.8 ? acero : 0; // aro central, torneado con el cuerpo
+zona=doble ? (separador>0 ? justo : w*0.20) : w*0.32;
+span=doble ? 2*zona+separador : zona;
 labio=(w-span)/2;
 asiento=Rc-min(0.28,(Rc-Ri)*0.38);
-ancho_col=span/(doble ? 2 : 1)-2*juego_axial;
+ancho_col=zona-2*juego_axial;
+// Achata el avellanado a lo ancho si no cabe en el collar. Deja 0,12 mm de borde.
+achatado=movil && boca>apertura/2 ? max(0,min(1,(ancho_col/2-0.12-alargo-apertura/2)/(boca-apertura/2))) : 1;
 assert(Ri>0 && t>0 && g>0 && w>0 && apertura>0,"Dimensiones incompatibles");
 assert(!movil || ancho_col>0,"Anchura insuficiente para las holguras");
 function posicion(B) = B ? posiciones_B[mes-1]+${number(p.trimB)} : posiciones[mes-1]+${number(p.trimA)};
-function zopt(B) = doble ? (B ? -1 : 1)*span/4 : 0;
+function zopt(B) = doble ? (B ? -1 : 1)*(zona+separador)/2 : 0;
 function axial(B) = zopt(B);
 function ventana_z()=ancho_col-0.20;
 function barrido(B)=B?${number(B.half)}:${number(A.half)};
@@ -90,11 +99,11 @@ module colgante(){
 if(enganche!="muescas" && (pieza=="montaje" || pieza=="colgante"))colgante();
 // Local extrusion axis X, local profile axes tangential Y and axial Z.
 // A slot is a capsule elongated axially; apertura is always tangential width.
-function perfil(e) = let(q=apertura/2+e)
-  forma=="cuadrado" ? [[q,q],[-q,q],[-q,-q],[q,-q]] :
-  forma=="ranura" ? concat([for(i=[0:24]) [q*cos(7.5*i),q*sin(7.5*i)+0.7*apertura]],
-                           [for(i=[0:24]) [q*cos(180+7.5*i),q*sin(180+7.5*i)-0.7*apertura]]) :
-  [for(i=[0:47]) [q*cos(7.5*i),q*sin(7.5*i)]];
+function perfil(e) = let(q=apertura/2+e,v=apertura/2+achatado*e)
+  forma=="cuadrado" ? [[q,v],[-q,v],[-q,-v],[q,-v]] :
+  forma=="ranura" ? concat([for(i=[0:24]) [q*cos(7.5*i),v*sin(7.5*i)+0.7*apertura]],
+                           [for(i=[0:24]) [q*cos(180+7.5*i),v*sin(180+7.5*i)-0.7*apertura]]) :
+  [for(i=[0:47]) [q*cos(7.5*i),v*sin(7.5*i)]];
 module perforacion(r,tpared,a,z) {
   esp=min(g,tpared);
   largo=max(0,tpared-esp);
@@ -120,32 +129,40 @@ module ventana(B) {
 module cuerpo(){
   difference(){
     if(movil)union(){
-      aro(Ri,Rc,-span/2,w/2);
+      aro(Ri,Rc,-span/2,doble ? span/2 : w/2);
       aro(Ri,asiento,-w/2,-span/2+eps);
-      aro(Ri,R,span/2,w/2);
+      if(doble)aro(Ri,asiento,span/2-eps,w/2);
+      else aro(Ri,R,span/2,w/2);
+      if(separador>0)aro(Ri,R,-separador/2,separador/2);
     }else aro(Ri,R,-w/2,w/2);
     muescas();
     if(movil){ventana(false);if(doble)ventana(true);}
     else perforacion(Ri,t,angulo,0);
   }
 }
-module retenedor(){difference(){aro(asiento+juego_encolado,R,-w/2,-span/2-0.035);muescas();}}
+// El doble lleva un aro desmontable en cada extremo: A en +Z y B en -Z.
+module retenedor(A=false){difference(){
+  if(A)aro(asiento+juego_encolado,R,span/2+0.035,w/2);else aro(asiento+juego_encolado,R,-w/2,-span/2-0.035);
+  muescas();}}
 module collar(B) {
   a=posicion(B); z=axial(B); indice=B ? -1 : 1;
   difference(){
     aro(Rg,Rg+anillo,z-ancho_col/2,z+ancho_col/2);
     perforacion(Rg,anillo,a,zopt(B));
     // Tiny index nick at the collar edge adjacent to its fixed date scale.
-    rotate([0,0,a]) translate([Rg+anillo-min(0.24,anillo/3),-0.14,
-      indice>0 ? z+ancho_col/2-min(0.65,ancho_col*0.10) : z-ancho_col/2-eps])
+    // Con aro central hay meses a los dos lados y la muesca se repite en ambos bordes.
+    for(lado=separador>0 ? [-1,1] : [indice]) rotate([0,0,a]) translate([Rg+anillo-min(0.24,anillo/3),-0.14,
+      lado>0 ? z+ancho_col/2-min(0.65,ancho_col*0.10) : z-ancho_col/2-eps])
       cube([0.6,0.28,min(0.65,ancho_col*0.10)+2*eps]);
   }
 }
-// Montar desde -Z y fijar únicamente el retenedor sobre el asiento.
+// En el doble, collar A y retenedor A entran por +Z, y collar B y retenedor B por -Z. En el simple todo entra por -Z.
+// Fijar solo los retenedores sobre su asiento.
 if (pieza=="montaje" || pieza=="cuerpo") color(${literal(p.metal==='bronce'?'#B98753':'#BFC6C9')}) cuerpo();
 if (movil && (pieza=="montaje" || pieza=="collar_A")) color(${literal(p.band==='acero'?'#C4CCCE':'#DAB56D')}) collar(false);
 if (doble && (pieza=="montaje" || pieza=="collar_B")) color(${literal(p.band==='acero'?'#C4CCCE':'#DAB56D')}) collar(true);
-if (movil && (pieza=="montaje" || pieza=="retenedor")) color(${literal(p.metal==='bronce'?'#B98753':'#BFC6C9')}) retenedor();
+if (doble && (pieza=="montaje" || pieza=="retenedor_A")) color(${literal(p.metal==='bronce'?'#B98753':'#BFC6C9')}) retenedor(true);
+if (movil && (pieza=="montaje" || pieza=="retenedor" || pieza=="retenedor_B")) color(${literal(p.metal==='bronce'?'#B98753':'#BFC6C9')}) retenedor();
 `;
   };
 }());
