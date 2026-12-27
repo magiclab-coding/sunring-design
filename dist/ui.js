@@ -189,6 +189,10 @@ $('file').onchange=async e=>{
 };
 function save(name,body,type){const url=URL.createObjectURL(new Blob([body],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 $('export').onclick=()=>{update();const out=$('outputs');out.replaceChildren();if(s.stale.length||s.missing.length)out.textContent=(s.stale.length?'Se usará el original en '+s.stale.join(', ')+'. ':'')+(s.missing.length?'Sin espacio en el original para '+s.missing.join(', '):'');const entry=(title,detail,action)=>{const b=document.createElement('button');b.className='outfile';b.innerHTML='<strong>'+title+'</strong><small>'+detail+'</small>';b.onclick=action;out.append(b)};
+ entry('Todo para láser · ZIP','Cada superficie en SVG y DXF, por capas y con las letras en contornos.',async()=>{
+   try{const zip=await laserTool();save('SunRing-laser.zip',zip(laserSheets(p,s)),'application/zip')}
+   catch(err){out.prepend(err.message)}
+ });
  for(const id of ["cuerpo",...(p.hook==="muescas"?[]:["colgante"]),...(p.mode==="fijo"?[]:p.mode==="movil2"?["collar_A","collar_B",...(ringGeometry(p).separator?["anillo_central"]:[]),"retenedor_A","retenedor_B","chaveta"]:["collar_A","retenedor"])])
  entry("Pieza · "+id,"OpenSCAD independiente, mismo origen de montaje",()=>save("sunring-"+id.toLowerCase()+".scad",window.cad(p).replace(/pieza\s*=\s*"montaje"/,'pieza="'+id+'"'),"text/plain"))
  entry("Ficha de fabricación · CSV","Cotas nominales, piezas y control dimensional",()=>{

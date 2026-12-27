@@ -39,15 +39,30 @@ En el patrón el eje X mide el arco desde +Y, horario en el interior y antihorar
 
 En **Grabado** descarga cada superficie por separado. Conserva el tamaño de página en milímetros y el viewBox. Vuelve a importar un SVG simple de hasta 1,5 MB en la misma superficie. Se admiten grupos, texto y geometría vectorial básica con estilo en cada elemento. Convierte las fuentes a trazados para el láser. El punto solar y las ayudas de lectura quedan fuera del archivo. Cada edición se conserva localmente por modelo y superficie y se suspende si cambia la configuración geométrica o geográfica. Revisa manualmente los dibujos externos y guarda una copia antes de recuperar el original.
 
+## Archivos para láser
+
+**Exportar**, y después **Todo para láser · ZIP**, descarga el interior, el exterior y los collares en SVG y en DXF. Los archivos van en milímetros, por capas y con las letras como contornos.
+
+- **Capas.** `grabado` (negro) son líneas y `cifras` (verde) se rellena. `referencia` (azul) marca los bordes, los agujeros y las ventanas, y no se graba.
+- **Exterior y collares.** Sirven con eje rotatorio. `leeme.txt` da el diámetro de cada uno.
+- **Interior.** Está visto desde dentro y necesita un láser que alcance esa cara.
+- **Sin probar** en un láser real. Prueba antes la potencia en un recorte.
+
+`dist/laser.js` es el convertidor de SunEngine ya empaquetado. Si cambia, genéralo otra vez con Node 22 o posterior:
+
+```bash
+sh tools/laser.sh ../sunengine
+```
+
 ## Registro de mecanizados
 
 En **Grabado**, selecciona el collar o el exterior del fijo para editar el motivo solar. El registro de cada superficie se mide desde el enganche, de 0° a 360°. El giro se aplica solo al dibujo. «SVG por capas» conserva el ángulo de montaje, las seis capas de Inkscape y los márgenes de las reglas. Para láser usa «SVG láser» y verifica el recorte de los trazos al cruzar el cierre.
 
-El análisis de interferencias usa una máscara rasterizada de hasta 36 píxeles/mm. La guía describe las limitaciones y el flujo de Inkscape. Pruebas de navegador en tests/taller.py, tests/registro.py y tests/doble.py con Playwright y Chromium.
+El análisis de interferencias usa una máscara rasterizada de hasta 36 píxeles/mm. La guía describe las limitaciones y el flujo de Inkscape. Pruebas de navegador en tests/taller.py, tests/registro.py, tests/doble.py y tests/laser.py con Playwright y Chromium.
 
 El visor WebGL reduce resolución y omite el rebote secundario durante los gestos. Si WebGL no está disponible utiliza Canvas 2D. La guía incluye el montaje y las limitaciones de calibración.
 
-El flujo de GitHub Actions ejecuta `tests/solar.py`, `tests/taller.py`, `tests/registro.py` y `tests/doble.py` en `develop`, en `main` y en cada pull request. Solo publica el contenido de `dist` al integrar en `main`, y únicamente si las cuatro pruebas pasan.
+El flujo de GitHub Actions ejecuta `tests/solar.py`, `tests/taller.py`, `tests/registro.py`, `tests/doble.py` y `tests/laser.py` en `develop`, en `main` y en cada pull request. Solo publica el contenido de `dist` al integrar en `main`, y únicamente si las cinco pruebas pasan.
 
 
 En SunMagic 0.8.0 la barra incluye [SunShadow](https://magiclab-coding.github.io/sunmagic/shadow/). El enlace abre el taller en la ventana principal incluso desde el anillo integrado.
