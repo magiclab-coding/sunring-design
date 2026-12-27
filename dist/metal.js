@@ -8,13 +8,21 @@ uniform float zoom,mode,clearance,split,valid,hook,shape,conic,baseAngle,sweep,p
 uniform vec3 bodyColor,bandColor;
 uniform float probe,accentPart;
 uniform sampler2D innerMap,outerMap,bandA,bandB;
-uniform float separator,lip0;uniform vec4 trackSize; // optical radius, half collar width, collar centre, window half width
+uniform float separator,lip0,viewShift;uniform vec3 outA;uniform vec2 outB; // despiece del doble: aro central, collar y aro
+uniform vec3 keySize; // medio ancho, hondo en el cuerpo, alto en los aros
+uniform vec2 slotAt; // ranura interior de cada collar
+uniform vec4 trackSize; // optical radius, half collar width, collar centre, window half width
 const float pi=3.14159265;
 float R,I,W,G,lip;
 float shell(vec3 p,float inner,float outer,float mid,float halfWidth){
  vec2 d=vec2(abs(length(p.xy)-(outer+inner)*.5)-(outer-inner)*.5,abs(p.z-mid)-halfWidth);
  float bevel=min(.20,min((outer-inner)*.18,halfWidth*.12));
  d+=bevel;return length(max(d,0.))+min(max(d.x,d.y),0.)-bevel;
+}
+// Ranura axial en el ángulo a, entre dos radios.
+float slot(vec3 p,float a,float r1,float r2,float play){
+ vec2 n=vec2(cos(a),sin(a)),q=abs(vec2(dot(p.xy,vec2(-n.y,n.x)),dot(p.xy,n)-.5*(r1+r2)))-vec2(keySize.x+play,.5*(r2-r1));
+ return length(max(q,0.))+min(max(q.x,q.y),0.);
 }
 float wire(vec3 p,vec3 a,vec3 b){vec3 v=b-a;return length(p-a-v*clamp(dot(p-a,v)/dot(v,v),0.,1.));}
 float cut(vec3 p,float a,float rad,float z,float depth){
@@ -37,31 +45,43 @@ float notch(vec3 p,float a,float z,float r){
  vec2 n=vec2(cos(a),sin(a));return max(max(abs(dot(p.xy,vec2(-n.y,n.x)))-.14,r-dot(p.xy,n)),abs(p.z-z)-.24);
 }
 vec2 scene(vec3 p){
- float body=shell(p,I,R,0.,W*.5),band=1000.;
+ float body=shell(p,I,R,0.,W*.5),band=1000.,key=1000.;
+ float extra=separator>.01?1.:0.;
+ float low=-pi*.5,slotTop=trackSize.x-clearance+keySize.z+.05;
  float dr=trackSize.x,halfBand=trackSize.y,center=trackSize.z;
  vec3 endPoint=p;
  if(mode<.5)body=max(body,-cut(p,lightRay.x,I,0.,geom.y)*.5);
  else{
-   float track=dr-clearance,seat=track-min(.28,(track-I)*.38);
+   float track=dr-clearance,seat=mode>1.5?track:track-min(.28,(track-I)*.38);
    body=min(shell(p,I,track,lip*.5,(W-lip)*.5),shell(p,I,seat,0.,W*.5));
    // El doble abre por los dos lados: aro y collar A salen hacia +Z, aro y collar B hacia -Z.
    if(mode<1.5)body=min(body,shell(p,I,R,W*.5-lip*.5,lip*.5));
    else{
-     body=min(shell(p,I,track,0.,W*.5-lip),shell(p,I,seat,0.,W*.5));
-     if(separator>.01)body=min(body,shell(p,I,R,0.,separator*.5));
+     // Chaveta de cara a cara, rebajada bajo los collares. En el despiece sale por debajo.
+     vec3 k=p;k.y+=split>.01?.3*R:0.;float az=abs(p.z);
+     body=max(shell(p,I,track,0.,W*.5),-slot(p,low,track-keySize.y-.03,R,.03));
+     key=max(slot(k,low,track-keySize.y,track+keySize.z,0.),az-W*.5);
+     key=max(key,-max(track-.05+k.y,max((extra>.5?separator*.5:-1.)-az,az-W*.5+lip)));
    }
    body=max(body,-windowCut(p,baseAngle,center,sweep));
    if(mode>1.5)body=max(body,-windowCut(p,other.z,-center,other.w));
-   vec3 q=p;q.z+=split*(mode>1.5?2.:3.);
+   vec3 q=p;q.z+=mode>1.5?outB.y:split*3.;
    float ret=shell(q,seat+.06,R,-W*.5+lip*.5,lip*.5);
+   if(mode>1.5)ret=max(ret,-slot(q,low,I,slotTop,.03));
    if(ret<body){body=ret;endPoint=q;}
    if(mode>1.5){
-     q=p;q.z-=split*2.;ret=shell(q,seat+.06,R,W*.5-lip*.5,lip*.5);
+     q=p;q.z-=outA.z;ret=shell(q,seat+.06,R,W*.5-lip*.5,lip*.5);
+     ret=max(ret,-slot(q,low,I,slotTop,.03));
      if(ret<body){body=ret;endPoint=q;}
+     if(extra>.5){
+       q=p;q.z-=outA.x;ret=shell(q,track+.06,R,0.,separator*.5);
+       ret=max(ret,-slot(q,low,I,slotTop,.03));
+       if(ret<body){body=ret;endPoint=vec3(0.,-R,0.);}
+     }
    }
-   q=p;q.z+=mode>1.5?-split:split;
+   q=p;q.z+=mode>1.5?-outA.y:split;
    band=max(shell(q,dr,dr+G,center,halfBand),-cut(q,other.x,dr,center,G)*.5);
-   if(mode>1.5){q.z+=split*2.;band=min(band,max(shell(q,dr,dr+G,-center,halfBand),-cut(q,other.y,dr,-center,G)*.5));}
+   if(mode>1.5){band=max(band,-slot(q,slotAt.x,I,slotTop,.03));q=p;q.z+=outB.x;band=min(band,max(max(shell(q,dr,dr+G,-center,halfBand),-slot(q,slotAt.y,I,slotTop,.03)),-cut(q,other.y,dr,-center,G)*.5));}
  }
  if(hook<.5&&endPoint.y>0.){float r=min(1.45,.09*W);body=max(body,r-length(vec2(endPoint.x,max(0.,W*.5-abs(endPoint.z)-.42*r))));}
  if(hook>.5){
@@ -77,6 +97,7 @@ vec2 scene(vec3 p){
    bail=min(bail,max(length(vec2(q.x,abs(q.z)-foot))-bailRadius*.58,max(R-seatDepth+.05-q.y,q.y-R-.35)));
    if(bail<min(body,band))return vec2(bail,3.);
  }
+ if(key<min(body,band))return vec2(key,4.);
  return band<body?vec2(band,2.):vec2(body,1.);
 }
 vec2 trace(vec3 o,vec3 d,float limit){
@@ -92,17 +113,17 @@ void main(){
  vec3 eye=vec3(sin(orbit.x)*cos(orbit.y),sin(orbit.y),cos(orbit.x)*cos(orbit.y));
  vec3 right=vec3(cos(orbit.x),0.,-sin(orbit.x)),up=cross(eye,right);
  vec2 uv=(gl_FragCoord.xy-panOffset-size*.5)/min(size.x,size.y);
- vec3 o=eye*geom.x*2.+right*uv.x*zoom+up*uv.y*zoom+vec3(0.,hook>.5?R*.095:-R*.06,(mode>1.5?0.:-1.5)*split);
+ vec3 o=eye*geom.x*2.+right*uv.x*zoom+up*uv.y*zoom+vec3(0.,hook>.5?R*.095:-R*.06,mode>1.5?viewShift:-1.5*split);
  vec3 d=-eye;vec2 hit=trace(o,d,geom.x*4.);
  if(probe>.5){gl_FragColor=vec4(max(hit.y,0.)/8.,0.,0.,1.);return;}
  vec3 col=mix(vec3(.035,.053,.067),vec3(.15,.185,.20),max(0.,1.-dot(uv,uv)*1.7));
  if(hit.y>.5){
    vec3 p=o+d*hit.x;vec2 e=vec2(.018,0.);
    vec3 n=normalize(vec3(scene(p+e.xyy).x-scene(p-e.xyy).x,scene(p+e.yxy).x-scene(p-e.yxy).x,scene(p+e.yyx).x-scene(p-e.yyx).x));
-   vec3 ref=reflect(d,n),tint=hit.y<1.5?bodyColor:hit.y<2.5?bandColor:bodyColor;
+   vec3 ref=reflect(d,n),tint=hit.y<1.5?bodyColor:hit.y<2.5||hit.y>3.5?bandColor:bodyColor;
    float a=atan(p.y,p.x),u=fract((a-pi*.5)/(2.*pi)+1.);
    float z=p.z;
-   if(mode>1.5){if(split>.01&&abs(p.z)>W*.5+.01&&hit.y<1.5)z-=sign(p.z)*split*2.;}
+   if(mode>1.5){if(split>.01&&abs(p.z)>W*.5+.01&&hit.y<1.5)z-=p.z<0.?-outB.y:p.z<outA.y+trackSize.z?outA.x:outA.z;}
    else if(mode>.5&&p.z< -W*.5+lip+.01&&hit.y<1.5)z+=split*3.;
    vec2 tex=vec2(u,clamp(.5-z/W,0.,1.));
    bool inside=dot(n.xy,p.xy)<-.65*I;
@@ -110,7 +131,7 @@ void main(){
    if(hit.y<1.5&&abs(n.z)<.65&&(inside||length(p.xy)>R-.25)){vec4 mark=inside?texture2D(innerMap,vec2(1.-tex.x,tex.y)):texture2D(outerMap,tex);ink=inside&&length(p.xy)>I+.12?0.:mark.a;accent=smoothstep(.15,.43,mark.r-mark.b);}
    if(hit.y>1.5&&hit.y<2.5&&abs(n.z)<.65){
      bool second=mode>1.5&&p.z<0.;
-     float moved=mode>1.5&&!second?-split:split;
+     float moved=mode<1.5?split:second?outB.x:-outA.y;
      float theta=second?other.y:other.x;
      vec2 uvBand=vec2(u,clamp(.5-(p.z+moved)/W,0.,1.));
      ink=second?texture2D(bandB,uvBand).a:texture2D(bandA,uvBand).a;
@@ -186,15 +207,21 @@ function studio(canvas){
    const bail=suspension(p);gl.uniform2fv(loc('bailPath[0]'),new Float32Array(bail.points.flat()));u('bailRadius',bail.r);u('fast',fast?1:0);
    gl.viewport(0,0,canvas.width,canvas.height);
    u('size',canvas.width,canvas.height);
-   u('panOffset',controls.panX*canvas.width/w,-controls.panY*canvas.height/h);u('orbit',yaw+(o.spinAngle||0)+(o.explode?0:(s.yaw||0)*deg),pitch);u('geom',p.d,p.t,p.w,g.bandWall);u('trackSize',g.optical,g.halfBand,g.center,g.windowHalf);u('separator',g.separator);u('lip0',(p.w-g.span)*.5);u('optics',p.ap,p.g,sunlightEngraving(p).flat,(s.hit||0)*deg);
+   u('panOffset',controls.panX*canvas.width/w,-controls.panY*canvas.height/h);u('orbit',yaw+(o.spinAngle||0)+(o.explode?0:(s.yaw||0)*deg),pitch);u('geom',p.d,p.t,p.w,g.bandWall);u('trackSize',g.optical,g.halfBand,g.center,g.windowHalf);u('separator',g.separator);u('lip0',(p.w-g.span)*.5);
+   const key=ringKey(p),slotAngle=(face,trim)=>(sunringAngle(p,p.month,face)+trim+collarSlot(p,face))*deg;
+   u('keySize',key.width/2,key.deep,key.high);u('slotAt',slotAngle('A',p.trimA),slotAngle('B',p.trimB));u('optics',p.ap,p.g,sunlightEngraving(p).flat,(s.hit||0)*deg);
    const A=sunringWindow(p),B=sunringWindow(p,'B');u('seatDepth',bail.depth);
    u('lightRay',s.angle*deg,s.targetZ,s.rg,s.z);u('other',(sunringAngle(p,p.month,'A')+p.trimA)*deg,(sunringAngle(p,p.month,'B')+p.trimB)*deg,B.center*deg,B.half*deg);u('pivot',p.pivot*deg);
    u('shape',['circular','cuadrado','ranura'].indexOf(p.shape));u('hook',['muescas','redondo','oval','triangular'].indexOf(p.hook));u('conic',Number(p.gnomon==='cónico'));
    u('clearance',g.gap);u('mode',['fijo','movil1','movil2'].indexOf(p.mode));u('valid',Number(s.valid&&o.rays));
    u('baseAngle',A.center*deg);u('sweep',A.half*deg);
-   const split=o.explode?(p.mode==='movil2'?Math.max(p.d*.5,p.w*.72):Math.max(p.d*.68,p.w*.85)):0;u('split',split);
-   const span=p.d*1.37+p.w*(p.hook==="muescas"?.24:.48)+split*(p.mode==='movil2'?4.8:2.45);
-   u('zoom',solarFrame(w,h,span,span,1.07)*Math.min(w,h)/h/(zoom*o.zoom));
+   const dual=p.mode==='movil2',out=ringSpread(p),on=o.explode?1:0;
+   const split=on*(dual?out.gap:Math.max(p.d*.68,p.w*.85));u('split',split);
+   u('outA',on*out.middle,on*out.collarA,on*out.ringA);u('outB',on*out.collarB,on*out.ringB);u('viewShift',on*out.shift);
+   const span=p.d*1.37+p.w*(p.hook==="muescas"?.24:.48)+(dual?on*(out.length-p.w):split*2.45);
+   // El despiece del doble es apaisado: se encuadra por su ancho y no como un cuadrado.
+   const tall=dual&&split?span-out.length+p.w+(p.hook==='muescas'?0:2*split):span;
+   u('zoom',solarFrame(w,h,span,tall,1.07)*Math.min(w,h)/h/(zoom*o.zoom));
    u('bodyColor',...(p.metal==='bronce'?[.84,.53,.29]:[.78,.83,.87]));u('bandColor',...(p.band==='acero'?[.8,.85,.88]:[.99,.72,.31]));
    if(probe){
      const x=Math.floor(probe.x*canvas.width),y=Math.floor(probe.y*canvas.height),v=new Uint8Array(4);

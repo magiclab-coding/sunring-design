@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const defaults={placeB:'London',latB:51.5074,lonB:-.1278,elevB:0,d:24,w:14,t:2,day:21,flourish:true,place:'Zaragoza',hook:'muescas',mode:'movil1',angle:15,referenceVersion:3,ap:.4,shape:'circular',gnomon:'cónico',g:.55,offset:14,face:'A',month:6,lat:41.6488,lon:-0.8891,elev:200,hour:10,clearance:.10,metal:'acero',band:'oro',pivot:0,trimA:0,trimB:0};
+const defaults={placeB:'London',latB:51.5074,lonB:-.1278,elevB:0,d:24,w:14,t:2,day:21,flourish:true,place:'Zaragoza',hook:'muescas',mode:'movil1',angle:15,referenceVersion:3,ap:.4,shape:'circular',gnomon:'cónico',g:.55,offset:14,face:'A',months:'auto',collars:'separados',month:6,lat:41.6488,lon:-0.8891,elev:200,hour:10,clearance:.10,metal:'acero',band:'oro',pivot:0,trimA:0,trimB:0};
 let p={...defaults};
 try{Object.assign(p,JSON.parse(localStorage.getItem('sunring-design-v1')))}catch{}
 try{
@@ -27,7 +27,7 @@ function forms(first=false){
  const opened=new Set(first?['geometry']:Array.from(document.querySelectorAll('details[open]'),x=>x.id));
  $('forms').innerHTML=`<div class="model"><button class="textbtn" data-preset="${p.mode}">↺ Medidas de referencia · Ø ${p.mode==='fijo'?23:24} mm</button></div>`+
  group('geometry','Medidas y acabado','', '<div class="fields">'+num('d','Ø exterior (mm)',20,120,.5)+num('w','Ancho (mm)',10,40,.5)+num('t','Pared total (mm)',1,5,.1)+select('hook','Colgante',{muescas:'Muescas en U',redondo:'Arco redondo',oval:'Arco oval',triangular:'Triangular'})+select('metal','Cuerpo',{acero:'Acero satinado',bronce:'Bronce'})+(p.mode==='fijo'?'':select('band','Collar',{oro:'Oro',acero:'Acero pulido'}))+'</div>')+
- group('aperture','Óptica y ajuste','','<div class="fields">'+(p.mode==='fijo'?'':num('clearance','Juego radial (mm)',.05,.30,.01))+num('angle','Ángulo base (°)',10,65,.5)+num('ap','Abertura (mm)',.3,2,.1)+select('shape','Perforación',{circular:'Circular',ranura:'Ranura',cuadrado:'Cuadrada'})+select('gnomon','Diafragma',{plano:'Plano','cónico':'Cónico'})+num('g','Espesor óptico (mm)',.1,1,.1)+(p.mode==='movil2'?select('face','Cara de lectura',{A:'Cara A',B:'Cara B'}):'')+'</div>')+
+ group('aperture','Óptica y ajuste','','<div class="fields">'+(p.mode==='fijo'?'':num('clearance','Juego radial (mm)',.05,.30,.01))+num('angle','Ángulo base (°)',10,65,.5)+num('ap','Abertura (mm)',.3,2,.1)+select('shape','Perforación',{circular:'Circular',ranura:'Ranura',cuadrado:'Cuadrada'})+select('gnomon','Diafragma',{plano:'Plano','cónico':'Cónico'})+num('g','Espesor óptico (mm)',.1,1,.1)+(p.mode==='movil2'?select('face','Cara de lectura',{A:'Cara A',B:'Cara B'})+select('collars','Collares',{separados:'Con aro central',juntos:'Juntos'})+select('months','Meses',{dos:'A los dos lados del collar',uno:'A un lado del collar'}):'')+'</div>')+
  group('location','Lugar de uso','pin','');
  station('');if(p.mode==='movil2')station('B');
  const aim=document.createElement('button');aim.className='textbtn';aim.textContent='Calcular ángulo para esta latitud';aim.onclick=()=>{
@@ -57,7 +57,13 @@ function update(){
  if(moved.length)$('result').textContent+=' · Giro manual en '+moved.map(key=>surfaces[key]).join(', ')+'. Verifica la calibración.';
  $('hour').value=minutes;
  $('aim').disabled=!s.valid;
- $('dim').textContent=options.explode?(p.mode==='movil2'?['Aro A','Collar A','Cuerpo','Collar B','Aro B']:['Cuerpo','A','Retenedor']).join(' → '):$('dim').textContent;
+ $('dim').textContent=options.explode?(p.mode==='movil2'?['Aro A','Collar A',ringGeometry(p).separator?'Aro central':'','Cuerpo','Collar B','Aro B'].filter(Boolean):['Cuerpo','A','Retenedor']).join(' → '):$('dim').textContent;
+ // Sin elegir nada, los meses siguen al aro central. Por debajo de unos 17,3 mm no cabe.
+ if(p.mode==='movil2'){
+   const g=ringGeometry(p),apart=ringGeometry({...p,collars:'separados'}).separator>0,sides=document.querySelector('[data-key=months]'),pair=document.querySelector('[data-key=collars]');
+   if(sides)sides.value=g.bothSides?'dos':'uno';
+   if(pair){pair.disabled=!apart;pair.value=g.separator?'separados':'juntos';pair.title=apart?'':'Para separarlos con un aro central hace falta más ancho.'}
+ }
  $('explode').hidden=p.mode==='fijo';
  $('explode').setAttribute('aria-pressed',!!options.explode);$('aim').setAttribute('aria-pressed',!!options.aim);
  if(tab==='pattern'){
@@ -183,14 +189,19 @@ $('file').onchange=async e=>{
 };
 function save(name,body,type){const url=URL.createObjectURL(new Blob([body],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 $('export').onclick=()=>{update();const out=$('outputs');out.replaceChildren();if(s.stale.length||s.missing.length)out.textContent=(s.stale.length?'Se usará el original en '+s.stale.join(', ')+'. ':'')+(s.missing.length?'Sin espacio en el original para '+s.missing.join(', '):'');const entry=(title,detail,action)=>{const b=document.createElement('button');b.className='outfile';b.innerHTML='<strong>'+title+'</strong><small>'+detail+'</small>';b.onclick=action;out.append(b)};
- for(const id of ["cuerpo",...(p.hook==="muescas"?[]:["colgante"]),...(p.mode==="fijo"?[]:p.mode==="movil2"?["collar_A","collar_B","retenedor_A","retenedor_B"]:["collar_A","retenedor"])])
+ entry('Todo para láser · ZIP','Cada superficie en SVG y DXF, por capas y con las letras en contornos.',async()=>{
+   try{const zip=await laserTool();save('SunRing-laser.zip',zip(laserSheets(p,s)),'application/zip')}
+   catch(err){out.prepend(err.message)}
+ });
+ for(const id of ["cuerpo",...(p.hook==="muescas"?[]:["colgante"]),...(p.mode==="fijo"?[]:p.mode==="movil2"?["collar_A","collar_B",...(ringGeometry(p).separator?["anillo_central"]:[]),"retenedor_A","retenedor_B","chaveta"]:["collar_A","retenedor"])])
  entry("Pieza · "+id,"OpenSCAD independiente, mismo origen de montaje",()=>save("sunring-"+id.toLowerCase()+".scad",window.cad(p).replace(/pieza\s*=\s*"montaje"/,'pieza="'+id+'"'),"text/plain"))
  entry("Ficha de fabricación · CSV","Cotas nominales, piezas y control dimensional",()=>{
  const rows=[["Pieza","Proceso propuesto","Control","mm"],["Cuerpo","Tornear y fresar","Diámetro exterior del conjunto",p.d],["Cuerpo","Tornear","Ancho",p.w],["Cuerpo","Tornear","Pared total",p.t],["Diafragma","Microtaladro o fresado","Abertura",p.ap],["Diafragma","Inspección óptica","Espesor",p.g],["Colgante","Verificar giro y centrado",p.hook,""]]
  if(p.mode!=="fijo")for(let k of p.mode==="movil2"?["A","B"]:["A"])rows.push(["Collar "+k,"Tornear y grabar","Juego radial objetivo",p.clearance])
  const {separator,halfBand,span}=ringGeometry(p);
- if(p.mode==="movil2")rows.push(["Collares","Tornear","Ancho",+(2*halfBand).toFixed(3)],["Aros extremos","Tornear y fijar al asiento","Ancho",+((p.w-span)/2-.035).toFixed(3)]);
- if(separator)rows.push(["Aro central","Tornear con el cuerpo","Ancho",+separator.toFixed(3)])
+ if(p.mode==="movil2")rows.push(["Collares","Tornear y ranurar por dentro","Ancho",+(2*halfBand).toFixed(3)],["Aros extremos","Tornear, ranurar y fijar","Ancho",+((p.w-span)/2-.035).toFixed(3)]);
+ if(p.mode==="movil2"){const key=ringKey(p);rows.push(["Chaveta","Fabricar 1 y rebajar bajo los collares","Ancho",+key.width.toFixed(3)],["Chaveta","","Largo",+key.length.toFixed(3)],["Chaveta","","Alto",+key.height.toFixed(3)])}
+ if(separator)rows.push(["Aro central","Tornear y ranurar","Ancho",+separator.toFixed(3)])
  save("sunring-control.csv",rows.map(r=>r.join(";")).join("\n"),"text/csv")
  })
  entry('Modelo 3D · OpenSCAD','Sólido editable en mm. Renderiza con F6 para exportar STL.',()=>save('SunRing-'+p.mode+'.scad',window.cad(p),'text/plain'));
