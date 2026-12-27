@@ -49,7 +49,7 @@ function ornament(p,key,w){
  }else if(a.style!=='ninguno'){
    if(radius<edge||a.diameter){
      // En collares justos el aro llega a las muescas de índice: se abre para no pisarlas.
-     const signs=!collar?[]:g.separator?[-1,1]:[key==='collarB'?1:-1],half=a.weight*.5;
+     const signs=!collar?[]:g.bothSides?[-1,1]:[key==='collarB'?1:-1],half=a.weight*.5;
      const open=radius+half>g.halfBand-Math.min(.65,g.halfBand*.2)-.045?Math.asin(Math.min(1,(.14+half+.06)/radius)):0;
      if(!open||!signs.length)art=`<circle r="${radius}" fill="none" stroke="#181d1e" stroke-width="${a.weight}"/>`;
      else{
@@ -77,10 +77,10 @@ function ornament(p,key,w){
          lo=Math.max(0,Math.min(t1,t2));hi=Math.min(1,Math.max(t1,t2));
        }else if(Math.abs(prev[1])>edge)hi=-1;
        // Stop rays at the index nick cut into the corresponding shoulder.
-       // With a central ring both edges carry a nick, one per half of the calendar.
+       // With months on both sides each edge carries a nick, one per half of the calendar.
        if(collar&&hi>lo){
         let stopped=false;
-        for(const sign of g.separator?[-1,1]:[key==='collarB'?1:-1]){
+        for(const sign of g.bothSides?[-1,1]:[key==='collarB'?1:-1]){
          const bound=g.halfBand-Math.min(.65,g.halfBand*.2)-a.weight*.5-.045;
          const tx=next[0]-prev[0],margin=.14+a.weight*.5+.04;
          let first=lo,last=hi;
@@ -165,7 +165,7 @@ function tooling(p,key,w,h){
    const lo=y-g.halfBand,hi=y+g.halfBand;
    limits+=rect(0,0,w,lo)+rect(0,hi,w,h-hi);
    const nick=Math.min(.65,g.halfBand*.2);
-   for(const top of g.separator?[lo,hi-nick]:[key==='collarB'?hi-nick:lo])holes+=wrap(x,.14,c=>rect(c-.14,top,.28,nick));
+   for(const top of g.bothSides?[lo,hi-nick]:[key==='collarB'?hi-nick:lo])holes+=wrap(x,.14,c=>rect(c-.14,top,.28,nick));
    refs+=line(0,y,w,y)+line(0,lo,w,lo)+line(0,hi,w,hi);
  }else if(mobile){
 

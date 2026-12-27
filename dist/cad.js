@@ -29,7 +29,9 @@ recorrido = ${number(p.offset)};
 posiciones = ${JSON.stringify(months)};
 posiciones_B = ${JSON.stringify(months.map((_,i)=>number(sunringAngle(p,i+1,"B"))))};
 mes = ${number(p.month)}; // [1:12]
-pieza = "montaje"; // [montaje,cuerpo,collar_A,collar_B,retenedor,retenedor_A,retenedor_B,colgante]
+collares = ${literal(p.collars==='juntos'?'juntos':'separados')}; // [separados,juntos] con o sin aro central
+meses = ${literal(geo.bothSides?'dos':'uno')}; // [dos,uno] lados del collar con meses
+pieza = "montaje"; // [montaje,cuerpo,collar_A,collar_B,anillo_central,retenedor,retenedor_A,retenedor_B,chaveta,colgante]
 // Holguras radiales (por lado) y axiales, adaptables al proceso.
 juego_radial = ${number(geo.gap)};
 juego_axial = ${number(geo.axialGap)};
@@ -49,11 +51,11 @@ boca=apertura/2+(diafragma=="plano" ? 0 : anillo*tan(60));
 alargo=forma=="ranura" ? 0.7*apertura : 0;
 justo=2*(boca+alargo+0.225+juego_axial);
 acero=(w-2*justo)/3;
-separador=doble && acero>=3.8 ? acero : 0; // aro central, torneado con el cuerpo
+separador=doble && collares=="separados" && acero>=3.8 ? acero : 0; // aro central, desmontable
 zona=doble ? (separador>0 ? justo : w*0.20) : w*0.32;
 span=doble ? 2*zona+separador : zona;
 labio=(w-span)/2;
-asiento=Rc-min(0.28,(Rc-Ri)*0.38);
+asiento=doble ? Rc : Rc-min(0.28,(Rc-Ri)*0.38); // en el doble, los tres aros tienen el mismo grosor
 ancho_col=zona-2*juego_axial;
 // Achata el avellanado a lo ancho si no cabe en el collar. Deja 0,12 mm de borde.
 achatado=movil && boca>apertura/2 ? max(0,min(1,(ancho_col/2-0.12-alargo-apertura/2)/(boca-apertura/2))) : 1;
@@ -129,38 +131,60 @@ module ventana(B) {
 module cuerpo(){
   difference(){
     if(movil)union(){
-      aro(Ri,Rc,-span/2,doble ? span/2 : w/2);
-      aro(Ri,asiento,-w/2,-span/2+eps);
-      if(doble)aro(Ri,asiento,span/2-eps,w/2);
-      else aro(Ri,R,span/2,w/2);
-      if(separador>0)aro(Ri,R,-separador/2,separador/2);
+      aro(Ri,Rc,doble ? -w/2 : -span/2,w/2);
+      if(!doble)aro(Ri,asiento,-w/2,-span/2+eps);
+      if(!doble)aro(Ri,R,span/2,w/2);
     }else aro(Ri,R,-w/2,w/2);
     muescas();
+    if(doble)ranura_cuerpo();
     if(movil){ventana(false);if(doble)ventana(true);}
     else perforacion(Ri,t,angulo,0);
   }
 }
+// Una sola chaveta, de cara a cara, abajo y frente al colgante. Impide que giren los tres aros.
+// Bajo los collares va rebajada. Cada collar tiene una ranura interior que la deja pasar al montar.
+// Al girar los collares a su fecha, los dientes los sujetan a lo largo y ellos retienen la chaveta.
+ch_hondo=min(0.5,0.4*(Rc-Ri));
+ch_alto=juego_radial+anillo/2-0.05;
+ch_ancho=max(1,min(2,d/30));
+// Bloque entre los radios r1 y r2, y entre z1 y z2, sobre la generatriz inferior.
+module bloque(r1,r2,z1,z2,ancho){translate([-ancho/2,-r2,z1])cube([ancho,r2-r1,z2-z1]);}
+module ranura_cuerpo(){bloque(Rc-ch_hondo-0.03,R,-w,w,ch_ancho+0.06);}
+module ranura_aro(){bloque(Ri,Rc+ch_alto+0.05,-w,w,ch_ancho+0.06);}
+function giro_ranura(B)=B ? min(-25,90-centro(B)) : max(25,90-centro(B));
+module chaveta(){difference(){
+  bloque(Rc-ch_hondo,Rc+ch_alto,-w/2,w/2,ch_ancho);
+  if(separador>0)for(lado=[0,1])mirror([0,0,lado])bloque(Rc-0.05,R,separador/2,span/2,ch_ancho+1);
+  else bloque(Rc-0.05,R,-span/2,span/2,ch_ancho+1);}}
+module anillo_central(){difference(){
+  aro(Rc+juego_encolado,R,-separador/2,separador/2);
+  ranura_aro();}}
 // El doble lleva un aro desmontable en cada extremo: A en +Z y B en -Z.
 module retenedor(A=false){difference(){
   if(A)aro(asiento+juego_encolado,R,span/2+0.035,w/2);else aro(asiento+juego_encolado,R,-w/2,-span/2-0.035);
+  if(doble)ranura_aro();
   muescas();}}
 module collar(B) {
   a=posicion(B); z=axial(B); indice=B ? -1 : 1;
   difference(){
     aro(Rg,Rg+anillo,z-ancho_col/2,z+ancho_col/2);
     perforacion(Rg,anillo,a,zopt(B));
+    if(doble)rotate([0,0,a+giro_ranura(B)+90])ranura_aro();
     // Tiny index nick at the collar edge adjacent to its fixed date scale.
-    // Con aro central hay meses a los dos lados y la muesca se repite en ambos bordes.
-    for(lado=separador>0 ? [-1,1] : [indice]) rotate([0,0,a]) translate([Rg+anillo-min(0.24,anillo/3),-0.14,
+    // Con los meses a los dos lados, la muesca se repite en ambos bordes.
+    for(lado=doble && meses=="dos" ? [-1,1] : [indice]) rotate([0,0,a]) translate([Rg+anillo-min(0.24,anillo/3),-0.14,
       lado>0 ? z+ancho_col/2-min(0.65,ancho_col*0.10) : z-ancho_col/2-eps])
       cube([0.6,0.28,min(0.65,ancho_col*0.10)+2*eps]);
   }
 }
-// En el doble, collar A y retenedor A entran por +Z, y collar B y retenedor B por -Z. En el simple todo entra por -Z.
-// Fijar solo los retenedores sobre su asiento.
+// En el doble, deslizar el aro central, los collares y los retenedores. Con todas las ranuras abajo, meter la chaveta por una cara.
+// Después girar los collares a su fecha y fijar los dos retenedores.
+// En el simple todo entra por -Z y se fija solo el retenedor sobre su asiento.
 if (pieza=="montaje" || pieza=="cuerpo") color(${literal(p.metal==='bronce'?'#B98753':'#BFC6C9')}) cuerpo();
 if (movil && (pieza=="montaje" || pieza=="collar_A")) color(${literal(p.band==='acero'?'#C4CCCE':'#DAB56D')}) collar(false);
 if (doble && (pieza=="montaje" || pieza=="collar_B")) color(${literal(p.band==='acero'?'#C4CCCE':'#DAB56D')}) collar(true);
+if (separador>0 && (pieza=="montaje" || pieza=="anillo_central")) color(${literal(p.metal==='bronce'?'#B98753':'#BFC6C9')}) anillo_central();
+if (doble && (pieza=="montaje" || pieza=="chaveta")) color("#DAB56D") chaveta();
 if (doble && (pieza=="montaje" || pieza=="retenedor_A")) color(${literal(p.metal==='bronce'?'#B98753':'#BFC6C9')}) retenedor(true);
 if (movil && (pieza=="montaje" || pieza=="retenedor" || pieza=="retenedor_B")) color(${literal(p.metal==='bronce'?'#B98753':'#BFC6C9')}) retenedor();
 `;

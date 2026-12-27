@@ -38,7 +38,7 @@ function validatedSvg(source,base,key){
 const edits={};
 function signature(p){return JSON.stringify([p.mode,p.w,p.d,p.t,p.angle,p.lat,p.lon,p.place,...(p.mode==='movil2'?[p.latB,p.lonB,p.placeB]:[]),p.hook,p.shape,p.ap,p.g,p.clearance,p.gnomon,
  // Un dibujo guardado antes de los tres aros registraba los collares en otro sitio.
- ...(p.mode==='movil2'&&ringGeometry(p).separator?['tres-aros']:[])])}
+ ...(p.mode==='movil2'&&ringGeometry(p).separator?['tres-aros',...(ringGeometry(p).bothSides?[]:['un-lado'])]:p.mode==='movil2'&&ringGeometry(p).bothSides?['dos-lados']:[])])}
 function artKey(p,k){return 'sunring-art-1-'+p.mode+'-'+k}
 function edit(p,k){
  const id=artKey(p,k);

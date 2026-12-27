@@ -40,13 +40,57 @@ with sync_playwright() as pw:
     assert [r["separator"] > 0 for r in rows if r["d"] == 24 and r["shape"] == "circular"] == [False]*4+[True]*3
     # Con la base más inclinada los dos calendarios se acercan en el aro central y aun así caben.
     assert page.evaluate("solar({...defaults,mode:'movil2',w:20,angle:35}).missing") == []
+    # Cada cara se lee por su lado: la letra de B va girada media vuelta respecto a la de A.
+    for w in (14, 18):
+        turns = page.evaluate("""w=>[...solar({...defaults,mode:'movil2',w}).calendarSvg.matchAll(/translate\\(([\\d.]+) [^)]*\\) rotate\\((-?\\d+)\\)/g)]
+          .map(m=>[+m[1]>Math.PI*12,+m[2]])""", w)
+        assert len(turns) == 24 and all(r == (90 if a else -90) for a, r in turns), turns
+    # Los tres aros tienen el mismo grosor, y en el despiece queda el mismo hueco entre todas las piezas.
+    for w in (14, 18, 28):
+        g, k, e = page.evaluate("w=>{const q={...defaults,mode:'movil2',w};return [ringGeometry(q),ringKey(q),ringSpread(q)]}", w)
+        assert g["seat"] == g["track"] and k["length"] == w and k["high"]+.05 < g["gap"]+g["bandWall"]*.51
+        steel, h = (w-g["span"])/2, g["halfBand"]
+        right = [(-w/2, w/2)]+([(e["middle"]-g["separator"]/2, e["middle"]+g["separator"]/2)] if g["separator"] else [])
+        right += [(g["center"]+e["collarA"]-h, g["center"]+e["collarA"]+h), (g["span"]/2+e["ringA"], w/2+e["ringA"])]
+        left = [(-w/2, w/2), (g["center"]+e["collarB"]-h, g["center"]+e["collarB"]+h), (g["span"]/2+e["ringB"], w/2+e["ringB"])]
+        for row in (right, left):
+            assert all(abs(b[0]-a[1]-e["gap"]) < 1e-9 for a, b in zip(row, row[1:])), row
+    # La ranura interior de los collares nunca pasa por la chaveta en ninguna fecha ni toca el agujero.
+    free = page.evaluate("""()=>{let near=360,hole=360;for(const angle of [10,15,36,65])for(const lat of [-60,-35,0,41.6,60])for(const face of ['A','B'])for(let m=1;m<=12;m++){
+      const q={...defaults,mode:'movil2',w:18,angle,lat,latB:lat},turn=collarSlot(q,face);
+      near=Math.min(near,Math.abs(((sunringAngle(q,m,face)+turn+90)%360+540)%360-180));hole=Math.min(hole,Math.abs(turn))}return [near,hole]}""")
+    assert free[0] > 45 and free[1] >= 25, free
+    # Con los meses a un lado, los doce caben en el aro del extremo.
+    for w in (18, 20, 28):
+        one = page.evaluate("w=>{const q={...defaults,mode:'movil2',w,months:'uno'},r=solar(q);return [r.missing,ringGeometry(q).bothSides,(r.calendarSvg.match(/rotate\\(-?90\\)/g)||[]).length]}", w)
+        assert one[0] == [] and one[1] is False and one[2] == 24, one
+        assert page.evaluate("w=>['dos','uno'].map(months=>solar({...defaults,mode:'movil2',w,months}).calendarSvg)", w)[0] != page.evaluate("w=>solar({...defaults,mode:'movil2',w,months:'uno'}).calendarSvg", w)
+    # Collares juntos: los doce meses de cada cara caben a uno y a dos lados, a dos también con la base inclinada.
+    for w, angle, months in [(w, a, m) for w in (14, 18, 20, 28) for a, m in ((15, "uno"), (15, "dos"), (35, "dos"))]:
+        r = page.evaluate("""([w,angle,months])=>{const q={...defaults,mode:'movil2',w,angle,months,collars:'juntos'},r=solar(q),g=ringGeometry(q);
+          return [r.missing,g.separator,g.bothSides,(r.calendarSvg.match(/rotate\\(-?90\\)/g)||[]).length]}""", [w, angle, months])
+        assert r == [[], 0, months == "dos", 24], (w, angle, months, r)
     choose_mode(page, "movil2")
     page.fill("[data-key=w]", "20")
     page.wait_for_function("p.w===20")
+    value = lambda key: page.input_value(f"[data-key={key}]")
+    assert (value("months"), value("collars")) == ("dos", "separados")
+    page.fill("[data-key=w]", "14")
+    page.wait_for_function("document.querySelector('[data-key=collars]').disabled")
+    assert (value("months"), value("collars")) == ("uno", "juntos")
+    page.fill("[data-key=w]", "20")
+    page.wait_for_function("!document.querySelector('[data-key=collars]').disabled")
+    page.click("#aperture summary")
+    page.select_option("[data-key=collars]", "juntos")
+    page.wait_for_function("document.querySelector('[data-key=months]').value==='uno'")
+    page.select_option("[data-key=months]", "dos")
+    page.wait_for_function("p.months==='dos'&&ringGeometry(p).bothSides&&!ringGeometry(p).separator")
+    page.select_option("[data-key=collars]", "separados")
+    page.wait_for_function("ringGeometry(p).separator>0")
     page.click("#explode")
-    page.wait_for_function("$('warnings').textContent.includes('Cuerpo con aro central')")
+    page.wait_for_function("$('warnings').textContent.includes('Aro central')")
     page.click("#export")
-    for part in ["cuerpo", "collar_A", "collar_B", "retenedor_A", "retenedor_B"]:
+    for part in ["cuerpo", "collar_A", "collar_B", "anillo_central", "retenedor_A", "retenedor_B", "chaveta"]:
         assert page.get_by_text("Pieza · "+part, exact=True).count() == 1, part
     assert not errors, errors
     browser.close()

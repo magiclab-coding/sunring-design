@@ -1,4 +1,4 @@
-# SunRing Design · 0.12.0
+# SunRing Design · 0.13.0
 
 Arrastra para girar, usa la rueda para ampliar y el botón central o la mano para desplazar. En pantallas táctiles, desliza en vertical para recorrer la página, empieza en horizontal o mantén pulsado para girar, y usa dos dedos para desplazar y ampliar. El doble toque recupera la vista inicial.
 
@@ -21,9 +21,12 @@ Apoyar la cadena en las dos muescas de los cantos. El móvil simple reserva el 3
 ### Móvil doble
 
 - **Collares:** desde unos 17,3 mm de ancho, cada collar mide lo que pide el avellanado de su agujero, 2,76 mm con la abertura de 0,4 mm. Una abertura mayor los ensancha.
-- **Aros de acero:** el resto del ancho se reparte en tres aros iguales, de 3,8 mm como mínimo. El central se tornea con el cuerpo.
-- **Calendario:** con aro central, cada collar tiene de julio a diciembre a un lado y de enero a junio al otro, con una muesca de índice en cada borde. Sin aro central, los doce meses van en el aro del extremo.
-- **Montaje:** el collar A y su retenedor entran por +Z, y el collar B y el suyo por −Z. Alinea las muescas de suspensión y fija solo los dos retenedores.
+- **Aros de acero:** el resto del ancho se reparte en tres aros iguales, de 3,8 mm como mínimo. Tienen también el mismo grosor y los tres se desmontan.
+- **Calendario:** la opción «Meses» los pone a los dos lados de cada collar o a uno solo. A los dos lados, julio a diciembre queda en uno y enero a junio en el otro, con una muesca de índice en cada borde. A un lado, los doce van en el aro del extremo.
+- **Collares juntos:** la opción «Collares» quita el aro central. Con los meses a los dos lados, el segundo medio año va en el aro opuesto y se lee por encima del otro collar.
+- **Chaveta:** una sola, de una cara circular a la otra, abajo y frente al colgante. Encaja en el cuerpo y en los tres aros de acero, y no se ve por fuera salvo en las dos caras. Bajo los collares va rebajada para que giren.
+- **Montaje:** desliza por +Z el aro central, el collar A y su retenedor. Por −Z entran el collar B y el suyo. Pon abajo la ranura interior de los collares, mete la chaveta por una cara y gira los collares a su fecha.
+- **Desmontaje:** con los collares en su fecha, la chaveta no puede salir. Los dos retenedores se fijan con apriete o con un adhesivo reversible.
 - **Anillos estrechos:** si el avellanado no cabe en el collar, se achata a lo ancho y deja 0,12 mm de borde. A lo largo conserva los 60°.
 
 El ancho admite 10 mm y la pared radial **total** admite 1 mm, incluido el collar. En el móvil simple, introducir el collar desde el extremo abierto. Alinear las muescas y fijar el retenedor sobre su asiento. El diseño propone 0,10 mm de juego radial por lado y 0,06 mm radial en el asiento para adhesivo. A 10 mm de ancho, el juego axial nominal en cada extremo del collar es 0,06 mm. Comprobar tolerancias, recubrimiento, ajuste y resistencia en una muestra del material elegido.
@@ -36,15 +39,30 @@ En el patrón el eje X mide el arco desde +Y, horario en el interior y antihorar
 
 En **Grabado** descarga cada superficie por separado. Conserva el tamaño de página en milímetros y el viewBox. Vuelve a importar un SVG simple de hasta 1,5 MB en la misma superficie. Se admiten grupos, texto y geometría vectorial básica con estilo en cada elemento. Convierte las fuentes a trazados para el láser. El punto solar y las ayudas de lectura quedan fuera del archivo. Cada edición se conserva localmente por modelo y superficie y se suspende si cambia la configuración geométrica o geográfica. Revisa manualmente los dibujos externos y guarda una copia antes de recuperar el original.
 
+## Archivos para láser
+
+**Exportar**, y después **Todo para láser · ZIP**, descarga el interior, el exterior y los collares en SVG y en DXF. Los archivos van en milímetros, por capas y con las letras como contornos.
+
+- **Capas.** `grabado` (negro) son líneas y `cifras` (verde) se rellena. `referencia` (azul) marca los bordes, los agujeros y las ventanas, y no se graba.
+- **Exterior y collares.** Sirven con eje rotatorio. `leeme.txt` da el diámetro de cada uno.
+- **Interior.** Está visto desde dentro y necesita un láser que alcance esa cara.
+- **Sin probar** en un láser real. Prueba antes la potencia en un recorte.
+
+`dist/laser.js` es el convertidor de SunEngine ya empaquetado. Si cambia, genéralo otra vez con Node 22 o posterior:
+
+```bash
+sh tools/laser.sh ../sunengine
+```
+
 ## Registro de mecanizados
 
 En **Grabado**, selecciona el collar o el exterior del fijo para editar el motivo solar. El registro de cada superficie se mide desde el enganche, de 0° a 360°. El giro se aplica solo al dibujo. «SVG por capas» conserva el ángulo de montaje, las seis capas de Inkscape y los márgenes de las reglas. Para láser usa «SVG láser» y verifica el recorte de los trazos al cruzar el cierre.
 
-El análisis de interferencias usa una máscara rasterizada de hasta 36 píxeles/mm. La guía describe las limitaciones y el flujo de Inkscape. Pruebas de navegador en tests/taller.py, tests/registro.py y tests/doble.py con Playwright y Chromium.
+El análisis de interferencias usa una máscara rasterizada de hasta 36 píxeles/mm. La guía describe las limitaciones y el flujo de Inkscape. Pruebas de navegador en tests/taller.py, tests/registro.py, tests/doble.py y tests/laser.py con Playwright y Chromium.
 
 El visor WebGL reduce resolución y omite el rebote secundario durante los gestos. Si WebGL no está disponible utiliza Canvas 2D. La guía incluye el montaje y las limitaciones de calibración.
 
-El flujo de GitHub Actions ejecuta `tests/solar.py`, `tests/taller.py`, `tests/registro.py` y `tests/doble.py` en `develop`, en `main` y en cada pull request. Solo publica el contenido de `dist` al integrar en `main`, y únicamente si las cuatro pruebas pasan.
+El flujo de GitHub Actions ejecuta `tests/solar.py`, `tests/taller.py`, `tests/registro.py`, `tests/doble.py` y `tests/laser.py` en `develop`, en `main` y en cada pull request. Solo publica el contenido de `dist` al integrar en `main`, y únicamente si las cinco pruebas pasan.
 
 
 En SunMagic 0.8.0 la barra incluye [SunShadow](https://magiclab-coding.github.io/sunmagic/shadow/). El enlace abre el taller en la ventana principal incluso desde el anillo integrado.
