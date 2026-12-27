@@ -47,7 +47,17 @@ function ornament(p,key,w){
    const side=a.length||edge*2;
    art=`<g fill="black" stroke="none" transform="rotate(${a.phase}) scale(${side}) translate(-.5 -.5)">${a.custom}</g>`;
  }else if(a.style!=='ninguno'){
-   if(radius<edge||a.diameter)art=`<circle r="${radius}" fill="none" stroke="#181d1e" stroke-width="${a.weight}"/>`;
+   if(radius<edge||a.diameter){
+     // En collares justos el aro llega a las muescas de índice: se abre para no pisarlas.
+     const signs=!collar?[]:g.separator?[-1,1]:[key==='collarB'?1:-1],half=a.weight*.5;
+     const open=radius+half>g.halfBand-Math.min(.65,g.halfBand*.2)-.045?Math.asin(Math.min(1,(.14+half+.06)/radius)):0;
+     if(!open||!signs.length)art=`<circle r="${radius}" fill="none" stroke="#181d1e" stroke-width="${a.weight}"/>`;
+     else{
+       const at=t=>roundMM(radius*Math.cos(t))+' '+roundMM(radius*Math.sin(t));
+       const gaps=signs.map(sign=>sign*Math.PI/2),arcs=gaps.map((t,i)=>[t+open,(gaps[i+1]??gaps[0]+2*Math.PI)-open]);
+       art=arcs.map(([from,to])=>`<path d="M${at(from)}A${radius} ${radius} 0 ${to-from>Math.PI?1:0} 1 ${at(to)}" fill="none" stroke="#181d1e" stroke-width="${a.weight}"/>`).join('');
+     }
+   }
    for(let j=0;j<a.count;j++){
      const alt=a.style==='alternos'&&j%2;
      const t=(a.phase+360*j/a.count)*Math.PI/180;
