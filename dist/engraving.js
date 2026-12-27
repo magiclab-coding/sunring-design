@@ -52,10 +52,18 @@ function engravedSheet(radius,width){
     }
     missing.push(str);return null;
   }
+  // Prueba un grupo de rótulos y lo retira entero si alguno no cabe.
+  function attempt(draw){
+    const before=[art,boxes,missing].map(list=>list.length);
+    draw();
+    if(missing.length===before[2])return true;
+    [art,boxes,missing].forEach((list,i)=>{list.length=before[i]});
+    return false;
+  }
   function svg(title,key){
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(length)}mm" height="${width}mm" data-sunring="${key}" viewBox="0 0 ${n(length)} ${width}"><title>SunRing · ${title}</title><g fill="none" stroke="#181d1e" stroke-linecap="round">${art.join('')}</g></svg>`;
   }
-  return {length,line,label,block,svg,boxes,missing};
+  return {length,line,label,block,attempt,svg,boxes,missing};
 }
 
 function ringEngravings(p,calculate,angle){
@@ -139,32 +147,40 @@ function ringEngravings(p,calculate,angle){
     for(;left<stop-.1;left+=inner.length*.4)inner.line(left,y,Math.min(stop,left+inner.length*.4),y,.032);
   }
   const slots=[];
+  // Con aro central cada collar tiene medio año a cada lado, como el móvil simple.
+  // Los dos calendarios comparten ese aro: suelen ocupar arcos distintos y, si se cruzan, se reparten el ancho.
+  const split=dual&&g.separator>0,packed=dual&&!split,A=sunringWindow(p),B=sunringWindow(p,'B');
+  const clear=Math.abs(((A.lo+A.hi-B.lo-B.hi)/2%360+540)%360-180)>(A.hi-A.lo+B.hi-B.lo)/2+12;
   if(!fixed)for(const [i,face] of faces.entries()){
     for(const side of [-1,1]){
-      const dir=dual?(i?1:-1):side,edge=w/2+dir*g.span/2,depth=(w-g.span)/2;
-      const lane=dual?(side<0?.32:.77):.625;
+      const dir=packed?(i?1:-1):side,middle=split&&dir===(i?-1:1);
+      const edge=w/2+(split?(i?1:-1)*g.center+dir*(g.span-g.separator)/4:dir*g.span/2);
+      const depth=(w-g.span)/2*(middle&&!clear?.5:1);
+      const lane=packed?(side<0?.32:.77):.625;
       const first=side>0?1:7;
       for(let m=first;m<first+6;m++){
         const at=d=>ringArc(angle(p,sunringDate(m,d),face),g.outer);
         for(const day of [1,5,10,15,20,25]){
-          const x=at(day),from=dual?(side<0?0:.50):0;
-          const tick=day===1?(dual?.135:.31):day===15?(dual?.09:.21):(dual?.05:.115);
+          const x=at(day),from=packed?(side<0?0:.50):0;
+          const tick=day===1?(packed?.135:.31):day===15?(packed?.09:.21):(packed?.05:.115);
           outer.line(x,edge+dir*(depth*from+.095),x,edge+dir*(depth*(from+tick)+.095),day===1?.105:.065);
         }
         if(m===6||m===12){
           // Longer twin graduation at the approximate solstice.
-          const x=at(21),base=dual&&side>0?.5:0;
-          for(const dx of [-.055,.055])outer.line(x+dx,edge+dir*(depth*base+.095),x+dx,edge+dir*(depth*(base+(dual?.155:.345))+.095),.045);
+          const x=at(21),base=packed&&side>0?.5:0;
+          for(const dx of [-.055,.055])outer.line(x+dx,edge+dir*(depth*base+.095),x+dx,edge+dir*(depth*(base+(packed?.155:.345))+.095),.045);
         }
         slots.push({m,face,x:at(15),y:edge+dir*depth*lane,edge,dir,depth});
       }
     }
   }
-  for(const {m,face,x,y,edge,dir,depth} of slots){
-    const size=Math.min(1.22,depth*(dual?.145:.245)),zone=dir<0?[0,edge]:[edge,w];
+  // Todos los meses llevan la misma letra: la mayor con la que caben los doce.
+  const months=factor=>{for(const {m,face,x,y,edge,dir,depth} of slots){
+    const size=factor*Math.min(1.22,depth*(packed?.145:.245)),zone=dir<0?[edge-depth,edge]:[edge,edge+depth];
     const label=outer.label(ringMonthNames[m-1],x,y,size,90,{dir:m<=6?-1:1,range:1.65,zone,uniform:true});
     calendarLabels[face+m]={...(label||{x,y}),edge,dir};
-  }
+  }};
+  if(![1,.93,.86,.79,.72].some(factor=>outer.attempt(()=>months(factor))))months(1);
   const bandR=g.optical+g.bandWall;
   const bandSvg=faces.map(face=>{
     const sheet=engravedSheet(bandR,w);
