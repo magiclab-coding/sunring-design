@@ -147,9 +147,9 @@ function ringEngravings(p,calculate,angle){
     for(;left<stop-.1;left+=inner.length*.4)inner.line(left,y,Math.min(stop,left+inner.length*.4),y,.032);
   }
   const slots=[];
-  // Con aro central cada collar tiene medio año a cada lado, como el móvil simple.
+  // Con los meses a los dos lados, cada collar tiene medio año a cada lado, como el móvil simple.
   // Los dos calendarios comparten ese aro: suelen ocupar arcos distintos y, si se cruzan, se reparten el ancho.
-  const split=dual&&g.separator>0,packed=dual&&!split,A=sunringWindow(p),B=sunringWindow(p,'B');
+  const split=dual&&g.bothSides,packed=dual&&!split,A=sunringWindow(p),B=sunringWindow(p,'B');
   const clear=Math.abs(((A.lo+A.hi-B.lo-B.hi)/2%360+540)%360-180)>(A.hi-A.lo+B.hi-B.lo)/2+12;
   if(!fixed)for(const [i,face] of faces.entries()){
     for(const side of [-1,1]){

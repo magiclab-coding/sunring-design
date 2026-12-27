@@ -45,9 +45,29 @@ with sync_playwright() as pw:
         turns = page.evaluate("""w=>[...solar({...defaults,mode:'movil2',w}).calendarSvg.matchAll(/translate\\(([\\d.]+) [^)]*\\) rotate\\((-?\\d+)\\)/g)]
           .map(m=>[+m[1]>Math.PI*12,+m[2]])""", w)
         assert len(turns) == 24 and all(r == (90 if a else -90) for a, r in turns), turns
+    # Los tres aros tienen el mismo grosor, y en el despiece queda el mismo hueco entre todas las piezas.
+    for w in (14, 18, 28):
+        g, k, e = page.evaluate("w=>{const q={...defaults,mode:'movil2',w};return [ringGeometry(q),ringKeys(q),ringSpread(q)]}", w)
+        assert g["seat"] == g["track"] and k["z"]+k["length"]/2 < w/2 and k["z"]-k["length"]/2 > g["span"]/2
+        steel, h = (w-g["span"])/2, g["halfBand"]
+        right = [(-w/2, w/2)]+([(e["middle"]-g["separator"]/2, e["middle"]+g["separator"]/2)] if g["separator"] else [])
+        right += [(g["center"]+e["collarA"]-h, g["center"]+e["collarA"]+h), (g["span"]/2+e["ringA"], w/2+e["ringA"])]
+        left = [(-w/2, w/2), (g["center"]+e["collarB"]-h, g["center"]+e["collarB"]+h), (g["span"]/2+e["ringB"], w/2+e["ringB"])]
+        for row in (right, left):
+            assert all(abs(b[0]-a[1]-e["gap"]) < 1e-9 for a, b in zip(row, row[1:])), row
+    # Con los meses a un lado, los doce caben en el aro del extremo.
+    for w in (18, 20, 28):
+        one = page.evaluate("w=>{const q={...defaults,mode:'movil2',w,months:'uno'},r=solar(q);return [r.missing,ringGeometry(q).bothSides,(r.calendarSvg.match(/rotate\\(-?90\\)/g)||[]).length]}", w)
+        assert one[0] == [] and one[1] is False and one[2] == 24, one
+        assert page.evaluate("w=>['dos','uno'].map(months=>solar({...defaults,mode:'movil2',w,months}).calendarSvg)", w)[0] != page.evaluate("w=>solar({...defaults,mode:'movil2',w,months:'uno'}).calendarSvg", w)
     choose_mode(page, "movil2")
     page.fill("[data-key=w]", "20")
     page.wait_for_function("p.w===20")
+    assert page.input_value("[data-key=months]") == "dos" and page.is_enabled("[data-key=months]")
+    page.fill("[data-key=w]", "14")
+    page.wait_for_function("document.querySelector('[data-key=months]').disabled")
+    page.fill("[data-key=w]", "20")
+    page.wait_for_function("!document.querySelector('[data-key=months]').disabled")
     page.click("#explode")
     page.wait_for_function("$('warnings').textContent.includes('Aro central')")
     page.click("#export")

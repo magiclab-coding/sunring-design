@@ -16,17 +16,34 @@ function ringGeometry(p){
   }
   const span=dual?2*collar+separator:collar,halfBand=collar*.5-axialGap;
   const center=dual?(collar+separator)*.5:0;
-  return {outer,inner,optical,track,bandWall,gap,span,separator,center,halfBand,axialGap,
-    seat:track-Math.min(.28,(track-inner)*.38),notch:Math.min(1.45,p.w*.09),
+  // Los meses van a los dos lados de cada collar solo si hay aro central y no se pide lo contrario.
+  const bothSides=separator>0&&p.months!=='uno';
+  return {outer,inner,optical,track,bandWall,gap,span,separator,bothSides,center,halfBand,axialGap,
+    // En el doble los tres aros de acero apoyan en el mismo diámetro y tienen el mismo grosor.
+    seat:dual?track:track-Math.min(.28,(track-inner)*.38),notch:Math.min(1.45,p.w*.09),
     windowHalf:halfBand-.10};
 }
+// Despiece del doble: cuánto sale cada pieza para que el hueco entre vecinas sea siempre el mismo.
+// Hacia +Z salen el aro central, el collar A y el aro A. Hacia -Z, el collar B y el aro B.
+function ringSpread(p){
+  const g=ringGeometry(p),gap=.42*p.d,half=p.w/2;
+  const beyond=edge=>{
+    const collar=edge+gap+g.halfBand-g.center,end=edge+gap+2*g.halfBand+gap-g.span/2;
+    return {collar,end,edge:end+half};
+  };
+  const middle=g.separator?half+gap+g.separator/2:0;
+  const a=beyond(g.separator?middle+g.separator/2:half),b=beyond(half);
+  return {gap,middle:g.separator?middle:a.end,collarA:a.collar,ringA:a.end,collarB:b.collar,ringB:b.end,
+    length:a.edge+b.edge,shift:(a.edge-b.edge)/2};
+}
 // Chavetas del doble: una por aro de acero, todas iguales, abajo y frente al colgante.
-// deep entra en el cuerpo y high en el aro. El ajuste deja 0,03 mm por lado y 0,05 mm encima.
+// Entran desde fuera, cruzan el aro y encajan en el cuerpo: sujetan el giro y la salida.
+// deep entra en el cuerpo y high llega a 0,03 mm de la superficie. Ajuste de 0,03 mm por lado.
 function ringKeys(p){
   const g=ringGeometry(p),steel=(p.w-g.span)/2;
-  const deep=Math.min(.5,.4*(g.seat-g.inner)),high=Math.min(.35,.5*(g.outer-g.track-.06));
+  const deep=Math.min(.5,.4*(g.seat-g.inner)),high=g.outer-g.track-.03;
   const width=Math.max(1,Math.min(2,p.d/30)),length=Math.min(6,steel*.5);
-  return {deep,high,width,length,height:deep+.06+high-.05,z:g.span/2+.4+length/2};
+  return {deep,high,width,length,height:deep+high,z:(p.w+g.span)/4};
 }
 function sunlightEngraving(p){
   const g=ringGeometry(p),depth=p.mode==='fijo'?p.t:g.bandWall;

@@ -8,7 +8,8 @@ uniform float zoom,mode,clearance,split,valid,hook,shape,conic,baseAngle,sweep,p
 uniform vec3 bodyColor,bandColor;
 uniform float probe,accentPart;
 uniform sampler2D innerMap,outerMap,bandA,bandB;
-uniform float separator,lip0,keyZ;uniform vec4 keySize; // medio ancho, hondo en el cuerpo, alto en el aro, medio largo
+uniform float separator,lip0,keyZ,viewShift;uniform vec3 outA;uniform vec2 outB; // despiece del doble: aro central, collar y aro
+uniform vec4 keySize; // medio ancho, hondo en el cuerpo, alto en el aro, medio largo
 uniform vec4 trackSize; // optical radius, half collar width, collar centre, window half width
 const float pi=3.14159265;
 float R,I,W,G,lip;
@@ -21,6 +22,11 @@ float shell(vec3 p,float inner,float outer,float mid,float halfWidth){
 float block(vec3 p,float r1,float r2,float z1,float z2){
  vec3 q=abs(p-vec3(0.,-.5*(r1+r2),.5*(z1+z2)))-vec3(keySize.x,.5*(r2-r1),.5*(z2-z1));
  return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.);
+}
+// Las dos chavetas de los extremos y, si hay aro central, la suya.
+float keys(vec3 p,float r1,float r2,float l,float middle){
+ float ends=block(vec3(p.xy,abs(p.z)),r1,r2,keyZ-l,keyZ+l);
+ return middle>.5?min(ends,block(p,r1,r2,-l,l)):ends;
 }
 float wire(vec3 p,vec3 a,vec3 b){vec3 v=b-a;return length(p-a-v*clamp(dot(p-a,v)/dot(v,v),0.,1.));}
 float cut(vec3 p,float a,float rad,float z,float depth){
@@ -49,42 +55,36 @@ vec2 scene(vec3 p){
  vec3 endPoint=p;
  if(mode<.5)body=max(body,-cut(p,lightRay.x,I,0.,geom.y)*.5);
  else{
-   float track=dr-clearance,seat=track-min(.28,(track-I)*.38);
+   float track=dr-clearance,seat=mode>1.5?track:track-min(.28,(track-I)*.38);
    body=min(shell(p,I,track,lip*.5,(W-lip)*.5),shell(p,I,seat,0.,W*.5));
    // El doble abre por los dos lados: aro y collar A salen hacia +Z, aro y collar B hacia -Z.
    if(mode<1.5)body=min(body,shell(p,I,R,W*.5-lip*.5,lip*.5));
    else{
-     body=min(shell(p,I,track,0.,W*.5-lip),shell(p,I,seat,0.,W*.5));
-     if(split>.01){
-       float l=keySize.w,drop=.3*R;vec3 k=p;k.y+=drop;
-       body=max(body,-block(p,seat-keySize.y,R,keyZ-l,keyZ+l));
-       body=max(body,-block(p,seat-keySize.y,R,-keyZ-l,-keyZ+l));
-       key=min(block(k,seat-keySize.y,seat+keySize.z,keyZ-l,keyZ+l),block(k,seat-keySize.y,seat+keySize.z,-keyZ-l,-keyZ+l));
-       if(extra>.5){
-         body=max(body,-block(p,track-keySize.y,R,-l,l));
-         key=min(key,block(k,track-keySize.y,track+keySize.z,-l,l));
-       }
-     }
+     // Las chavetas son pasantes: se ven a ras por fuera, y en el despiece salen por debajo.
+     body=shell(p,I,track,0.,W*.5);
+     float l=keySize.w,r1=track-keySize.y,r2=track+keySize.z;vec3 k=p;k.y+=split>.01?.3*R:0.;
+     body=max(body,-keys(p,r1,R+1.,l+.03,extra));
+     key=max(keys(k,r1,R+.02,l,extra),length(k.xy)-r2);
    }
    body=max(body,-windowCut(p,baseAngle,center,sweep));
    if(mode>1.5)body=max(body,-windowCut(p,other.z,-center,other.w));
-   vec3 q=p;q.z+=split*(mode>1.5?2.:3.);
+   vec3 q=p;q.z+=mode>1.5?outB.y:split*3.;
    float ret=shell(q,seat+.06,R,-W*.5+lip*.5,lip*.5);
-   if(mode>1.5&&split>.01)ret=max(ret,-block(q,I,seat+.06+keySize.z,-keyZ-keySize.w-.2,0.));
+   if(mode>1.5)ret=max(ret,-keys(q,I,R+1.,keySize.w+.03,0.));
    if(ret<body){body=ret;endPoint=q;}
    if(mode>1.5){
-     q=p;q.z-=split*(2.+extra);ret=shell(q,seat+.06,R,W*.5-lip*.5,lip*.5);
-     if(split>.01)ret=max(ret,-block(q,I,seat+.06+keySize.z,0.,keyZ+keySize.w+.2));
+     q=p;q.z-=outA.z;ret=shell(q,seat+.06,R,W*.5-lip*.5,lip*.5);
+     ret=max(ret,-keys(q,I,R+1.,keySize.w+.03,0.));
      if(ret<body){body=ret;endPoint=q;}
      if(extra>.5){
-       q=p;q.z-=split;ret=shell(q,track+.06,R,0.,separator*.5);
-       if(split>.01)ret=max(ret,-block(q,I,track+.06+keySize.z,-W,W));
+       q=p;q.z-=outA.x;ret=shell(q,track+.06,R,0.,separator*.5);
+       ret=max(ret,-block(q,I,R+1.,-keySize.w-.03,keySize.w+.03));
        if(ret<body){body=ret;endPoint=vec3(0.,-R,0.);}
      }
    }
-   q=p;q.z+=mode>1.5?-split*(1.+extra):split;
+   q=p;q.z+=mode>1.5?-outA.y:split;
    band=max(shell(q,dr,dr+G,center,halfBand),-cut(q,other.x,dr,center,G)*.5);
-   if(mode>1.5){q.z+=split*(2.+extra);band=min(band,max(shell(q,dr,dr+G,-center,halfBand),-cut(q,other.y,dr,-center,G)*.5));}
+   if(mode>1.5){q=p;q.z+=outB.x;band=min(band,max(shell(q,dr,dr+G,-center,halfBand),-cut(q,other.y,dr,-center,G)*.5));}
  }
  if(hook<.5&&endPoint.y>0.){float r=min(1.45,.09*W);body=max(body,r-length(vec2(endPoint.x,max(0.,W*.5-abs(endPoint.z)-.42*r))));}
  if(hook>.5){
@@ -116,7 +116,7 @@ void main(){
  vec3 eye=vec3(sin(orbit.x)*cos(orbit.y),sin(orbit.y),cos(orbit.x)*cos(orbit.y));
  vec3 right=vec3(cos(orbit.x),0.,-sin(orbit.x)),up=cross(eye,right);
  vec2 uv=(gl_FragCoord.xy-panOffset-size*.5)/min(size.x,size.y);
- vec3 o=eye*geom.x*2.+right*uv.x*zoom+up*uv.y*zoom+vec3(0.,hook>.5?R*.095:-R*.06,(mode>1.5?(separator>.01?.5:0.):-1.5)*split);
+ vec3 o=eye*geom.x*2.+right*uv.x*zoom+up*uv.y*zoom+vec3(0.,hook>.5?R*.095:-R*.06,mode>1.5?viewShift:-1.5*split);
  vec3 d=-eye;vec2 hit=trace(o,d,geom.x*4.);
  if(probe>.5){gl_FragColor=vec4(max(hit.y,0.)/8.,0.,0.,1.);return;}
  vec3 col=mix(vec3(.035,.053,.067),vec3(.15,.185,.20),max(0.,1.-dot(uv,uv)*1.7));
@@ -126,7 +126,7 @@ void main(){
    vec3 ref=reflect(d,n),tint=hit.y<1.5?bodyColor:hit.y<2.5||hit.y>3.5?bandColor:bodyColor;
    float a=atan(p.y,p.x),u=fract((a-pi*.5)/(2.*pi)+1.);
    float z=p.z;
-   if(mode>1.5){if(split>.01&&abs(p.z)>W*.5+.01&&hit.y<1.5)z-=p.z<0.?-2.*split:separator<.01?2.*split:p.z<1.9*split?split:3.*split;}
+   if(mode>1.5){if(split>.01&&abs(p.z)>W*.5+.01&&hit.y<1.5)z-=p.z<0.?-outB.y:p.z<outA.y+trackSize.z?outA.x:outA.z;}
    else if(mode>.5&&p.z< -W*.5+lip+.01&&hit.y<1.5)z+=split*3.;
    vec2 tex=vec2(u,clamp(.5-z/W,0.,1.));
    bool inside=dot(n.xy,p.xy)<-.65*I;
@@ -134,7 +134,7 @@ void main(){
    if(hit.y<1.5&&abs(n.z)<.65&&(inside||length(p.xy)>R-.25)){vec4 mark=inside?texture2D(innerMap,vec2(1.-tex.x,tex.y)):texture2D(outerMap,tex);ink=inside&&length(p.xy)>I+.12?0.:mark.a;accent=smoothstep(.15,.43,mark.r-mark.b);}
    if(hit.y>1.5&&hit.y<2.5&&abs(n.z)<.65){
      bool second=mode>1.5&&p.z<0.;
-     float moved=mode>1.5&&!second?-split*(separator>.01?2.:1.):split;
+     float moved=mode<1.5?split:second?outB.x:-outA.y;
      float theta=second?other.y:other.x;
      vec2 uvBand=vec2(u,clamp(.5-(p.z+moved)/W,0.,1.));
      ink=second?texture2D(bandB,uvBand).a:texture2D(bandA,uvBand).a;
@@ -217,8 +217,10 @@ function studio(canvas){
    u('shape',['circular','cuadrado','ranura'].indexOf(p.shape));u('hook',['muescas','redondo','oval','triangular'].indexOf(p.hook));u('conic',Number(p.gnomon==='cónico'));
    u('clearance',g.gap);u('mode',['fijo','movil1','movil2'].indexOf(p.mode));u('valid',Number(s.valid&&o.rays));
    u('baseAngle',A.center*deg);u('sweep',A.half*deg);
-   const split=o.explode?(p.mode==='movil2'?Math.max(p.d*.5,p.w*.72):Math.max(p.d*.68,p.w*.85)):0;u('split',split);
-   const span=p.d*1.37+p.w*(p.hook==="muescas"?.24:.48)+split*(p.mode==='movil2'?(g.separator?5.8:4.8):2.45);
+   const dual=p.mode==='movil2',out=ringSpread(p),on=o.explode?1:0;
+   const split=on*(dual?out.gap:Math.max(p.d*.68,p.w*.85));u('split',split);
+   u('outA',on*out.middle,on*out.collarA,on*out.ringA);u('outB',on*out.collarB,on*out.ringB);u('viewShift',on*out.shift);
+   const span=p.d*1.37+p.w*(p.hook==="muescas"?.24:.48)+(dual?on*(out.length-p.w):split*2.45);
    u('zoom',solarFrame(w,h,span,span,1.07)*Math.min(w,h)/h/(zoom*o.zoom));
    u('bodyColor',...(p.metal==='bronce'?[.84,.53,.29]:[.78,.83,.87]));u('bandColor',...(p.band==='acero'?[.8,.85,.88]:[.99,.72,.31]));
    if(probe){

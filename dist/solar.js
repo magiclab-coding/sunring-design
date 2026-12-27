@@ -154,7 +154,7 @@
   }
   let lastKey='',lastPattern;
   window.solar = function(p) {
-    const key=JSON.stringify([p.d,p.w,p.t,p.mode,p.angle,p.offset,p.lat,p.lon,p.place,p.latB,p.lonB,p.placeB,p.shape,p.g,p.clearance,p.gnomon,p.ap,p.hook,p.flourish]);
+    const key=JSON.stringify([p.d,p.w,p.t,p.mode,p.angle,p.offset,p.lat,p.lon,p.place,p.latB,p.lonB,p.placeB,p.shape,p.g,p.clearance,p.gnomon,p.ap,p.hook,p.flourish,p.months]);
     if(key!==lastKey){lastPattern=ringEngravings(p,ray,angle);lastKey=key;}
     const date=dateIndex(p.month,p.day||15),season=seasonAt(date),spot=ray(p,date,p.hour,p.face,true);
     const preview=ringDatePreview(p,spot,lastPattern);
