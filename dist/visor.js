@@ -46,7 +46,7 @@
     const gap=mobile&&options.explode?(dual?ringSpread(p).gap:Math.max(p.d*.68,p.w*.85)):0;
     const out=dual&&gap?ringSpread(p):{middle:0,collarA:0,ringA:0,collarB:0,ringB:0,length:p.w,shift:0};
     const span=p.d*1.37+p.w*(p.hook==="muescas"?.24:.48)+(dual?out.length-p.w:gap*2.45);
-    const scale=H/solarFrame(W,H,span,span,1.07)*st.magnify*(options.zoom||1);
+    const scale=H/solarFrame(W,H,span,dual&&gap?span-out.length+p.w+(p.hook==='muescas'?0:2*gap):span,1.07)*st.magnify*(options.zoom||1);
     const cy=Math.cos(st.yaw+(options.spinAngle||0)+(gap?0:(s.yaw||0)*DEG)),sy=Math.sin(st.yaw+(options.spinAngle||0)+(gap?0:(s.yaw||0)*DEG)),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch);
     const eye=[cp*sy,sp,cp*cy],vx=[cy,0,-sy],vy=[-sp*sy,cp,-sp*cy];
     function proj(x,y,z){const q=[x,y,z+(dual?-out.shift:1.5*gap)];return [W/2+st.panX+scale*dot(q,vx),H*.51+st.panY-scale*dot(q,vy),dot(q,eye)]}

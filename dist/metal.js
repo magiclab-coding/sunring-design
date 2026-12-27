@@ -221,7 +221,9 @@ function studio(canvas){
    const split=on*(dual?out.gap:Math.max(p.d*.68,p.w*.85));u('split',split);
    u('outA',on*out.middle,on*out.collarA,on*out.ringA);u('outB',on*out.collarB,on*out.ringB);u('viewShift',on*out.shift);
    const span=p.d*1.37+p.w*(p.hook==="muescas"?.24:.48)+(dual?on*(out.length-p.w):split*2.45);
-   u('zoom',solarFrame(w,h,span,span,1.07)*Math.min(w,h)/h/(zoom*o.zoom));
+   // El despiece del doble es apaisado: se encuadra por su ancho y no como un cuadrado.
+   const tall=dual&&split?span-out.length+p.w+(p.hook==='muescas'?0:2*split):span;
+   u('zoom',solarFrame(w,h,span,tall,1.07)*Math.min(w,h)/h/(zoom*o.zoom));
    u('bodyColor',...(p.metal==='bronce'?[.84,.53,.29]:[.78,.83,.87]));u('bandColor',...(p.band==='acero'?[.8,.85,.88]:[.99,.72,.31]));
    if(probe){
      const x=Math.floor(probe.x*canvas.width),y=Math.floor(probe.y*canvas.height),v=new Uint8Array(4);
