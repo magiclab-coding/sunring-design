@@ -59,7 +59,7 @@ function update(){
  const I=SunIdentity,place=siteFor(p,p.face),order=options.explode&&(p.mode==='movil2'?['Aro A','Collar A',ringGeometry(p).separator?'Aro central':'','Cuerpo','Collar B','Aro B'].filter(Boolean):['Cuerpo','A','Retenedor']).join(' → ');
  const year=sunringTypical(p);
  corners({now:[I.day(p.day,p.month),$('time').textContent+' solar',...(p.mode==='fijo'?['Escala interior']:['Collar '+(p.mode==='movil2'?p.face:'A'),['Giro',I.figure(s.angle)+'°']]),!order&&I.now(sunringPrecision(p))],
-  setup:order?[order]:['Ø '+I.figure(p.d,2)+' × '+I.figure(p.w)+' mm',year!==null&&['Precisión típica',I.margin(year)],['Latitud',I.latitude(place.lat)],['Hora','solar'],['Abertura',I.figure(p.ap,2)+' mm'],['Pared',I.figure(p.t,2)+' mm']]});
+  setup:order?[order]:['Ø '+I.figure(p.d,2)+' × '+I.figure(p.w)+' mm',year!==null&&['Típica',I.margin(year)],I.latitude(place.lat),['Hora','solar'],['Abertura',I.figure(p.ap,2)+' mm'],['Pared',I.figure(p.t,2)+' mm']]});
  // Sin elegir nada, los meses siguen al aro central. Por debajo de unos 17,3 mm no cabe.
  if(p.mode==='movil2'){
    const g=ringGeometry(p),apart=ringGeometry({...p,collars:'separados'}).separator>0,sides=document.querySelector('[data-key=months]'),pair=document.querySelector('[data-key=collars]');

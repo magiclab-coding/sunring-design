@@ -312,7 +312,7 @@ html body .dock button::before{content:"";flex:none;width:21px;height:21px;backg
 .dockTip{position:absolute;z-index:5;left:62px;transform:translateY(-50%);padding:6px 10px;border-radius:8px;background:#0d1a1ef2;color:#fff4db;font:500 13px/1.2 system-ui;white-space:nowrap;pointer-events:none}
 .dockTip[hidden]{display:none}
 /* Datos del visor en dos grupos: arriba lo que cambia, abajo lo que define el instrumento. */
-.corner{position:absolute;z-index:3;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 14px;margin:0;padding:5px 11px;border-radius:9px;background:#0d1a1e99;color:#f2eadd;font:400 13px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:left;pointer-events:none}
+.corner{position:absolute;z-index:3;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 12px;margin:0;padding:5px 11px;border-radius:9px;background:#0d1a1e99;color:#f2eadd;font:400 13px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:left;pointer-events:none}
 .corner[hidden]{display:none}
 .corner span{white-space:nowrap}
 .corner b{color:#ecbc62;font-weight:600}
