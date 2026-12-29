@@ -321,6 +321,10 @@ html[data-theme] body:not(.museum) :is(.visorCard,.underCard){box-sizing:border-
 html[data-theme] body:not(.museum) .visorCard{margin:0 0 12px;padding:7px}
 html[data-theme] body:not(.museum) .underCard{overflow:hidden}
 html body .underCard>:first-child{border-top:0}
+html.pageHeld{overflow:hidden!important;padding-right:var(--bar,0px)}
+.wheelTip{position:absolute;z-index:20;transform:translate(-50%,-50%);padding:9px 15px;border-radius:999px;background:rgba(13,26,30,.88);color:#fff;font:600 14px/1.3 system-ui;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s}
+.wheelTip.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.wheelTip{transition:none}}
 html body .visorCard .visorHint{margin:2px 0;padding:0 8px;color:var(--muted);font-size:13px;line-height:19px}
 html body .visorCard:has(#scene[hidden]) .visorHint{visibility:hidden}
 html body .visorCard:has(>#stage[hidden]),html body .underCard:not(:has(>:not([hidden],:empty))){display:none}
@@ -360,13 +364,39 @@ const icons={
  orbit:'<ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-25 12 12)"/><circle cx="12" cy="12" r="2.5"/>',
  museum:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'
 };
+// Con ⌘ en Mac, porque allí Ctrl + ruleta puede ser el zoom del sistema.
+const zoomKey=/Mac/.test(navigator.platform)?'⌘':'Ctrl';
+// La ruleta sola desplaza la página; sobre un visor se recuerda un momento cómo ampliar.
+let wheelTip,wheelTimer;
+document.addEventListener('solarwheel',e=>{
+ if(!wheelTip){
+  wheelTip=document.createElement('div');wheelTip.className='wheelTip';wheelTip.setAttribute('aria-hidden','true');
+  wheelTip.textContent='Usa '+zoomKey+' + ruleta para ampliar';
+ }
+ // Se cuelga de la caja del visor para que se desplace con él y no tape lo de abajo.
+ const home=e.target.offsetParent||document.body,r=e.target.getBoundingClientRect(),o=home.getBoundingClientRect();
+ if(wheelTip.parentElement!==home)home.append(wheelTip);
+ wheelTip.style.left=r.left-o.left+home.scrollLeft+r.width/2+'px';wheelTip.style.top=r.top-o.top+home.scrollTop+r.height/2+'px';
+ wheelTip.classList.add('on');clearTimeout(wheelTimer);wheelTimer=setTimeout(()=>wheelTip.classList.remove('on'),1100);
+});
+// Con un modal abierto la página de detrás no se mueve. Se mide antes la barra de
+// desplazamiento y se guarda su hueco para que nada cambie de anchura.
+function holdPage(){
+ const root=document.documentElement,open=!!document.querySelector('dialog:modal');
+ if(open===root.classList.contains('pageHeld'))return;
+ if(open)root.style.setProperty('--bar',Math.max(0,innerWidth-root.clientWidth)+'px');
+ root.classList.toggle('pageHeld',open);
+}
+new MutationObserver(holdPage).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['open']});
+const zoomHint='Arrastra para girar. Pellizca o usa '+zoomKey+' + ruleta para ampliar.';
 // Dos tarjetas: arriba el visor con su tirador y la ayuda, debajo lo demás.
 // SunDial ya las trae en su página, y allí solo hay que reconocer la primera.
 function separate(box){
- if(box.closest('.visorCard'))return;
+ const own=box.closest('.visorCard');
+ if(own){const text=own.querySelector('.visorHint');if(text)text.textContent=zoomHint;return}
  const outer=box.parentElement,card=document.createElement('div'),under=document.createElement('div'),hint=document.createElement('p');
  card.className='visorCard';under.className='underCard';hint.className='visorHint';
- hint.textContent='Arrastra para girar. Pellizca o usa la rueda para ampliar.';
+ hint.textContent=zoomHint;
  let next=box.nextElementSibling;box.before(card);card.append(box);
  // El tirador puede llegar antes o después; si llega después, se pone tras el visor.
  while(next){const e=next;next=e.nextElementSibling;(e.matches('.sizer')?card:under).append(e)}

@@ -1,6 +1,6 @@
 # SunRing Design · 0.13.0
 
-Arrastra para girar, usa la rueda para ampliar y el botón central o la mano para desplazar. En pantallas táctiles, desliza en vertical para recorrer la página, empieza en horizontal o mantén pulsado para girar, y usa dos dedos para desplazar y ampliar. El doble toque recupera la vista inicial.
+Arrastra para girar, usa Ctrl + ruleta (⌘ + ruleta en Mac) para ampliar y el botón central o la mano para desplazar. La ruleta sola desplaza la página. En pantallas táctiles, desliza en vertical para recorrer la página, empieza en horizontal o mantén pulsado para girar, y usa dos dedos para desplazar y ampliar. El doble toque recupera la vista inicial.
 
 La distribución estática incluye una copia de camera.js de SunEngine 0.6.0 (94fa99e). Al actualizar el controlador, sincroniza dist/camera.js y revisa ambos renderizadores. El control frontal y el giro de las articulaciones siguen siendo propios del anillo.
 

@@ -97,7 +97,7 @@ function gestures(view){
    const r=view.getBoundingClientRect(),next=Math.max(1,Math.min(18,z*f)),a=X-r.left-r.width/2,b=Y-r.top-r.height/2;
    x=a+(x-a)*next/z;y=b+(y-b)*next/z;z=next;if(z===1)x=y=0;apply();
  }
- view.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.0018),e.clientX,e.clientY)};
+ view.onwheel=e=>{if(!solarWheel(e))return;e.preventDefault();scale(Math.exp(-e.deltaY*.0018),e.clientX,e.clientY)};
  view.onpointerdown=e=>{pts.set(e.pointerId,e);view.setPointerCapture(e.pointerId);
    if(pts.size===1&&Date.now()-last<290)scale(z===1?3:1/z,e.clientX,e.clientY);last=pts.size===1?Date.now():0};
  view.onpointermove=e=>{const prev=pts.get(e.pointerId);if(!prev)return;
