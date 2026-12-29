@@ -302,7 +302,7 @@ html body :is(#stage .toolbar,#tools3d,#lens) button{width:40px;min-width:40px;h
 html body :is(#stage .toolbar,#tools3d,#lens) button svg{color:inherit}
 html body :is(#stage .toolbar,#tools3d,#lens) button[aria-pressed=true]{background:#edc489!important;color:#221e15!important}
 /* Vistas y acciones: columna de iconos en el borde izquierdo del visor, frente a los mandos de la cámara. */
-html[data-theme] body .dock{position:absolute;z-index:4;left:10px;top:calc(50% + 14px);transform:translateY(-50%);box-sizing:border-box;display:flex;flex-direction:column;flex-wrap:nowrap;gap:2px;width:auto;max-height:calc(100% - 52px);margin:0;padding:4px;overflow:hidden auto;scrollbar-width:none;border:1px solid var(--line);border-radius:13px;background:color-mix(in srgb,var(--panel) 94%,transparent)}
+html[data-theme] body .dock{position:absolute;z-index:4;left:10px;top:calc(50% + 15px);transform:translateY(-50%);box-sizing:border-box;display:flex;flex-direction:column;flex-wrap:nowrap;gap:2px;width:auto;max-height:calc(100% - 42px);margin:0;padding:4px;overflow:hidden auto;scrollbar-width:none;border:1px solid var(--line);border-radius:13px;background:color-mix(in srgb,var(--panel) 94%,transparent)}
 html[data-theme] body .dock[hidden],html[data-theme] body .dock button[hidden]{display:none}
 html[data-theme] body .dock button{box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;gap:0;width:36px;min-width:36px;height:36px;min-height:36px;margin:0;padding:0;border:0!important;border-radius:9px;background:transparent!important;color:var(--ink)!important;font-size:0;box-shadow:none!important}
 html[data-theme] body .dock button:hover{background:var(--paper)!important}
@@ -415,12 +415,13 @@ SunIdentity.corners=function(box){
  return d=>{
   put(state.firstChild,d.state||'');state.hidden=!d.state;
   [d.size,d.now,d.typical].forEach((t,i)=>put(size.children[i],t||''));size.hidden=!d.size&&!d.now&&!d.typical;
-  const list=(d.setup||[]).filter(Boolean).join(' · ');put(setup.firstChild,list);setup.hidden=!list;
+  const list=(d.setup||[]).filter(Boolean).map(t=>t.replace(/ /g,'\u00a0')).join('\u00a0· ');put(setup.firstChild,list);setup.hidden=!list;
  };
 };
 // Cifra con coma, sin decimales inútiles. La precisión baja a segundos cuando no llega al minuto.
 SunIdentity.figure=(n,d=1)=>String(+(+n).toFixed(d)).replace('.',',').replace('-','−');
-SunIdentity.margin=m=>m===null||!Number.isFinite(m)?'sin lectura':m<.95?'±'+Math.round(m*60)+' s':'±'+SunIdentity.figure(m,m<10?1:0)+' min';
+SunIdentity.margin=m=>m===null||!Number.isFinite(m)?'—':m<.95?'±'+Math.round(m*60)+' s':'±'+SunIdentity.figure(m,m<10?1:0)+' min';
+SunIdentity.now=m=>m===null||!Number.isFinite(m)?'Sin lectura ahora':'Precisión '+SunIdentity.margin(m);
 SunIdentity.latitude=v=>SunIdentity.figure(Math.abs(v))+'° '+(v<0?'S':'N');
 SunIdentity.day=(day,month)=>+day+' '+'ENE FEB MAR ABR MAY JUN JUL AGO SEP OCT NOV DIC'.split(' ')[month-1];
 const glyph=k=>'<svg aria-hidden="true" viewBox="0 0 60 44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+modes[k][1]+'"/></svg>';
