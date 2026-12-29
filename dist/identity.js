@@ -311,15 +311,15 @@ html[data-theme] body .dock button:not(:focus-visible){outline:0!important}
 html body .dock button::before{content:"";flex:none;width:21px;height:21px;background:currentColor;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
 .dockTip{position:absolute;z-index:5;left:62px;transform:translateY(-50%);padding:6px 10px;border-radius:8px;background:#0d1a1ef2;color:#fff4db;font:500 13px/1.2 system-ui;white-space:nowrap;pointer-events:none}
 .dockTip[hidden]{display:none}
-/* Datos del visor: estado, medidas con precisión y configuración. */
-.corner{position:absolute;z-index:3;top:10px;box-sizing:border-box;margin:0;padding:4px 9px;border-radius:8px;background:#0d1a1e8c;color:#f2eadd;font:400 13px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:left;pointer-events:none}
-.corner:empty,.corner[hidden],.corner span:empty{display:none}
-.corner span{display:block;white-space:nowrap}
-.cornerState{left:10px}.cornerState::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:#ecbc62;box-shadow:0 0 12px #ecbc62}
-.cornerState span{display:inline}
-.cornerSize{right:10px;text-align:right}
-.cornerSetup span{white-space:normal}.cornerSetup{top:auto;bottom:10px;left:62px;max-width:calc(100% - 72px)}
-@media(max-width:480px){.corner{font-size:11px;padding:3px 7px}.cornerState,.cornerSize{top:6px}.cornerState{left:6px}.cornerSize{right:6px}.cornerSetup{bottom:6px;left:54px;max-width:calc(100% - 60px)}}
+/* Datos del visor en dos grupos: arriba lo que cambia, abajo lo que define el instrumento. */
+.corner{position:absolute;z-index:3;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 14px;margin:0;padding:5px 11px;border-radius:9px;background:#0d1a1e99;color:#f2eadd;font:400 13px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:left;pointer-events:none}
+.corner[hidden]{display:none}
+.corner span{white-space:nowrap}
+.corner b{color:#ecbc62;font-weight:600}
+.corner i{color:#b9c4c0;font-style:normal}
+.cornerState{top:10px;left:10px;max-width:calc(100% - 20px)}
+.cornerSetup{bottom:10px;left:62px;max-width:calc(100% - 72px)}
+@media(max-width:480px){.corner{gap:0 9px;padding:3px 8px;font-size:11px}.cornerState{top:6px;left:6px;max-width:calc(100% - 12px)}.cornerSetup{bottom:6px;left:54px;max-width:calc(100% - 60px)}}
 @media(max-width:480px){html[data-theme] body .dock{left:6px;padding:3px}.dockTip{left:54px}}
 /* Visor con las esquinas redondeadas en todos los talleres. En modo museo ocupa la pantalla entera. */
 html body:not(.museum) :is(#viewport,#stage .view),html body .visual #stage{margin:0;border-radius:12px;overflow:hidden}
@@ -406,22 +406,28 @@ SunIdentity.dock=function(bar,box){
  }
  box.append(bar,tip);separate(box);
 };
-// Datos en las esquinas del visor, iguales en los cinco talleres.
-// Devuelve una función: {state, size, now, typical, setup}. Lo que falte no ocupa sitio.
+// Datos del visor, iguales en los cinco talleres: «Ahora» cambia con el momento
+// e «Instrumento» solo con el diseño. Cada dato es un texto o [nombre, valor].
 SunIdentity.corners=function(box){
- const make=(name,n=1)=>{const p=document.createElement('p');p.className='corner '+name;for(let i=0;i<n;i++)p.append(document.createElement('span'));box.append(p);return p};
- const state=make('cornerState'),size=make('cornerSize',3),setup=make('cornerSetup');
- const put=(el,text)=>{if(el.textContent!==text)el.textContent=text};
- return d=>{
-  put(state.firstChild,d.state||'');state.hidden=!d.state;
-  [d.size,d.now,d.typical].forEach((t,i)=>put(size.children[i],t||''));size.hidden=!d.size&&!d.now&&!d.typical;
-  const list=(d.setup||[]).filter(Boolean).map(t=>t.replace(/ /g,'\u00a0')).join('\u00a0· ');put(setup.firstChild,list);setup.hidden=!list;
+ const make=(name,title)=>{
+  const p=document.createElement('p');p.className='corner '+name;box.append(p);let last;
+  return list=>{
+   list=(list||[]).filter(Boolean);const key=JSON.stringify(list);if(key===last)return;last=key;p.hidden=!list.length;
+   const head=document.createElement('b');head.textContent=title;
+   p.replaceChildren(head,...list.flatMap(d=>{
+    const e=document.createElement('span');
+    if(Array.isArray(d)){const n=document.createElement('i');n.textContent=d[0]+' ';e.append(n,d[1])}else e.textContent=d;
+    return [' ',e];
+   }));
+  };
  };
+ const now=make('cornerState','Ahora'),setup=make('cornerSetup','Instrumento');
+ return d=>{now(d.now);setup(d.setup)};
 };
 // Cifra con coma, sin decimales inútiles. La precisión baja a segundos cuando no llega al minuto.
 SunIdentity.figure=(n,d=1)=>String(+(+n).toFixed(d)).replace('.',',').replace('-','−');
 SunIdentity.margin=m=>m===null||!Number.isFinite(m)?'—':m<.95?'±'+Math.round(m*60)+' s':'±'+SunIdentity.figure(m,m<10?1:0)+' min';
-SunIdentity.now=m=>m===null||!Number.isFinite(m)?'Sin lectura ahora':'Precisión '+SunIdentity.margin(m);
+SunIdentity.now=m=>m===null||!Number.isFinite(m)?'Sin lectura':['Precisión',SunIdentity.margin(m)];
 SunIdentity.latitude=v=>SunIdentity.figure(Math.abs(v))+'° '+(v<0?'S':'N');
 SunIdentity.day=(day,month)=>+day+' '+'ENE FEB MAR ABR MAY JUN JUL AGO SEP OCT NOV DIC'.split(' ')[month-1];
 const glyph=k=>'<svg aria-hidden="true" viewBox="0 0 60 44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+modes[k][1]+'"/></svg>';
