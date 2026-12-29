@@ -328,14 +328,14 @@ html body .visorCard:has(>#stage[hidden]),html body .underCard:not(:has(>:not([h
 html body #stage .toolbar{background:transparent!important}
 /* Vista maximizada: el visor llena la ventana y la simulación completa queda debajo. */
 html.maxed,html.maxed body{overflow:hidden!important}html.maxed [inert]{visibility:hidden!important}
-html:root[data-theme] body .maxBox.maxBox{position:fixed!important;inset:0!important;z-index:1000;box-sizing:border-box;display:flex!important;flex-direction:column;gap:10px;width:100%!important;height:100dvh!important;max-width:none;max-height:none;margin:0!important;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))!important;border-radius:0!important;background:var(--paper)!important;overflow:hidden auto!important;overscroll-behavior:contain}
+html:root[data-theme] body .maxBox.maxBox{position:fixed!important;inset:0!important;z-index:1000;box-sizing:border-box;display:flex!important;flex-direction:column;gap:10px;width:100%!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))!important;border-radius:0!important;background:var(--paper)!important;overflow:hidden auto!important;overscroll-behavior:contain}
 html body .maxBox>.splitCards{display:contents!important}
 html:root[data-theme] body .maxBox .visorCard.visorCard{flex:1 0 0;min-height:max(47dvh,min(300px,100dvh - 100px));position:sticky;top:0;z-index:2;box-shadow:0 0 0 10px var(--paper);display:flex;flex-direction:column;margin:0;padding:5px}
 /* El visor llena lo que sobra. Si no cabe todo, queda fijo arriba con sitio para sus mandos y se desplaza lo de abajo. */
 /* La altura elegida con el tirador va en línea y con !important: en el visor la anula flex-basis y en el lienzo, los límites. */
 html body .maxBox .visorCard>.maxView.maxView{flex:1 1 0;min-height:0!important;max-height:none;width:100%}
 html body .maxBox .maxView>canvas:first-of-type{position:absolute;inset:0;width:100%!important;min-height:100%!important;max-height:100%!important}
-html body .maxBox :is(.sizer,.visorHint,#history){display:none!important}
+html body .maxBox :is(.sizer,.visorHint,#history,aside.zone){display:none!important}
 html:root[data-theme] body .maxBox :is(.underCard,.underCard~*,.splitCards~*,.visorCard~section){flex:none;margin:0!important}
 /* En pantallas anchas la gráfica del día va al lado de los mandos, y todo cabe sin desplazarse. */
 @media(min-width:1100px){html body .maxBox .pad:has(>#quality){display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:26px;align-items:start}html body .maxBox .pad>*{grid-column:1;min-width:0}html body .maxBox .pad>#quality{grid-column:2;grid-row:1/span 7;margin:0;padding:0;border:0}}
