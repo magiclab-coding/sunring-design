@@ -1,3 +1,34 @@
+// Idioma de la suite: español o inglés. Lo comparten los cinco talleres.
+// Manda ?lang= en la dirección, después lo elegido en la cabecera y, si no hay nada, el navegador.
+(()=>{
+ if(globalThis.SunLang)return;
+ const known=["es","en"],valid=v=>known.includes(v)?v:null;
+ // Fuera de una página (pruebas o cálculos en segundo plano) se usa el español.
+ const page=typeof document!=="undefined";
+ const read=(store,k)=>{try{return valid(globalThis[store].getItem(k))}catch{return null}};
+ let lang="es";
+ if(page){
+  const asked=valid(new URLSearchParams(location.search).get("lang"));
+  // El idioma de un enlace vale para esta visita y no cambia la preferencia guardada.
+  if(asked)try{sessionStorage.setItem("solar.lang",asked)}catch{}
+  lang=asked||read("sessionStorage","solar.lang")||read("localStorage","solar.lang")||(/^es\b/i.test(navigator.language||"es")?"es":"en");
+  document.documentElement.lang=lang;
+ }
+ const decimal=lang==="en"?".":",";
+ globalThis.SunLang={
+  lang,known,decimal,
+  // Número ya redondeado, con el signo decimal del idioma.
+  number:v=>String(v).replace(".",decimal),
+  // Se vuelve a cargar la página: así cambian también los dibujos y los textos ya creados.
+  set(v){
+   if(!valid(v)||v===lang)return;
+   try{localStorage.setItem("solar.lang",v);sessionStorage.removeItem("solar.lang")}catch{}
+   const url=new URL(location.href);url.searchParams.delete("lang");
+   // Asignar una dirección que solo cambia tras la almohadilla no recarga.
+   history.replaceState(null,"",url);location.reload();
+  }
+ };
+})();
 (()=>{
 const names={dial:'Dial',shadow:'Shadow',planar:'Planar',custom:'Personalizado',digital:'Digital',video:'Video',poem:'Poem',picture:'Picture',calendar:'Calendar',ring:'Ring'};
 const paths={dial:'<circle cx="5" cy="5" r="2.4"/><path d="M12 18V7" stroke-width="2.4"/><path d="M12 18l8.5-3"/><ellipse cx="12" cy="18" rx="10" ry="4"/>',shadow:'<circle cx="6" cy="5" r="3"/><path d="M3 11 8 21h14L12 6M7 15l6-6 4 6-7 3z" /><path d="m8 21 9-6 5 6" fill="currentColor"/>',
@@ -65,6 +96,10 @@ html[data-theme] body #tools [aria-current] svg{color:#694016}
 .folio em{color:#ecc683;font:11px system-ui;letter-spacing:2px;text-transform:uppercase}
 #guide{max-width:min(780px,96vw);line-height:1.6}#guide h3{margin-top:24px}#guide .folio svg{width:44px;height:44px;vertical-align:middle}
 #bar #tone{font-size:18px!important;min-width:32px;padding:4px!important;cursor:pointer}
+#bar #lang{position:relative;gap:4px;font-size:13px;font-weight:600;padding:4px 7px}
+#bar #lang select{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;opacity:0;cursor:pointer;font-size:16px}
+#bar #lang:focus-within{outline:2px solid var(--gold);outline-offset:2px}
+@media(max-width:480px){#bar #lang svg{display:none}#bar #lang{padding:4px 5px}}
 @media(max-width:410px){#bar #brand{font-size:16px!important;gap:3px}#bar #brand svg{width:20px}#bar .actions{gap:3px!important}#bar .actions>*:not(#tone){font-size:12px!important;padding:4px!important}#bar #tone{min-width:28px}}
 @media(max-width:335px){#brand span{display:none}}
 `
@@ -81,6 +116,10 @@ function paint(){
  tone.title="Tema · "+({auto:"Automático",light:"Claro",dark:"Oscuro"})[pref]+" · Cambiar"
  tone.setAttribute("aria-label",tone.title)
 }
+// Idioma: el código a la vista y la lista del sistema encima, transparente, para que funcione igual en el móvil.
+const tongue=document.createElement("label"),tongues={es:"Español",en:"English"};tongue.id="lang";
+tongue.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3q-8 9 0 18q8-9 0-18"/></svg><span aria-hidden="true">'+SunLang.lang.toUpperCase()+'</span><select aria-label="Idioma · Language" title="Idioma · Language">'+SunLang.known.map(k=>'<option value="'+k+'" lang="'+k+'"'+(k===SunLang.lang?' selected':'')+'>'+tongues[k]+'</option>').join('')+'</select>';
+tongue.lastChild.onchange=e=>SunLang.set(e.target.value);tone.before(tongue)
 tone.onclick=()=>{pref=({auto:"light",light:"dark",dark:"auto"})[pref];try{localStorage.setItem("solar.theme",pref)}catch{}paint()}
 scheme.addListener(paint);paint();document.addEventListener('DOMContentLoaded',paint)
 addEventListener("storage",e=>{if(e.key==="solar.theme"){pref=e.newValue||"auto";paint()}})
