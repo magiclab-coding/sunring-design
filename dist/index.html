@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#111719">
   <link rel="icon" href="sun.svg"><title>SunRing · Taller solar</title>
-  <link rel="stylesheet" href="style.css?v=0240">
+  <link rel="stylesheet" href="style.css?v=0241">
 </head>
 <body>
 
@@ -53,6 +53,7 @@
       </section>
       <section class="panel simulation">
         <div class="simtitle"><h2>Simulación solar</h2><label><input type="checkbox" id="rays" checked> <span id="lightLabel">Mostrar rayo</span></label></div>
+        <div id="calendars" role="group" aria-label="Posición simulada" hidden><button data-face="A"></button><button data-face="B"></button></div>
         <div class="date">
           <label>Mes<select id="month"></select></label><label>Día<select id="day"></select></label>
           <label class="clock">Hora solar <output id="time" class="readout"></output><input id="hour" type="range" min="0" max="1439" step="1"></label>
@@ -67,5 +68,5 @@
 <dialog id="dialog"><form method="dialog"><button class="close" aria-label="Cerrar">×</button></form><h2>Exportar diseño</h2><div id="outputs"></div></dialog>
 <script src="geometry.js?v=0233"></script><script src="engraving.js?v=0233"></script><script src="solar.js?v=0233"></script>
 <script src="cad.js?v=0233"></script><script src="camera.js?v=090"></script><script src="visor.js?v=0233"></script><script src="metal.js?v=0233"></script>
-<script src="layout.js?v=0233"></script><script src="artwork.js?v=0233"></script><script src="grabados.js?v=0240"></script><script src="editor.js?v=0240"></script><script src="atlas.js"></script><script src="station.js?v=0233"></script><script src="ui.js?v=0233"></script>
+<script src="layout.js?v=0233"></script><script src="artwork.js?v=0233"></script><script src="grabados.js?v=0240"></script><script src="editor.js?v=0240"></script><script src="atlas.js"></script><script src="station.js?v=0233"></script><script src="ui.js?v=0241"></script>
 <script src="/sunmagic/tools.js?v=0240"></script></body></html>

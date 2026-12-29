@@ -27,7 +27,7 @@ function forms(first=false){
  const opened=new Set(first?['geometry']:Array.from(document.querySelectorAll('details[open]'),x=>x.id));
  $('forms').innerHTML=`<div class="model"><button class="textbtn" data-preset="${p.mode}">↺ Medidas de referencia · Ø ${p.mode==='fijo'?23:24} mm</button></div>`+
  group('geometry','Medidas y acabado','', '<div class="fields">'+num('d','Ø exterior (mm)',20,120,.5)+num('w','Ancho (mm)',10,40,.5)+num('t','Pared total (mm)',1,5,.1)+select('hook','Colgante',{muescas:'Muescas en U',redondo:'Arco redondo',oval:'Arco oval',triangular:'Triangular'})+select('metal','Cuerpo',{acero:'Acero satinado',bronce:'Bronce'})+(p.mode==='fijo'?'':select('band','Collar',{oro:'Oro',acero:'Acero pulido'}))+'</div>')+
- group('aperture','Óptica y ajuste','','<div class="fields">'+(p.mode==='fijo'?'':num('clearance','Juego radial (mm)',.05,.30,.01))+num('angle','Ángulo base (°)',10,65,.5)+num('ap','Abertura (mm)',.3,2,.1)+select('shape','Perforación',{circular:'Circular',ranura:'Ranura',cuadrado:'Cuadrada'})+select('gnomon','Diafragma',{plano:'Plano','cónico':'Cónico'})+num('g','Espesor óptico (mm)',.1,1,.1)+(p.mode==='movil2'?select('face','Cara de lectura',{A:'Cara A',B:'Cara B'})+select('collars','Collares',{separados:'Con aro central',juntos:'Juntos'})+select('months','Meses',{dos:'A los dos lados del collar',uno:'A un lado del collar'}):'')+'</div>')+
+ group('aperture','Óptica y ajuste','','<div class="fields">'+(p.mode==='fijo'?'':num('clearance','Juego radial (mm)',.05,.30,.01))+num('angle','Ángulo base (°)',10,65,.5)+num('ap','Abertura (mm)',.3,2,.1)+select('shape','Perforación',{circular:'Circular',ranura:'Ranura',cuadrado:'Cuadrada'})+select('gnomon','Diafragma',{plano:'Plano','cónico':'Cónico'})+num('g','Espesor óptico (mm)',.1,1,.1)+(p.mode==='movil2'?select('collars','Collares',{separados:'Con aro central',juntos:'Juntos'})+select('months','Meses',{dos:'A los dos lados del collar',uno:'A un lado del collar'}):'')+'</div>')+
  group('location','Lugar de uso','pin','');
  station('');if(p.mode==='movil2')station('B');
  const aim=document.createElement('button');aim.className='textbtn';aim.textContent='Calcular ángulo para esta latitud';aim.onclick=()=>{
@@ -64,6 +64,9 @@ function update(){
    if(sides)sides.value=g.bothSides?'dos':'uno';
    if(pair){pair.disabled=!apart;pair.value=g.separator?'separados':'juntos';pair.title=apart?'':'Para separarlos con un aro central hace falta más ancho.'}
  }
+ // El doble simula un calendario cada vez, con la ciudad de su collar.
+ $('calendars').hidden=p.mode!=='movil2';
+ for(const b of $('calendars').children){const place=b.dataset.face==='B'?p.placeB:p.place;b.textContent=b.dataset.face+(place?' · '+place:'');b.setAttribute('aria-pressed',b.dataset.face===p.face)}
  $('explode').hidden=p.mode==='fijo';
  $('explode').setAttribute('aria-pressed',!!options.explode);$('aim').setAttribute('aria-pressed',!!options.aim);
  if(tab==='pattern'){
@@ -87,14 +90,15 @@ $('forms').addEventListener('input',e=>{const el=e.target,k=el.dataset.key;if(!k
 $('forms').addEventListener('focusout',e=>{const el=e.target;if(el.dataset.key&&!el.checkValidity())el.value=p[el.dataset.key]});
 const motion=$('motion');
 function controls(){
- const keys=p.mode==='fijo'?[]:p.mode==='movil1'?[['trimA','Ajuste fino A',-22,22]]:[['trimA','Ajuste fino A',-22,22],['trimB','Ajuste fino B',-22,22]];
+ const keys=p.mode==='fijo'?[]:p.mode==='movil1'?[['trimA','Ajuste fino A',-22,22]]:[['trim'+p.face,'Ajuste fino '+p.face,-22,22]];
  motion.innerHTML=`<label>${p.mode==='fijo'?'Fecha':'Collar anual'} <output></output><input id="annual" data-joint="annual" type="range" min="1" max="365"></label>
  <label>Giro vertical <output></output><input id="vertical" data-joint="vertical" type="range" step="any"></label>`+keys.map(([k,title,min,max])=>`<label>${title} <output>${p[k]}°</output><input type="range" data-joint="${k}" min="${min}" max="${max}" step=".5" value="${p[k]}"></label>`).join('');
  {const sel=document.createElement('select');sel.setAttribute('aria-label','Pieza que se mueve al arrastrar');for(const [value,label] of [['camera','Cámara'],['annual','Fecha anual'],['vertical','Giro vertical'],...keys.map(([k,t])=>[k,t])])sel.add(new Option(label,value));sel.onchange=()=>{options.joint=sel.value;update();$('stage').scrollIntoView({block:'nearest'})};motion.prepend(sel)}
  options.joint='camera';
 }
 motion.oninput=e=>{if(e.target.dataset.joint){const k=e.target.dataset.joint;if(k==='annual')return setAnnual(+e.target.value);if(k==='vertical')return closestYaw(+e.target.value);p[k]=+e.target.value;e.target.previousElementSibling.value=p[k]+'°'}schedule()};
-$('forms').addEventListener('change',e=>{if(e.target.dataset.key==='face'){options.dateFocus++;schedule()}});
+// Al cambiar de posición la cámara va a su collar y el ajuste fino pasa a ser el suyo.
+$('calendars').onclick=e=>{const face=e.target.dataset.face;if(!face||face===p.face)return;p.face=face;options.spinAngle=0;options.dateFocus++;controls();schedule()};
 $('variant').onchange=event=>changeMode(event.target.value,false);
 $('forms').addEventListener('click',event=>{
  const mode=event.target.dataset.preset;
@@ -118,7 +122,8 @@ function days(){day.replaceChildren(...Array.from({length:sunringDays(p.month)},
 function setDate(){
  options.focusMonth=true;
  p.month=+$('month').value;p.day=Math.min(+day.value,sunringDays(p.month));days();
- for(const slider of motion.querySelectorAll('[data-joint^="trim"]')){p[slider.dataset.joint]=0;slider.value=0;slider.previousElementSibling.value='0°'}
+ p.trimA=p.trimB=0;
+ for(const slider of motion.querySelectorAll('[data-joint^="trim"]')){slider.value=0;slider.previousElementSibling.value='0°'}
  options.spinAngle=0;options.dateFocus++;schedule();
 }
 days();$('month').onchange=day.onchange=setDate;

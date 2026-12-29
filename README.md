@@ -21,6 +21,7 @@ Apoyar la cadena en las dos muescas de los cantos. El móvil simple reserva el 3
 ### Móvil doble
 
 - **Collares:** desde unos 17,3 mm de ancho, cada collar mide lo que pide el avellanado de su agujero, 2,76 mm con la abertura de 0,4 mm. Una abertura mayor los ensancha.
+- **Dos posiciones:** en «Simulación solar» se elige el calendario A o B, cada uno con su ciudad. La cámara, el rayo, la lectura y el ajuste fino pasan a ser los de ese collar.
 - **Aros de acero:** el resto del ancho se reparte en tres aros iguales, de 3,8 mm como mínimo. Tienen también el mismo grosor y los tres se desmontan.
 - **Calendario:** la opción «Meses» los pone a los dos lados de cada collar o a uno solo. A los dos lados, julio a diciembre queda en uno y enero a junio en el otro, con una muesca de índice en cada borde. A un lado, los doce van en el aro del extremo.
 - **Collares juntos:** la opción «Collares» quita el aro central. Con los meses a los dos lados, el segundo medio año va en el aro opuesto y se lee por encima del otro collar.

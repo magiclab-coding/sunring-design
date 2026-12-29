@@ -59,6 +59,8 @@ label select,label input:not([type=checkbox],[type=range]){display:block;width:1
 .wide{grid-column:1/-1}
 .simulation{padding:17px 22px}
 .simtitle{justify-content:space-between;margin-bottom:12px}
+#calendars{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:13px}#calendars[hidden]{display:none}
+#calendars button{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .date{display:grid;align-items:end;grid-template-columns:minmax(116px,1fr) 76px minmax(100px,3fr) auto;gap:13px}
 .clock{padding:0 6px}
 #result,#notice{color:var(--muted);font-size:13px;margin-top:12px}
