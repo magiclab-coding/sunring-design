@@ -156,7 +156,7 @@ dialog::backdrop{background:#04090ac9;backdrop-filter:blur(5px)}
 #stage .proof{display:none}
 #stage{scroll-margin-top:70px}
 #stage.flat{background:var(--panel);container-type:inline-size}
-#stage.flat :is(#canvas,.corner,.toolbar){display:none}
+#stage.flat :is(#canvas,.corner,.cornerInfo,.cornerPanel,.toolbar){display:none}
 #stage.flat .proof{box-sizing:border-box;height:100%;margin:0;padding:8px 8px 8px 62px;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) clamp(150px,24%,230px);gap:10px}
 #stage.flat .sheet{min-width:0;min-height:0}
 #stage.flat #patternview{height:100%;min-height:0}

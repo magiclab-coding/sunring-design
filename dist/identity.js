@@ -311,15 +311,19 @@ html[data-theme] body .dock button:not(:focus-visible){outline:0!important}
 html body .dock button::before{content:"";flex:none;width:21px;height:21px;background:currentColor;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
 .dockTip{position:absolute;z-index:5;left:62px;transform:translateY(-50%);padding:6px 10px;border-radius:8px;background:#0d1a1ef2;color:#fff4db;font:500 13px/1.2 system-ui;white-space:nowrap;pointer-events:none}
 .dockTip[hidden]{display:none}
-/* Datos del visor en dos grupos: arriba lo que cambia, abajo lo que define el instrumento. */
-.corner{position:absolute;z-index:3;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 12px;margin:0;padding:5px 11px;border-radius:9px;background:#0d1a1e99;color:#f2eadd;font:400 13px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:left;pointer-events:none}
-.corner[hidden]{display:none}
-.corner span{white-space:nowrap}
-.corner b{color:#ecbc62;font-weight:600}
-.corner i{color:#b9c4c0;font-style:normal}
-.cornerState{top:10px;left:10px;max-width:calc(100% - 20px)}
-.cornerSetup{bottom:10px;left:62px;max-width:calc(100% - 72px)}
-@media(max-width:480px){.corner{gap:0 9px;padding:3px 8px;font-size:11px}.cornerState{top:6px;left:6px;max-width:calc(100% - 12px)}.cornerSetup{bottom:6px;left:54px;max-width:calc(100% - 60px)}}
+/* Datos del visor: arriba a la izquierda lo que cambia; el resto, en una ficha que abre la (i). */
+.corner{position:absolute;z-index:3;top:10px;left:10px;box-sizing:border-box;max-width:calc(100% - 72px);margin:0;padding:4px 10px;border-radius:9px;background:#0d1a1e8c;color:#f2eadd;font:400 13px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none}
+.corner::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:#ecbc62;box-shadow:0 0 12px #ecbc62}
+.corner[hidden],.cornerPanel[hidden]{display:none}
+html[data-theme] body .cornerInfo{position:absolute;z-index:6;top:10px;right:14px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:40px;min-width:40px;height:40px;min-height:40px;margin:0;padding:0;border:1px solid var(--line)!important;border-radius:50%;background:var(--panel)!important;color:var(--ink)!important;box-shadow:none}
+html[data-theme] body .cornerInfo svg{width:20px;height:20px}
+html[data-theme] body .cornerInfo[aria-expanded=true]{background:#edc489!important;color:#221e15!important}
+.cornerPanel{position:absolute;z-index:5;top:10px;right:62px;box-sizing:border-box;width:236px;max-height:calc(100% - 20px);overflow:hidden auto;scrollbar-width:thin;padding:10px 14px 12px;border:1px solid var(--line);border-radius:13px;background:color-mix(in srgb,var(--panel) 96%,transparent);color:var(--ink);font:400 13px/1.35 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:left;box-shadow:0 10px 30px #0004}
+.cornerPanel b{display:block;margin:10px 0 3px;font-size:12px;font-weight:650;opacity:.72}.cornerPanel b:first-child{margin-top:0}
+.cornerPanel p{display:flex;justify-content:space-between;gap:12px;margin:0;padding:3px 0;font:inherit;color:inherit}
+.cornerPanel p+p{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.cornerPanel p span+span{font-weight:600;text-align:right}
+@media(max-width:480px){.corner{top:6px;left:6px;max-width:calc(100% - 58px);padding:3px 8px;font-size:11px}html[data-theme] body .cornerInfo{top:6px;right:6px;width:36px;min-width:36px;height:36px;min-height:36px}.cornerPanel{top:6px;right:48px;width:204px;max-height:calc(100% - 12px);padding:7px 11px 8px;font-size:12px;line-height:1.25}.cornerPanel p{padding:2px 0}.cornerPanel b{margin:6px 0 1px;font-size:11px}}
 @media(max-width:480px){html[data-theme] body .dock{left:6px;padding:3px}.dockTip{left:54px}}
 /* Visor con las esquinas redondeadas en todos los talleres. En modo museo ocupa la pantalla entera. */
 html body:not(.museum) :is(#viewport,#stage .view),html body .visual #stage{margin:0;border-radius:12px;overflow:hidden}
@@ -406,28 +410,36 @@ SunIdentity.dock=function(bar,box){
  }
  box.append(bar,tip);separate(box);
 };
-// Datos del visor, iguales en los cinco talleres: «Ahora» cambia con el momento
-// e «Instrumento» solo con el diseño. Cada dato es un texto o [nombre, valor].
+// Datos del visor, iguales en los cinco talleres. Devuelve una función:
+// {state:[textos], reading:[[nombre,valor]], setup:[[nombre,valor]]}. La ficha recuerda si estaba abierta.
 SunIdentity.corners=function(box){
- const make=(name,title)=>{
-  const p=document.createElement('p');p.className='corner '+name;box.append(p);let last;
-  return list=>{
-   list=(list||[]).filter(Boolean);const key=JSON.stringify(list);if(key===last)return;last=key;p.hidden=!list.length;
-   const head=document.createElement('b');head.textContent=title;
-   p.replaceChildren(head,...list.flatMap(d=>{
-    const e=document.createElement('span');
-    if(Array.isArray(d)){const n=document.createElement('i');n.textContent=d[0]+' ';e.append(n,d[1])}else e.textContent=d;
-    return [' ',e];
-   }));
-  };
+ const make=(tag,name)=>{const e=document.createElement(tag);e.className=name;return e},key='solar.viewer.info';
+ const state=make('p','corner cornerState'),button=make('button','cornerInfo'),panel=make('div','cornerPanel');
+ button.type='button';button.setAttribute('aria-label','Datos del instrumento');button.title='Datos del instrumento';
+ button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 11v7"/><path d="M12 6.2v.1" stroke-width="3"/></svg>';
+ panel.setAttribute('role','region');panel.setAttribute('aria-label','Datos del instrumento');
+ box.append(state,button,panel);
+ const open=(on,save=true)=>{panel.hidden=!on;button.setAttribute('aria-expanded',on);if(save)try{localStorage.setItem(key,on?'1':'')}catch{}};
+ let start='';try{start=localStorage.getItem(key)}catch{}
+ open(!!start,false);
+ button.onclick=()=>open(panel.hidden);
+ // Que arrastrar o usar la rueda sobre la ficha no mueva el reloj.
+ for(const type of ['pointerdown','wheel','touchstart','dblclick'])for(const e of [button,panel])e.addEventListener(type,v=>v.stopPropagation(),{passive:true});
+ box.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.stopPropagation();open(false);button.focus()}});
+ let last;
+ return d=>{
+  const text=d.state.filter(Boolean).join(' · ');if(state.textContent!==text)state.textContent=text;
+  const groups=[['Lectura',d.reading],['Diseño',d.setup]].map(([t,l])=>[t,(l||[]).filter(Boolean)]).filter(g=>g[1].length);
+  const now=JSON.stringify(groups);if(now===last)return;last=now;
+  panel.replaceChildren(...groups.flatMap(([title,list])=>{
+   const head=make('b','');head.textContent=title;
+   return [head,...list.map(row=>{const p=make('p','');p.append(...row.map(t=>{const e=make('span','');e.textContent=t;return e}));return p})];
+  }));
  };
- const now=make('cornerState','Ahora'),setup=make('cornerSetup','Instrumento');
- return d=>{now(d.now);setup(d.setup)};
 };
 // Cifra con coma, sin decimales inútiles. La precisión baja a segundos cuando no llega al minuto.
 SunIdentity.figure=(n,d=1)=>String(+(+n).toFixed(d)).replace('.',',').replace('-','−');
-SunIdentity.margin=m=>m===null||!Number.isFinite(m)?'—':m<.95?'±'+Math.round(m*60)+' s':'±'+SunIdentity.figure(m,m<10?1:0)+' min';
-SunIdentity.now=m=>m===null||!Number.isFinite(m)?'Sin lectura':['Precisión',SunIdentity.margin(m)];
+SunIdentity.margin=m=>m===null||!Number.isFinite(m)?'sin luz':m<.95?'±'+Math.round(m*60)+' s':'±'+SunIdentity.figure(m,m<10?1:0)+' min';
 SunIdentity.latitude=v=>SunIdentity.figure(Math.abs(v))+'° '+(v<0?'S':'N');
 SunIdentity.day=(day,month)=>+day+' '+'ENE FEB MAR ABR MAY JUN JUL AGO SEP OCT NOV DIC'.split(' ')[month-1];
 const glyph=k=>'<svg aria-hidden="true" viewBox="0 0 60 44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+modes[k][1]+'"/></svg>';
