@@ -319,11 +319,11 @@ html[data-theme] body .cornerInfo{position:absolute;z-index:6;top:10px;right:14p
 html[data-theme] body .cornerInfo svg{width:20px;height:20px}
 html[data-theme] body .cornerInfo[aria-expanded=true]{background:#edc489!important;color:#221e15!important}
 .cornerPanel{position:absolute;z-index:5;top:10px;right:62px;box-sizing:border-box;width:236px;max-height:calc(100% - 20px);overflow:hidden auto;scrollbar-width:thin;padding:10px 14px 12px;border:1px solid var(--line);border-radius:13px;background:color-mix(in srgb,var(--panel) 96%,transparent);color:var(--ink);font:400 13px/1.35 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:left;box-shadow:0 10px 30px #0004}
-.cornerPanel b{display:block;margin:10px 0 3px;font-size:12px;font-weight:650;opacity:.72}.cornerPanel b:first-child{margin-top:0}
+.cornerPanel.cornerPanel b{display:block;color:inherit;margin:10px 0 3px;font-size:12px;font-weight:650;opacity:.72}.cornerPanel.cornerPanel b:first-child{margin-top:0}
 .cornerPanel p{display:flex;justify-content:space-between;gap:12px;margin:0;padding:3px 0;font:inherit;color:inherit}
 .cornerPanel p+p{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
 .cornerPanel p span+span{font-weight:600;text-align:right}
-@media(max-width:480px){.corner{top:6px;left:6px;max-width:calc(100% - 58px);padding:3px 8px;font-size:11px}html[data-theme] body .cornerInfo{top:6px;right:6px;width:36px;min-width:36px;height:36px;min-height:36px}.cornerPanel{top:6px;right:48px;width:204px;max-height:calc(100% - 12px);padding:7px 11px 8px;font-size:12px;line-height:1.25}.cornerPanel p{padding:2px 0}.cornerPanel b{margin:6px 0 1px;font-size:11px}}
+@media(max-width:480px){.corner{top:6px;left:6px;max-width:calc(100% - 58px);padding:3px 8px;font-size:11px}html[data-theme] body .cornerInfo{top:6px;right:6px;width:36px;min-width:36px;height:36px;min-height:36px}.cornerPanel{top:34px;right:48px;width:204px;max-height:calc(100% - 40px);padding:7px 11px 8px;font-size:12px;line-height:1.25}.cornerPanel p{padding:2px 0}.cornerPanel.cornerPanel b{margin:6px 0 1px;font-size:11px}}
 @media(max-width:480px){html[data-theme] body .dock{left:6px;padding:3px}.dockTip{left:54px}}
 /* Visor con las esquinas redondeadas en todos los talleres. En modo museo ocupa la pantalla entera. */
 html body:not(.museum) :is(#viewport,#stage .view),html body .visual #stage{margin:0;border-radius:12px;overflow:hidden}
@@ -421,7 +421,8 @@ SunIdentity.corners=function(box){
  box.append(state,button,panel);
  const open=(on,save=true)=>{panel.hidden=!on;button.setAttribute('aria-expanded',on);if(save)try{localStorage.setItem(key,on?'1':'')}catch{}};
  let start='';try{start=localStorage.getItem(key)}catch{}
- open(!!start,false);
+ // En un móvil la ficha tapa medio reloj: allí empieza cerrada.
+ open(!!start&&innerWidth>700,false);
  button.onclick=()=>open(panel.hidden);
  // Que arrastrar o usar la rueda sobre la ficha no mueva el reloj.
  for(const type of ['pointerdown','wheel','touchstart','dblclick'])for(const e of [button,panel])e.addEventListener(type,v=>v.stopPropagation(),{passive:true});
