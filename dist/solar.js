@@ -150,7 +150,9 @@
         reason='El impacto cae en la ventana del cuerpo';hit=null;
       }
     }
-    return {yaw:solution?Math.sign(targetZ-z)*hi/rad:null,alt,angle:a,rg,ri,z,targetZ,hit,length,valid:!reason,reason};
+    const yaw=solution?Math.sign(targetZ-z)*hi/rad:null;
+    // turn: el mismo giro visto por la cámara. En la cara B el Sol llega por el otro lado y cambia de signo.
+    return {yaw,turn:b?-yaw:yaw,alt,angle:a,rg,ri,z,targetZ,hit,length,valid:!reason,reason};
   }
   let lastKey='',lastPattern;
   window.solar = function(p) {

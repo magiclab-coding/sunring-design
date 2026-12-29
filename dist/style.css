@@ -59,6 +59,8 @@ label select,label input:not([type=checkbox],[type=range]){display:block;width:1
 .wide{grid-column:1/-1}
 .simulation{padding:17px 22px}
 .simtitle{justify-content:space-between;margin-bottom:12px}
+#rose{position:absolute;left:8px;bottom:6px;width:72px;height:72px;pointer-events:none}
+#rose text{fill:#d5dccb;font:500 11px system-ui;text-anchor:middle;dominant-baseline:central}#rose .north{fill:#f0c674;font-weight:700}
 #calendars{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:13px}#calendars[hidden]{display:none}
 #calendars button{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .date{display:grid;align-items:end;grid-template-columns:minmax(116px,1fr) 76px minmax(100px,3fr) auto;gap:13px}
@@ -87,7 +89,7 @@ dialog::backdrop{background:#04090ac9;backdrop-filter:blur(5px)}
  main{width:100%;padding:0;margin:8px auto 32px}
  .workspace{grid-template-columns:minmax(0,1fr)}.panel{border-radius:13px}
  #stage{height:clamp(312px,49vh,480px)}
- .topline{top:12px;left:12px;right:12px;font-size:11px}
+ .topline{top:12px;left:12px;right:12px;font-size:11px}#rose{left:2px;bottom:2px;width:60px;height:60px}
  .toolbar{right:6px;gap:4px}.toolbar button{min-height:38px;width:36px;font-size:18px}
  .left{gap:12px}.simulation,.settings,#patterns{padding:13px}.settings{padding-top:0}
  #motion{flex-wrap:wrap;gap:9px}#motion select{font-size:13px;padding:7px;max-width:42%}
@@ -159,7 +161,7 @@ dialog::backdrop{background:#04090ac9;backdrop-filter:blur(5px)}
 #stage .proof{display:none}
 #stage{scroll-margin-top:70px}
 #stage.flat{background:var(--panel);container-type:inline-size}
-#stage.flat :is(#canvas,.topline,.toolbar){display:none}
+#stage.flat :is(#canvas,.topline,.toolbar,#rose){display:none}
 #stage.flat .proof{box-sizing:border-box;height:100%;margin:0;padding:8px 8px 8px 62px;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) clamp(150px,24%,230px);gap:10px}
 #stage.flat .sheet{min-width:0;min-height:0}
 #stage.flat #patternview{height:100%;min-height:0}
