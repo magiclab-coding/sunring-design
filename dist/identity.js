@@ -316,7 +316,7 @@ html body .dock button::before{content:"";flex:none;width:21px;height:21px;backg
 .corner::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:#ecbc62;box-shadow:0 0 12px #ecbc62}
 .corner[hidden],.cornerPanel[hidden]{display:none}
 html[data-theme] body .cornerInfo{position:absolute;z-index:6;top:10px;right:14px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:40px;min-width:40px;height:40px;min-height:40px;margin:0;padding:0;border:1px solid var(--line)!important;border-radius:50%;background:var(--panel)!important;color:var(--ink)!important;box-shadow:none}
-html[data-theme] body .cornerInfo svg{width:20px;height:20px}
+html[data-theme] body .cornerInfo svg{width:20px;height:20px;color:inherit!important}
 html[data-theme] body .cornerInfo[aria-expanded=true]{background:#edc489!important;color:#221e15!important}
 .cornerPanel{position:absolute;z-index:5;top:10px;right:62px;box-sizing:border-box;width:236px;max-height:calc(100% - 20px);overflow:hidden auto;scrollbar-width:thin;padding:10px 14px 12px;border:1px solid var(--line);border-radius:13px;background:color-mix(in srgb,var(--panel) 96%,transparent);color:var(--ink);font:400 13px/1.35 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:left;box-shadow:0 10px 30px #0004}
 .cornerPanel.cornerPanel b{display:block;color:inherit;margin:10px 0 3px;font-size:12px;font-weight:650;opacity:.72}.cornerPanel.cornerPanel b:first-child{margin-top:0}
