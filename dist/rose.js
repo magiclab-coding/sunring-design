@@ -25,7 +25,7 @@
     const at=(a,r)=>{const X=Math.cos(north+a),Z=Math.sin(north+a);return [r*(X*co-Z*so),r*tilt*(X*so+Z*co)].map(v=>v.toFixed(1))};
     const ring=Array.from({length:48},(_,i)=>at(i*Math.PI/24,18).join(' ')).join('L');
     const html='<path d="M'+ring+'Z" stroke="#b9c7b8" stroke-width="1.1"/><path d="M'+at(Math.PI,12.5).join(' ')+'L'+at(0,15).join(' ')+'" stroke="#f0c674" stroke-width="1.8"/>'+
-      ['N','E','S','O'].map((t,i)=>{const [x,y]=at(i*Math.PI/2,29);return '<text x="'+x+'" y="'+y+'"'+(i?'':' class="north"')+'>'+t+'</text>'}).join('');
+      ['N','E','S',tx("oeste")].map((t,i)=>{const [x,y]=at(i*Math.PI/2,29);return '<text x="'+x+'" y="'+y+'"'+(i?'':' class="north"')+'>'+t+'</text>'}).join('');
     if(html!==last)box.innerHTML=last=html;
   };
 })();

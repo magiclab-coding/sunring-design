@@ -8,7 +8,7 @@ root = Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"),
         args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
-    page = browser.new_page(viewport={"width":1260,"height":920},has_touch=True)
+    page = browser.new_page(locale="es-ES", viewport={"width":1260,"height":920},has_touch=True)
     page.set_default_timeout(12000)
     errors = []
     page.on("pageerror",lambda e: errors.append(str(e)))

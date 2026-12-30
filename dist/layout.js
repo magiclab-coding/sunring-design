@@ -221,12 +221,12 @@ function rulers(p,w,h,key){
  return `<g fill="#264653" font-family="sans-serif" font-size=".83" text-anchor="middle">
  <path stroke="#607e82" stroke-width=".054" d="${ticks}"/>${labels}
  <text x="0" y="-2.6" text-anchor="start">X · mm   /   Y · mm</text>
- <text x="${w}" y="-2.6" text-anchor="end">${key==='interior'?'Horario':'Antihorario'} · desde +Z</text>
- <text x="0" y="${h+3.45}" text-anchor="start">0° · eje de suspensión</text>
- <text x="${w}" y="${h+3.45}" text-anchor="end">360° · cierre</text></g>`;
+ <text x="${w}" y="-2.6" text-anchor="end">${key==='interior'?tx("horario"):tx("antihorario")} · ${tx("desde-z")}</text>
+ <text x="0" y="${h+3.45}" text-anchor="start">${tx("0-eje-de-suspension")}</text>
+ <text x="${w}" y="${h+3.45}" text-anchor="end">${tx("360-cierre")}</text></g>`;
 }
 const groups=['grabado','ornamentacion','mecanizado','referencias','escalas','exclusiones'];
-const layerNames=['Grabado','Ornamentación','Mecanizado','Referencias','Escalas','Exclusiones'];
+const layerNames=[tx("grabado"),tx("ornamentacion"),tx("mecanizado"),tx("referencias"),tx("escalas"),tx("exclusiones")];
 function plan(p,key,svg,preview){
  const [w,h]=dimensions(svg),tool=tooling(p,key,w,h);
  const aux=[
@@ -247,18 +247,18 @@ function plan(p,key,svg,preview){
 function readPlan(root,base){
  const [w,h]=dimensions(base),attr=root.getAttribute('viewBox')||'';
  const box=attr.trim().split(/[\s,]+/).map(Number);
- if(!box.every((v,i)=>Math.abs(v-[-4,-4,w+8,h+9][i])<.025)||box.length!==4)throw Error('Conserva el marco y el origen del plano.');
+ if(!box.every((v,i)=>Math.abs(v-[-4,-4,w+8,h+9][i])<.025)||box.length!==4)throw Error(tx("conserva-el-marco-y-el"));
  const layers=[...root.children].filter(n=>!['title','metadata','desc','namedview','defs'].includes(n.localName));
- if(!layers.length||layers.some(n=>n.localName!=='g'||!groups.includes(n.id.slice(3))||!n.id.startsWith('sr-')))throw Error('Coloca los dibujos dentro de Grabado u Ornamentación.');
- if(!layers.some(n=>['sr-grabado','sr-ornamentacion'].includes(n.id)))throw Error('Faltan las capas de dibujo.');
+ if(!layers.length||layers.some(n=>n.localName!=='g'||!groups.includes(n.id.slice(3))||!n.id.startsWith('sr-')))throw Error(tx("coloca-los-dibujos-dentro-de"));
+ if(!layers.some(n=>['sr-grabado','sr-ornamentacion'].includes(n.id)))throw Error(tx("faltan-las-capas-de-dibujo"));
  for(const n of layers)if(!['sr-grabado','sr-ornamentacion'].includes(n.id))n.remove();
  for(const n of [...root.children])if(n.localName==='defs'&&!n.querySelector('clipPath'))n.remove();
 }
 function motifInput(source){
- if(/<!DOCTYPE|<!ENTITY/i.test(source))throw Error('SVG no válido.');
+ if(/<!DOCTYPE|<!ENTITY/i.test(source))throw Error(tx("svg-no-valido"));
  const doc=new DOMParser().parseFromString(source,'image/svg+xml'),node=doc.documentElement;
  const [x,y,w,h]=(node.getAttribute('viewBox')||'').trim().split(/[\s,]+/).map(Number);
- if(!(w>0&&h>0&&Number.isFinite(x+y+w+h)))throw Error('El motivo necesita un viewBox.');
+ if(!(w>0&&h>0&&Number.isFinite(x+y+w+h)))throw Error(tx("el-motivo-necesita-un-viewbox"));
  const d=Math.max(w,h);
  node.setAttribute('viewBox',[x-(d-w)/2,y-(d-h)/2,d,d].join(' '));
  node.setAttribute('width','1mm');node.setAttribute('height','1mm');

@@ -33,10 +33,10 @@ function bindEditor(){
    const file=e.target.files[0];if(!file)return;
    e.target.value='';const a=settings(p,k);
    try{
-     if(file.size>500000)throw Error('Motivo de hasta 500 kB.');
+     if(file.size>500000)throw Error(tx("motivo-de-hasta-500-kb"));
      const custom=motifInput(await new Response(file).text());
      Object.assign(a,{custom,style:'svg',phase:0,length:0});
-     message='Motivo aplicado';
+     message=tx("motivo-aplicado");
    }catch(err){message=err.message}
    schedule();
  };
@@ -61,9 +61,9 @@ function syncEditor(){
      if(document.activeElement!==input)input.value=artLengths.includes(id)?real(p,a[id]):a[id];
    }
    $('standard').disabled=$('custom').disabled=!!s.external[k];
-   $('lengthTitle').firstElementChild.textContent=custom?'Lado · mm':'Radio final · mm';
-   $('hint').textContent=s.external[k]?'Recupera el original para editar los rayos.':custom?'El motivo se centra en el orificio. Con 0 se ajusta al ancho útil.':
-    '0 = automático · Ø '+real(p,2*start).toFixed(2)+' mm · radio '+real(p,reach).toFixed(2)+' mm · margen axial disponible '+real(p,edge).toFixed(2)+' mm';
+   $('lengthTitle').firstElementChild.textContent=custom?tx("lado-mm"):tx("radio-final-mm");
+   $('hint').textContent=s.external[k]?tx("recupera-el-original-para-editar"):custom?tx("el-motivo-se-centra-en"):
+    tx("0-automatico-mm-radio-mm",[real(p,2*start).toFixed(2),real(p,reach).toFixed(2),real(p,edge).toFixed(2)]);
  }
 }
 function raster(svg,width,height){
@@ -98,7 +98,7 @@ function inspectInk(){
  function paint(){
    const status=$('overlap');
    status.classList.toggle('alert',!!inspection);
-   status.textContent=inspection==='error'?'No se pudo analizar':inspection?'Interferencia · revisa el rojo':settings(p,k).turn?'Giro manual · revisa la calibración':'Sin cruces detectados';
+   status.textContent=inspection==='error'?tx("no-se-pudo-analizar"):inspection?tx("interferencia-revisa-el-rojo"):settings(p,k).turn?tx("giro-manual-revisa-la-calibracion"):tx("sin-cruces-detectados");
    if(!inspection||inspection==='error')return;
    for(const parent of [document.querySelector('#patternview svg'),document.querySelector('#detail svg>g')]){
      if(!parent)continue;
@@ -108,7 +108,7 @@ function inspectInk(){
    }
  }
  if(key===lastCheck){if(inspection!==undefined)paint();return}
- clearTimeout(scanTimer);lastCheck=key;inspection=undefined;$('overlap').textContent='Comprobando…';
+ clearTimeout(scanTimer);lastCheck=key;inspection=undefined;$('overlap').textContent=tx("comprobando");
  scanTimer=setTimeout(async()=>{
    let result;
    try{result=await overlap(svg,mask)}catch{result='error'}
