@@ -17,7 +17,7 @@ if(p.referenceVersion!==3&&p.mode!=='fijo'&&p.angle===36)p.angle=15;
 p.day=Math.max(1,Math.min(sunringDays(p.month),p.day||15));
 p.referenceVersion=3;
 // Lo elegido en «Perspectiva» vale para las visitas siguientes.
-const options={perspective:localStorage.getItem('sunring.perspective')!=='no',rays:true,reset:0,zoom:1,view:'iso',dateFocus:0};
+const options={perspective:SunIdentity.perspective.on,rays:true,reset:0,zoom:1,view:'iso',dateFocus:0};
 let tab='model',s,frame=0;
 const months='Enero Febrero Marzo Abril Mayo Junio Julio Agosto Septiembre Octubre Noviembre Diciembre'.split(' ');
 // Medidas que se escriben en milímetros reales y se guardan reducidas, con sus topes en un anillo de escala 1.
@@ -175,12 +175,7 @@ $('hour').value=p.hour*60;$('hour').oninput=e=>{p.hour=+e.target.value/60;schedu
 $('rays').onchange=e=>{options.rays=e.target.checked;schedule()};
 $('plus').onclick=()=>{options.zoom=Math.min(3,options.zoom*1.15);schedule()};$('minus').onclick=()=>{options.zoom=Math.max(.45,options.zoom/1.15);schedule()};
 $('front').onclick=()=>{options.aim=false;options.spinAngle=0;options.view=options.view==='iso'?'front':'iso';schedule()};
-$('perspective').setAttribute('aria-pressed',options.perspective);
-$('perspective').onclick=()=>{
- options.perspective=!options.perspective;$('perspective').setAttribute('aria-pressed',options.perspective);
- try{localStorage.setItem('sunring.perspective',options.perspective?'sí':'no')}catch{}
- schedule();
-};
+addEventListener('perspective',()=>{options.perspective=SunIdentity.perspective.on;schedule()});
 $('reset').onclick=()=>{options.zoom=1;options.focusMonth=false;options.dateFocus++;options.aim=false;options.spinAngle=0;options.view='iso';options.reset++;schedule()};
 $('faces').onclick=e=>{if(e.target.dataset.id){k=e.target.dataset.id;resetSheet=true;message='';schedule()}};
 // El plano se abre dentro del visor, como «Desplegada» en SunDigital. Así la columna

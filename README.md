@@ -1,4 +1,4 @@
-# SunRing Design · 0.18.0
+# SunRing Design · 0.19.0
 
 Arrastra para girar, usa Ctrl + ruleta (⌘ + ruleta en Mac) para ampliar y el botón central o la mano para desplazar. La ruleta sola desplaza la página. En pantallas táctiles, desliza en vertical para recorrer la página, empieza en horizontal o mantén pulsado para girar, y usa dos dedos para desplazar y ampliar. El doble toque recupera la vista inicial.
 
@@ -39,7 +39,7 @@ Elegir la pieza en «Al arrastrar» y arrastrar sobre el visor. Los controles an
 
 En el patrón el eje X mide el arco desde +Y, horario en el interior y antihorario en el exterior visto desde +Z. El eje Y mide desde el borde +Z. El plano de referencia incorpora reglas fuera del área útil.
 
-El botón **Perspectiva**, a la derecha del visor, alterna entre la perspectiva y la vista en paralelo, donde las medidas no se deforman. La elección se recuerda.
+El botón **Perspectiva**, a la derecha del visor, alterna entre la perspectiva y la vista en paralelo, donde las medidas no se deforman. La elección se recuerda y vale para los cinco talleres.
 
 ## Tamaños
 
