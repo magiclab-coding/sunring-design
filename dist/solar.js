@@ -150,11 +150,13 @@
         reason='El impacto cae en la ventana del cuerpo';hit=null;
       }
     }
-    return {yaw:solution?Math.sign(targetZ-z)*hi/rad:null,alt,angle:a,rg,ri,z,targetZ,hit,length,valid:!reason,reason};
+    const yaw=solution?Math.sign(targetZ-z)*hi/rad:null;
+    // turn: el mismo giro visto por la cámara. En la cara B el Sol llega por el otro lado y cambia de signo.
+    return {yaw,turn:b?-yaw:yaw,alt,angle:a,rg,ri,z,targetZ,hit,length,valid:!reason,reason};
   }
   let lastKey='',lastPattern;
   window.solar = function(p) {
-    const key=JSON.stringify([p.d,p.w,p.t,p.mode,p.angle,p.offset,p.lat,p.lon,p.place,p.latB,p.lonB,p.placeB,p.shape,p.g,p.clearance,p.gnomon,p.ap,p.hook,p.flourish,p.months,p.collars]);
+    const key=JSON.stringify([p.d,p.w,p.t,p.mode,p.angle,p.offset,p.lat,p.lon,p.place,p.latB,p.lonB,p.placeB,p.shape,p.g,p.clearance,p.gnomon,p.ap,p.hook,p.flourish,p.months,p.collars,p.middle,p.scale]);
     if(key!==lastKey){lastPattern=ringEngravings(p,ray,angle);lastKey=key;}
     const date=dateIndex(p.month,p.day||15),season=seasonAt(date),spot=ray(p,date,p.hour,p.face,true);
     const preview=ringDatePreview(p,spot,lastPattern);
