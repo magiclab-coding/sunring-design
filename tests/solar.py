@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     page.click('[data-tab=pattern]')
     page.evaluate('scrollTo(0,0)')
     snap('plano')
-    assert page.evaluate("!s.missing.length && ringMonthNames.every(m=>s.svg.includes('>'+m+'<'))")
+    assert page.evaluate("!s.missing.length && ringMonthNames().every(m=>s.svg.includes('>'+m+'<'))")
     assert page.evaluate("""() => {
       const t={...defaults,lat:23,d:23,t:1.5,hour:12};
       return !dayRay(t,172).valid && dayRay({...t,lat:41.6488},172).valid;
