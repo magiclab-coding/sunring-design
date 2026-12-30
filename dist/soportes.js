@@ -55,13 +55,13 @@
         ...plate(f,1.1)];
     },
     // Dos patines de canto redondo se apoyan en un bloque tallado con el mismo radio: al deslizarlos cambia la latitud.
-    piedra(L){
+    piedra(L,slab=1.42){
       const f=-1.95,R=CLEAR+.04,edge=a=>[0,Math.cos(a*rad),-Math.sin(a*rad)];
       return [{id:'patines',mat:'metal',frame:'ring',solids:both(t=>solid(arc('x',[t*.5,0,0],0,R,.05),
           // Un sector de 80° alrededor del punto más bajo.
           {keep:[half(edge(L-50),0),half(edge(L+50),0)],cut:[cyl('z',[0,0,0],1.0005,.9505),cyl('z',[0,0,0],.93,3),COLLAR]}))},
         {id:'bloque',mat:'stone',frame:'world',solids:[solid(box([0,(f-.94)/2,0],[.72,(-.94-f)/2,.92]),{cut:[cyl('x',[0,0,0],R-.035,2),...both(t=>cyl('x',[t*.5,0,0],R+.003,.054))]})]},
-        ...plate(f,1.42,.58)];
+        ...plate(f,slab,slab>1.5?.62:.58)];
     },
     tripode(){
       const f=-1.76;
@@ -84,11 +84,31 @@
   const tops={armilar:[-2.38,1.05],lamina:[-2.2,1.1],piedra:[-1.95,1.42],tripode:[-1.76,.62],horquilla:[-2.25,1.08]};
   const floors={armilar:-2.62,lamina:-2.44,piedra:-2.19,tripode:-3.31,horquilla:-2.49};
   window.standNames=Object.keys(builds);
-  window.standTop=p=>{const [y,r]=tops[p.stand];return {y,r}};
-  window.standFloor=p=>floors[p.stand];
-  window.standPieces=p=>builds[p.stand](Math.abs(p.lat));
+  // Con base giratoria, todo lo que está sobre la base gira en un plato con su eje, y la base baja lo que ocupa.
+  const discs={armilar:.62,lamina:.66,piedra:1.21,tripode:.3,horquilla:.5},DISC=.07;
+  const still=new Set(['base','patas','nivel','conteras']);
+  // El anillo de la base fija se inclina con la latitud. El de la giratoria está siempre derecho.
+  window.standTilt=p=>pedestalSwivels(p)?0:Math.abs(p.lat);
+  window.standTop=p=>{const [y,r]=tops[p.stand];return pedestalSwivels(p)?{y:y-DISC,r:p.stand==='piedra'?1.75:r}:{y,r}};
+  window.standFloor=p=>floors[p.stand]-(pedestalSwivels(p)?DISC:0);
+  const lower=o=>o.k==='half'?{...o,d:o.d-DISC*o.n[1]}:o.k==='bar'?{...o,a:[o.a[0],o.a[1]-DISC,o.a[2]],b:[o.b[0],o.b[1]-DISC,o.b[2]]}:{...o,c:[o.c[0],o.c[1]-DISC,o.c[2]]};
+  // La base y el cubo llevan el alojamiento del eje, con holgura para que gire.
+  const socket=o=>['base','cubo'].includes(o.id)?[cyl('y',[0,-1.9,0],.058,.6)]:[];
+  const down=piece=>({...piece,still:true,solids:piece.solids.map(q=>({add:q.add.map(lower),cut:[...q.cut.map(lower),...socket(piece)],keep:q.keep.map(lower)}))});
+  window.standPieces=p=>{
+    if(!pedestalSwivels(p))return builds[p.stand](Math.abs(p.lat));
+    const f=tops[p.stand][0],r=discs[p.stand],list=p.stand==='piedra'?builds.piedra(0,1.75):builds[p.stand](0),y=f-DISC;
+    // Un índice en el plato señala el rumbo en la rosa. El hueco del eje llega hasta media base.
+    const plato={id:'plato',mat:'metal',frame:'world',solids:[solid([cyl('y',[0,f-DISC/2+.003,0],r,DISC/2-.003),blade([y+.018,r],[y+.018,r+.07],.012,.004,.02)])]};
+    const pivote={id:'pivote',mat:'metal',frame:'world',solids:[solid(cyl('y',[0,f-.055,0],.055,.055))]};
+    if(p.stand!=='tripode')return [pivote,...list.filter(o=>!still.has(o.id)),plato,...list.filter(o=>still.has(o.id)).map(down)];
+    // En el trípode se quedan quietas las patas y el cubo que las une.
+    const cubo=list.find(o=>o.id==='cubo'),[top,hub]=cubo.solids[0].add;
+    return [pivote,...list.filter(o=>['ejes','placas','horquilla'].includes(o.id)),{id:'columna',mat:'metal',frame:'world',solids:[solid(cyl('y',[0,-1.635,0],top.r,.125))]},plato,
+      ...list.filter(o=>['patas','conteras','base','nivel'].includes(o.id)).map(down),down({...cubo,solids:[solid(hub)]})];
+  };
   // Latitud máxima de cada forma: más allá el patín cae frente a la boca del anillo y la lámina roza el borde.
-  window.standLimit=p=>{const most={piedra:55,lamina:66}[p.stand];return most&&Math.abs(p.lat)>most?most:0};
+  window.standLimit=p=>{const most={piedra:55,lamina:66}[p.stand];return most&&standTilt(p)>most?most:0};
 
   // Colores: del acabado elegido o del propio soporte.
   const paints={verde:[.055,.30,.25],acero:[.66,.70,.72],corten:[.44,.20,.09],azul:[.08,.16,.31]};
@@ -115,7 +135,7 @@
     const [i,j,k]=axes[o.ax],r=hyp(v[i],v[j]);
     return Math.max(o.k==='cyl'?r-o.r:Math.max(r-o.r2,o.r1-r),Math.abs(v[k])-o.h);
   }
-  window.toRing=(p,[x,y,z])=>{const c=Math.cos(Math.abs(p.lat)*rad),s=Math.sin(Math.abs(p.lat)*rad);return [x,y*c+z*s,z*c-y*s]};
+  window.toRing=(p,[x,y,z])=>{const c=Math.cos(standTilt(p)*rad),s=Math.sin(standTilt(p)*rad);return [x,y*c+z*s,z*c-y*s]};
   window.standDistance=(p,q,pieces=standPieces(p))=>{
     const tilted=toRing(p,q);let best=Infinity;
     for(const piece of pieces)for(const {add,cut,keep} of piece.solids){
@@ -133,10 +153,10 @@
     o.k==='box'?`sBox(${q}-${vec(o.c)},${vec(o.h)})`:o.k==='cone'?`sCone(${q}-${vec(o.c)},${vec([o.r1,o.r2,o.h])})`:
     o.k==='cyl'?`sCyl((${q}-${vec(o.c)}).${swizzle[o.ax]},${n(o.r)},${n(o.h)})`:`sArc((${q}-${vec(o.c)}).${swizzle[o.ax]},${vec([o.r1,o.r2,o.h])})`;
   const fold=(list,op)=>list.reduce((a,b)=>`${op}(${a},${b})`);
-  // Función stand(suelo, anillo): distancia y número de material, en radios.
+  // Función stand(suelo, suelo girado con el anillo, anillo): distancia y número de material, en radios.
   window.standShader=(p,mats)=>{
     const body=standPieces(p).flatMap(piece=>piece.solids.map(({add,cut,keep})=>{
-      const q=piece.frame==='ring'?'q':'w',all=[fold(add.map(o=>glsl(o,q)),'min'),...keep.map(o=>glsl(o,q)),...cut.map(o=>'-'+glsl(o,q))];
+      const q=piece.frame==='ring'?'q':piece.still?'f':'w',all=[fold(add.map(o=>glsl(o,q)),'min'),...keep.map(o=>glsl(o,q)),...cut.map(o=>'-'+glsl(o,q))];
       return ` d=${fold(all,'max')};if(d<r.x)r=vec2(d,${n(mats.indexOf(piece.mat))});`;
     })).join('\n');
     return `float sBox(vec3 p,vec3 h){vec3 d=abs(p)-h;return length(max(d,0.))+min(max(d.x,max(d.y,d.z)),0.);}
@@ -145,7 +165,7 @@ float sArc(vec3 p,vec3 s){vec2 d=vec2(abs(length(p.xy)-.5*(s.x+s.y))-.5*(s.y-s.x
 float sCone(vec3 p,vec3 s){float t=clamp(.5+p.y/(2.*s.z),0.,1.);return max((length(p.xz)-mix(s.x,s.y,t))*.9,abs(p.y)-s.z);}
 float sBar(vec3 p,vec3 a,vec3 b,float r){vec3 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.))-r;}
 float sBlade(vec3 p,vec2 a,vec2 b,vec3 s){vec2 d=b-a,q=p.yz-a;float t=clamp(dot(q,d)/dot(d,d),0.,1.);return max((length(q-d*t)-mix(s.x,s.y,t))*.95,abs(p.x)-s.z);}
-vec2 stand(vec3 w,vec3 q){vec2 r=vec2(1000.,0.);float d;
+vec2 stand(vec3 f,vec3 w,vec3 q){vec2 r=vec2(1000.,0.);float d;
 ${body}
  return r;}`;
   };

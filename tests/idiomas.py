@@ -17,7 +17,7 @@ def shape(text):
 
 
 # identity.js, laser.js y tools.js llevan sus propios textos.
-shop = "index ui pedestal pedestal-ui pedestal-piezas editor layout artwork grabados station solar engraving rose cad".split()
+shop = "index ui pedestal pedestal-giro pedestal-ui pedestal-piezas editor layout artwork grabados station solar engraving rose cad".split()
 pages = {
     "manual": ["guia.html"],
     "ring": ["index.html", *(f"{name}.js" for name in shop[1:])],

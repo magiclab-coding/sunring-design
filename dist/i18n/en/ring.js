@@ -336,8 +336,9 @@ SunText.add(
  "grabado-del-aro-svg": "Sliding ring engraving · SVG",
  "rosa-de-la-base": "Base compass rose",
  "rosa-de-la-base-nota": "Top face of the base, seen from above.",
- "pedestal-nombres": "body|AM half ring|PM half ring|nozzle (2)|meridian|clamp|column|plinth|base|feet|level|shoe|pin|blade|rockers|block|plates|pins|fork|hub|ferrules",
+ "pedestal-nombres": "body|AM half ring|PM half ring|nozzle (2)|meridian|clamp|column|plinth|base|feet|level|shoe|pin|blade|rockers|block|plates|pins|fork|hub|ferrules|turntable|pivot",
  "cad-pedestal-1": "SunRing on a pedestal, fixed base. Ring axis parallel to the Earth's axis.",
+ "cad-pedestal-gira": "SunRing on a pedestal, rotating base. Horizontal ring axis; the turntable turns on the vertical pivot.",
  "cad-pedestal-2": "+Y up, +Z towards the noon Sun. Parts come out in their assembled position.",
  "cad-pedestal-3": "The strength of the support and its fixing to the ground have not been calculated.",
  "cad-pedestal-latitud": "Tilt of the axis, in degrees.",
@@ -346,6 +347,15 @@ SunText.add(
  "cad-pedestal-sector": "Piece of tube between two turns, measured from the top.",
  "cad-pedestal-cono": "Light path: the aperture is on the inner face and opens outwards.",
  "cad-pedestal-boquilla": "Tapered nozzle: goes in from outside the ring and reaches the inner face. Make two.",
- "cad-pedestal-solape": "Half ring. The ends overlap and are screwed at the top and bottom."
+ "cad-pedestal-solape": "Half ring. The ends overlap and are screwed at the top and bottom.",
+ "base": "Base",
+ "base-fija": "Fixed",
+ "base-giratoria": "Rotating",
+ "hora-oficial": "Standard time",
+ "la-luz-no-llega-a-la-fecha": "The light does not reach the date",
+ "gira-hasta-la-fecha": "Turn the ring until the light falls on the date and read the curve: the AM half in the morning, the PM half in the afternoon. In summer time add one hour.",
+ "con-ciudades-oficial": "With several cities the dial always shows standard time.",
+ "agujeros-altura": "Height of the holes above the horizontal (°)",
+ "agujeros-al-centro": "From each hole to the middle of the width"
 }
 );

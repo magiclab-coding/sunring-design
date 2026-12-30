@@ -28,6 +28,7 @@
     return season(ordinal(m)-14);
   }
   window.sunringSeason=seasonAt;
+  window.sunringOrdinal=ordinal;
   window.siteFor=(p,face)=>p.mode==='movil2'&&face==='B'&&Number.isFinite(p.latB)?
     {...p,lat:p.latB,lon:p.lonB,place:p.placeB,elev:p.elevB}:p;
   window.minuteCorrection=(lon,m,d)=>-4*lon-season(starts[m-1]+d-15).eot;

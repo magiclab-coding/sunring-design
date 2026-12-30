@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const defaults={placeB:'London',latB:51.5074,lonB:-.1278,elevB:0,d:24,w:14,t:2,day:21,flourish:true,place:'Zaragoza',hook:'muescas',mode:'movil1',angle:15,auto:true,referenceVersion:3,ap:.4,shape:'circular',gnomon:'cónico',g:.55,offset:14,face:'A',months:'auto',order:'auto',guides:'auto',collars:'separados',middle:3.8,scale:1,month:6,lat:41.6488,lon:-0.8891,elev:200,hour:10,clearance:.10,metal:'acero',band:'oro',engraving:'',
  // Solo en el de pedestal. zone vacía: la hora oficial del lugar. cities: hasta seis ciudades más, {place,zone}.
- stand:'armilar',reading:'aro',finish:'auto',curves:'si',zone:'',cities:[]};
+ stand:'armilar',base:'fija',reading:'aro',finish:'auto',curves:'si',zone:'',cities:[]};
 let p={...defaults};
 // Altura del orificio según la mayor altura del Sol en el lugar: la mitad en el fijo y un 21 % en los móviles.
 // En el doble cuenta la ciudad A. Las dos posiciones comparten ángulo y el de una u otra ciudad da casi las mismas horas.
@@ -149,6 +149,8 @@ onForms('input',e=>{const el=e.target,k=el.dataset.key;if(!k||!el.checkValidity(
  if(k==='d'&&['w','t'].some(key=>real(p,p[key])>ringMost(key,value)))return;
  if(k==='collars'&&value==='medida')p.middle=ringGeometry(p).separator||middleRange(p)[0];
  if(k in lengths)setLength(k,value);else p[k]=value;
+ // Cada base tiene su lectura y sus acabados.
+ if(k==='base'){forms();options.dateFocus++}
  if(k==='angle')p.auto=false;
 document.querySelectorAll('[data-key="'+k+'"]').forEach(other=>{if(other!==el)other.value=k in lengths?shown(k):p[k]});schedule()});
 onForms('change',e=>{if(e.target.id==='autoAngle'){p.auto=e.target.checked;schedule()}});
@@ -170,7 +172,7 @@ function changeMode(m,preset){
  if(p.mode==='pedestal'&&!profile)preset=true;
  options.aim=false;options.spinAngle=0;message='';k='interior';if(preset||p.angle===(p.mode==='fijo'?36:15))p.angle=m==='fijo'?36:15;if(preset)Object.assign(p,{auto:true,scale:1,collars:'separados',middle:3.8,d:m==='fijo'?23:24,t:m==='fijo'?1.5:2,w:m==='movil2'?18:14,g:m==='fijo'?.4:.55,clearance:.10,ap:.4,hook:'muescas'});options.explode=false;Object.assign(p,{mode:m,face:'A'});
  // El de pedestal es de otro tamaño: ni recibe las medidas de un anillo de mano ni se las deja.
- if(m==='pedestal'&&!profile){pedestalPreset(p);if(preset)Object.assign(p,{stand:'armilar',reading:'aro',finish:'auto',band:'oro',curves:'si'})}
+ if(m==='pedestal'&&!profile){pedestalPreset(p);if(preset)Object.assign(p,{stand:'armilar',base:'fija',reading:'aro',finish:'auto',band:'oro',curves:'si'})}
  // Con 14 mm no cabe el aro central del doble: la primera vez se abre con 18.
  if(m==='movil2'&&!profile&&p.w===14)p.w=18;
  if(profile)Object.assign(p,profile,{mode:m,lat:p.lat,lon:p.lon,elev:p.elev,place:p.place,month:p.month,day:p.day,hour:p.hour});
@@ -315,7 +317,7 @@ function checkedRing(raw){
  for(const [key,[min,max]] of Object.entries(ringLimits))if(size[key]<min-.01||size[key]>max+.01||key!=='d'&&size[key]>ringMost(key,size.d)+.01)fail();
  if(Math.abs(out.scale-ringScale(size.d,size.w,size.t))>.001)fail();
  if(!['','es','en'].includes(out.engraving))fail();
- if(!(out.stand in standLabels)||!['aro','punto'].includes(out.reading)||!['auto','verde','acero','corten','azul'].includes(out.finish)||!['si','no'].includes(out.curves))fail();
+ if(!(out.stand in standLabels)||!['aro','punto'].includes(out.reading)||!['fija','giratoria'].includes(out.base)||!['auto','verde','acero','corten','azul'].includes(out.finish)||!['si','no'].includes(out.curves))fail();
  if(out.zone!==''&&!zoneSteps.includes(+out.zone))fail();
  if(!Array.isArray(out.cities)||out.cities.length>6)fail();
  out.cities=out.cities.map(c=>{if(typeof c?.place!=='string'||c.place.length>24||!text.test(c.place)||!zoneSteps.includes(c.zone))fail();return {place:c.place,zone:c.zone}});

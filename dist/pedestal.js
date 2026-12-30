@@ -12,11 +12,14 @@
   const TILT=23.44;
   window.onPedestal=p=>p.mode==='pedestal';
   const sense=p=>p.lat<0?-1:1;
-  // Con varias ciudades la hora es siempre la oficial y hace falta el aro.
-  window.pedestalSlides=p=>p.reading==='aro'||p.cities.length>0;
+  // Con varias ciudades la hora es siempre la oficial. En la base fija la da el aro; en la giratoria va en las curvas.
+  window.pedestalOfficial=p=>p.reading==='aro'||p.cities.length>0;
+  window.pedestalSlides=p=>pedestalOfficial(p)&&!pedestalSwivels(p);
+  // Sitio de los agujeros, por mitades del anillo.
+  window.pedestalHoles=p=>pedestalSwivels(p)?swivelHoles(p):[-1,1].map(side=>({name:side<0?'AM':'PM',turn:-(p.lat<0?-1:1)*side*HOLE,z:0}));
   window.homeZone=p=>p.zone===''?zoneAt(p.lat,p.lon):+p.zone;
   // Hora grabada que corresponde al mediodía solar medio.
-  const noonLabel=p=>pedestalSlides(p)?12+homeZone(p)-p.lon/15:12;
+  const noonLabel=window.pedestalNoon=p=>pedestalOfficial(p)?12+homeZone(p)-p.lon/15:12;
   // El aro adelanta o atrasa los agujeros medio grado por minuto de la ecuación del tiempo.
   const slide=(p,eot)=>pedestalSlides(p)?-sense(p)*eot/2:0;
   window.pedestalSlide=(p,m=sunringDate(p.month,p.day||15))=>slide(p,sunringSeason(m).eot);
@@ -55,6 +58,7 @@
   }
   // La mañana por su agujero y la tarde por el suyo. Junto al mediodía vale el que deje pasar la luz.
   window.pedestalRay=(p,m,hour)=>{
+    if(pedestalSwivels(p))return swivelRay(p,m,hour);
     const g=pedestalGeometry(p),season=sunringSeason(m),first=hour<12?-1:1;
     let r=through(p,season,hour,first);
     if(r.reason&&r.alt>0){const other=through(p,season,hour,-first);if(!other.reason)r=other}
@@ -64,6 +68,7 @@
   };
   // El punto avanza siempre lo mismo: solo cambia el borde difuso con el recorrido del rayo.
   window.pedestalDoubt=(p,m,hour)=>{
+    if(pedestalSwivels(p))return swivelDoubt(p,m,hour);
     const r=pedestalRay(p,m,hour);
     return r.valid?Math.hypot(.0093*real(p,r.length)/2,.25)/(real(p,r.ri)*.5*rad):null;
   };
@@ -85,9 +90,10 @@
 
   window.pedestalSheets=p=>{
     const g=pedestalGeometry(p),s=sense(p),I=g.inner,mid=p.w/2,inner=engravedSheet(I,p.w),outer=engravedSheet(g.outer,p.w);
-    const X=turn=>mod(turn,360)*rad*I,slides=g.slides,home=slides?homeZone(p):0;
+    const X=turn=>mod(turn,360)*rad*I,slides=g.slides,home=slides?homeZone(p):0,swivel=pedestalSwivels(p),months=ringMonthNames();
+    if(swivel)swivelInner(p,inner);
+    else{
     const places=[{place:p.place,shift:0},...p.cities.map(c=>({place:c.place,shift:c.zone-home}))];
-    const wide=str=>Array.from(str).reduce((n,c)=>n+('MW'.includes(c)?.89:'1I:'.includes(c)?.5:.66),0);
     // Los agujeros y sus ranuras.
     const slot=pedestalSlot(p);
     for(const side of [-1,1])inner.block(X(s*-side*HOLE),mid,slides?slot.angle*rad*I+.1:p.ap/2+.2,slides?slot.z+.1:p.ap/2+.2);
@@ -123,7 +129,6 @@
       }
       return path;
     };
-    const months=ringMonthNames();
     if(p.curves==='si')for(const [dec,name] of [[TILT,months[s>0?5:11]],[-TILT,months[s>0?11:5]]])for(const side of [-1,1]){
       const at=curve(side,dec);
       // En el hueco entre dos horas donde quepa.
@@ -144,7 +149,7 @@
       if(Math.abs(b[0]-a[0])<I&&!busy(a)&&!busy(b))inner.line(a[0],a[1],b[0],b[1],.005*I);
       return b;
     });
-
+    }
     // Cara exterior: calendario del aro, lugar y firma. Se lee desde el lado alto del anillo.
     const O=g.outer,OX=turn=>mod(-turn,360)*rad*O,edge=g.span/2,plain={uniform:true,range:0};
     if(slides){
@@ -166,22 +171,25 @@
       });
     }
     const coord=(v,pos,neg)=>{const a=Math.round(Math.abs(v)*60);return Math.floor(a/60)+'°'+String(a%60).padStart(2,'0')+'′'+(v<0?neg:pos)};
-    const upper=mid+(p.w/2+edge)/2;
+    // En la giratoria los agujeros están siempre hacia +X y el rótulo va al otro lado.
+    const upper=mid+(p.w/2+edge)/2,sign=swivel?-32:-s*32;
     [[(p.place||'').toLocaleUpperCase('es'),.115],[coord(p.lat,'N','S')+'  '+coord(p.lon,'E',gx('oeste')),.07],['SunRing',.095]].forEach(([text,size],i)=>{
-      outer.label(text,OX(-s*32),upper+[-.16,.02,.17][i]*O,Math.min(size*O,.85*O/Math.max(1,wide(text))),180,plain);
+      outer.label(text,OX(sign),upper+[-.16,.02,.17][i]*O,Math.min(size*O,.85*O/Math.max(1,wide(text))),180,plain);
     });
-    if(slides)outer.label(gx('hora-de-invierno'),OX(-s*32),upper+.29*O,.05*O,180,plain);
+    if(pedestalOfficial(p))outer.label(gx('hora-de-invierno'),OX(sign),upper+.29*O,.05*O,180,plain);
     // El aro lleva una raya que se pone en la fecha y el nombre de cada agujero.
     const band=engravedSheet(O,p.w),mark=OX(s*INDEX);
     for(const dir of [-1,1])band.line(mark,mid+dir*g.halfBand*.55,mark,mid+dir*g.halfBand,.0045*O);
     for(const side of [-1,1])band.label(side<0?'AM':'PM',OX(-s*side*(HOLE+16)),mid,.1*O,180,plain);
     return {inner,outer,band};
   };
-  const INDEX=32;
+  // Ancho aproximado de un texto, en alturas de letra.
+  window.pedestalWide=str=>Array.from(str).reduce((n,c)=>n+('MW'.includes(c)?.89:'1I:'.includes(c)?.5:.66),0);
+  const wide=pedestalWide,INDEX=32;
   window.pedestalIndex=p=>sense(p)*INDEX;
 
   let lastKey='',pattern;
-  window.pedestalKey=p=>JSON.stringify([p.d,p.w,p.t,p.ap,p.lat,p.lon,p.place,p.reading,p.zone,p.cities,p.curves,p.scale,SunLang.engraving||SunLang.lang]);
+  window.pedestalKey=p=>JSON.stringify([p.d,p.w,p.t,p.ap,p.lat,p.lon,p.place,p.base,p.reading,p.zone,p.cities,p.curves,p.scale,SunLang.engraving||SunLang.lang]);
   window.pedestalSolar=p=>{
     const key=pedestalKey(p);
     if(key!==lastKey){
@@ -194,6 +202,6 @@
     const m=sunringDate(p.month,p.day||15),season=sunringSeason(m),spot=pedestalRay(p,m,p.hour);
     return {...pattern,...pedestalPreview(p,spot,pattern),...spot,dec:season.dec/rad,eot:season.eot,utc:mod(p.hour-(4*p.lon+season.eot)/60,24)};
   };
-  // Cámara: desde el lado alto del anillo, donde se lee la cara interior.
-  window.pedestalPreview=(p,spot,art)=>({orbit:[Math.PI-.68,.5],mark:'',previewInner:art.svg,previewOuter:art.calendarSvg});
+  // Cámara: desde el lado alto del anillo, donde se lee la cara interior. En la giratoria acompaña al anillo.
+  window.pedestalPreview=(p,spot,art)=>({orbit:pedestalSwivels(p)?[Math.PI-.62+spot.heading*rad,.42]:[Math.PI-.68,.5],mark:'',previewInner:art.svg,previewOuter:art.calendarSvg});
 })();

@@ -50,7 +50,8 @@
     const stand=onPedestal(p),orbit=st.yaw+(options.spinAngle||0)+(gap||st.frontal?0:(s.turn||0)*DEG);drawRose(p,s,orbit,st.pitch,!gap&&!stand);
     const cy=Math.cos(orbit),sy=Math.sin(orbit),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch);
     // En el pedestal el anillo está inclinado: la cámara se pasa a sus ejes. Sin WebGL no se dibuja el soporte.
-    const tilted=v=>stand?toRing(p,v):v;
+    const yaw=(s.heading||0)*DEG,turned=([x,y,z])=>[x*Math.cos(yaw)-z*Math.sin(yaw),y,z*Math.cos(yaw)+x*Math.sin(yaw)]; // La base giratoria lleva el anillo consigo.
+    const tilted=v=>stand?toRing(p,turned(v)):v;
     const eye=tilted([cp*sy,sp,cp*cy]),vx=tilted([cy,0,-sy]),vy=tilted([-sp*sy,cp,-sp*cy]);
     const lens=options.perspective?frame.distance:0,shiftZ=dual?-out.shift:1.5*gap;
     function proj(x,y,z){const q=[x,y,z+shiftZ],near=dot(q,eye),f=lens?scale*lens/(lens-near):scale;return [W/2+st.panX+f*dot(q,vx),H*.51+st.panY-f*dot(q,vy),near]}

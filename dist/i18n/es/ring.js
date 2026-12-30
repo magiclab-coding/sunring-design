@@ -336,8 +336,9 @@ SunText.add(
  "grabado-del-aro-svg": "Grabado del aro deslizante · SVG",
  "rosa-de-la-base": "Rosa de la base",
  "rosa-de-la-base-nota": "Cara superior de la base, vista desde arriba.",
- "pedestal-nombres": "cuerpo|aro AM|aro PM|boquilla (2)|meridiano|mordaza|columna|zócalo|base|patas|nivel|zapata|eje|lámina|patines|bloque|placas|ejes|horquilla|cubo|conteras",
+ "pedestal-nombres": "cuerpo|aro AM|aro PM|boquilla (2)|meridiano|mordaza|columna|zócalo|base|patas|nivel|zapata|eje|lámina|patines|bloque|placas|ejes|horquilla|cubo|conteras|plato giratorio|eje de giro",
  "cad-pedestal-1": "SunRing sobre pedestal, base fija. Eje del anillo paralelo al de la Tierra.",
+ "cad-pedestal-gira": "SunRing sobre pedestal, base giratoria. Eje del anillo horizontal; el plato gira sobre el eje vertical.",
  "cad-pedestal-2": "+Y arriba, +Z hacia el Sol de mediodía. Las piezas salen en su sitio del montaje.",
  "cad-pedestal-3": "La resistencia del soporte y su fijación al suelo no están calculadas.",
  "cad-pedestal-latitud": "Inclinación del eje, en grados.",
@@ -346,6 +347,15 @@ SunText.add(
  "cad-pedestal-sector": "Trozo de tubo entre dos giros, medidos desde lo alto.",
  "cad-pedestal-cono": "Paso de la luz: la abertura está en la cara interior y se abre hacia fuera.",
  "cad-pedestal-boquilla": "Boquilla cónica: entra por fuera del aro y llega a la cara interior. Haz dos.",
- "cad-pedestal-solape": "Medio aro. Los extremos se solapan y se atornillan arriba y abajo."
+ "cad-pedestal-solape": "Medio aro. Los extremos se solapan y se atornillan arriba y abajo.",
+ "base": "Base",
+ "base-fija": "Fija",
+ "base-giratoria": "Giratoria",
+ "hora-oficial": "Hora oficial",
+ "la-luz-no-llega-a-la-fecha": "La luz no llega a la fecha",
+ "gira-hasta-la-fecha": "Gira el anillo hasta que la luz caiga en la fecha y lee la curva: por la mañana en la mitad AM y por la tarde en la PM. En horario de verano suma una hora.",
+ "con-ciudades-oficial": "Con varias ciudades la hora es siempre la oficial.",
+ "agujeros-altura": "Altura de los agujeros sobre la horizontal (°)",
+ "agujeros-al-centro": "De cada agujero al centro del ancho"
 }
 );

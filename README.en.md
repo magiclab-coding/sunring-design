@@ -24,11 +24,13 @@ The mouth of the countersink is round on the curved surface. A conical drill wou
 
 ### Pedestal
 
-A large ring on a fixed base, from 80 mm to 1 m in diameter, 300 mm by default. The ring's axis is parallel to the Earth's. The width is always 0.95 diameters, because a narrower ring loses hours around the solstices.
+A large ring on a stand, from 80 mm to 1 m in diameter, 300 mm by default. The width is always 0.95 diameters, because a narrower ring loses hours around the solstices.
 
-- **Pedestal:** Armillary, Blade, Stone, Tripod or Fork. Stone works up to 55° of latitude and Blade up to 66°. The tripod suits rings up to about 400 mm.
-- **Reading:** with "Ring" you set the date and read standard winter time. With "Point" there is nothing to set and you read solar time.
-- **Cities:** up to six more, under "Place of use". Each has its own row of figures. With cities the sliding ring is required.
+- **Fixed base**, the default: the ring's axis is parallel to the Earth's. The base must be levelled and pointed north.
+- **Rotating base:** the ring lies horizontal. Turn it until the light falls on the date line and read the time, on one scale for AM and another for PM. It only needs levelling. Near solar noon it is much less precise than the fixed base. The engraving is different: choose the base before making it.
+- **Pedestal:** Armillary, Blade, Stone, Tripod or Fork. With the fixed base, Stone works up to 55° of latitude and Blade up to 66°. The tripod suits rings up to about 400 mm.
+- **Reading with the fixed base:** with "Ring" you set the date and read standard winter time. With "Point" there is nothing to set and you read solar time. The rotating base has no sliding ring: standard or solar time is already in the curves.
+- **Cities:** up to six more, under "Place of use". Each has its own row of figures. With cities the dial always shows standard time.
 - **Standard time:** comes from the atlas and can be changed by hand. `tools/zonas.py` builds `dist/zonas.js` from the IANA database; it needs `pip install timezonefinder`.
 - **Parts:** body, two half rings, two nozzles and those of the chosen stand. Each comes out in OpenSCAD, in its assembled position.
 - **Laser:** inside, outside, ring and base compass rose.

@@ -56,6 +56,58 @@ CLEAR = """({stand,lat})=>{
  return {shade,touch,warned:standLimit(p)}}"""
 
 
+# Base giratoria: rayo independiente, curva grabada, cifras y tabla de ciudades.
+SWIVEL = """({lat,lon,zone,reading,cities})=>{
+ Object.assign(p,{lat,lon,zone,reading,cities,base:'giratoria'});update();
+ const g=ringGeometry(p),I=g.inner,rows=[],official=reading==='aro'||cities.length,home=+zone;
+ const doc=new DOMParser().parseFromString(s.svg,'image/svg+xml'),X=hit=>(((90-hit)%360+360)%360)*Math.PI/180*I;
+ const strokes=[...doc.querySelectorAll('path')].filter(e=>+e.getAttribute('stroke-width')>.0095*I).map(e=>e.getAttribute('d').match(/-?[\\d.]+/g).map(Number));
+ const texts=[...doc.querySelectorAll('text')].map(e=>{const [x,y]=e.getAttribute('transform').match(/translate\\(([-.\\d]+) ([-.\\d]+)/).slice(1).map(Number);return {x,y,t:e.textContent,size:+e.getAttribute('font-size')}});
+ const off=(x,y,[a,b,c,d])=>{const u=c-a,v=d-b,t=Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v||1)));return Math.hypot(x-a-t*u,y-b-t*v)};
+ let checked=0;const bad=[];
+ for(let n=0;n<365;n+=5){
+  const m=sunringFromOrdinal(n),{dec,eot}=sunringSeason(m);
+  for(let h=4;h<=20;h+=.5){const r=pedestalRay(p,m,h);rows.push({h,dec,eot,alt:r.alt,ok:r.valid,hole:r.hole,hole_z:r.z/I,hit:r.hit,z:r.targetZ/I,yaw:r.heading,label:r.label})}
+  for(let k=3;k<=23;k++){
+   const h=official?k-home+lon/15+eot/60:k,r=pedestalRay(p,m,h);if(!r.valid||r.alt<3)continue;
+   const x=X(r.hit),y=p.w/2-r.targetZ,near=Math.min(...strokes.map(q=>off(x,y,q)));
+   checked++;if(near>.012*I&&!texts.some(q=>Math.abs(q.y-y)<q.size&&Math.abs(q.x-x)<1.3*q.size+.03*I))bad.push([n,k,near/I]);
+  }
+ }
+ // Cada cifra de la gráfica está junto a la curva de su hora en esa fecha.
+ const lost=[],names=ringMonthNames(),end=texts.find(q=>names.includes(q.t)).x,start=X(Math.max(...rows.filter(r=>r.ok).map(r=>r.hit)));
+ let digits=0;
+ for(const q of texts){
+  if(!/^\\d+$/.test(q.t)||q.x<start-.22*I||q.x>end+.1*I)continue;digits++;
+  let best=9;
+  for(let n=0;n<365;n++){const m=sunringFromOrdinal(n),h=official?+q.t-home+lon/15+sunringSeason(m).eot/60:+q.t,r=pedestalRay(p,m,h);if(r.valid)best=Math.min(best,Math.hypot(X(r.hit)-q.x,p.w/2-r.targetZ-q.y)/I)}
+  if(best>.13)lost.push([q.t,best]);
+ }
+ // Tabla: la fila de cada ciudad da la hora del lugar más la diferencia de zona.
+ const table=[],shown=q=>texts.filter(o=>/^\\d+$/.test(o.t)&&Math.abs(o.y-q.y)<1e-3*I&&o.x>q.x&&o.x<start-.22*I).sort((a,b)=>a.x-b.x).map(o=>+o.t);
+ if(cities.length)for(const half of [0,1]){
+  const own=texts.filter(q=>q.t===p.place)[half],mine=shown(own);
+  cities.forEach(c=>{const q=texts.filter(o=>o.t.startsWith(c.place))[half],got=shown(q),gap=c.zone-home;table.push(got.length===mine.length&&got.length>5&&got.every((v,i)=>v===((mine[i]+Math.floor(gap))%24+24)%24)&&q.t.includes('+30')===(gap%1!==0))});
+ }
+ return {rows,checked,bad:bad.slice(0,5),misses:bad.length,digits,lost,table,missing:s.missing,typical:sunringTypical(p)}}"""
+
+# Sombra y roce con el anillo girado hacia el Sol. Lo que no gira se mira en los ejes del suelo.
+SWIVEL_CLEAR = """({stand,lat})=>{
+ Object.assign(p,{stand,lat,reading:'aro',base:'giratoria'});
+ const list=standPieces(p),fixed=list.filter(o=>o.still),moving=list.filter(o=>!o.still);
+ const near=(q,yaw)=>{const c=Math.cos(yaw),n=Math.sin(yaw);return Math.min(standDistance(p,q,moving),standDistance(p,[q[0]*c+q[2]*n,q[1],q[2]*c-q[0]*n],fixed))};
+ let shade=0,touch=1;const R=ringGeometry(p).outer;
+ for(let m=1;m<=12;m++)for(let h=5;h<=19;h++){
+  const r=pedestalRay(p,m,h);if(!r.valid)continue;
+  const g=ringGeometry(p),a=r.hole*Math.PI/180,b=r.hit*Math.PI/180,from=[Math.sin(a)*g.inner,Math.cos(a)*g.inner,r.z],to=[Math.cos(b)*g.inner,Math.sin(b)*g.inner,r.targetZ],d=from.map((v,i)=>v-to[i]),long=Math.hypot(...d);
+  let t=.08;while(t<4){const q=from.map((v,i)=>v/R+d[i]/long*t),k=near(q,r.heading*Math.PI/180);if(k<.004){shade++;break}t+=Math.max(k,.01)}
+ }
+ for(let yaw=0;yaw<360;yaw+=30)for(let a=90;a<=270;a+=6)for(let z=-.95;z<=.951;z+=.1){
+  const c=a*Math.PI/180;touch=Math.min(touch,near([Math.sin(c),Math.cos(c),z],yaw*Math.PI/180));
+ }
+ return {shade,touch,floor:standFloor(p)}}"""
+
+
 def sun(lat, dec, hour):
     """Hacia el Sol: este, arriba, sur."""
     H, L = (hour - 12) * 15 * rad, lat * rad
@@ -76,6 +128,19 @@ def check_ray(lat, r):
     b = [a[i] - k * d[i] for i in range(3)]
     hit = math.degrees(math.atan2(b[1], b[0])) % 360
     assert abs((hit - r["hit"] + 180) % 360 - 180) < 1e-6 and abs(b[2] - r["z"]) < 1e-6, (lat, r, hit, b)
+
+
+def check_swivel(lat, r):
+    """El rayo entra por su agujero con el anillo girado y corta el cilindro donde dice el código."""
+    e, up, south = sun(lat, r["dec"], r["h"])
+    s = -1 if lat < 0 else 1
+    x, z, c, n = s * e, s * south, math.cos(r["yaw"] * rad), math.sin(r["yaw"] * rad)
+    d = (x * c - z * n, up, z * c + x * n)
+    a = (math.sin(r["hole"] * rad), math.cos(r["hole"] * rad), r["hole_z"])
+    k = 2 * (a[0] * d[0] + a[1] * d[1]) / (d[0] ** 2 + d[1] ** 2)
+    b = [a[i] - k * d[i] for i in range(3)]
+    hit = math.degrees(math.atan2(b[1], b[0])) % 360
+    assert abs((hit - r["hit"] + 180) % 360 - 180) < 1e-5 and abs(b[2] - r["z"]) < 1e-5, (lat, r, hit, b)
 
 
 with sync_playwright() as pw:
@@ -112,6 +177,32 @@ with sync_playwright() as pw:
             bad = page.evaluate(CLEAR, dict(stand=stand, lat=lat))
             assert bad["shade"] == 0 and bad["touch"] > -1e-9, (stand, lat, bad)
             assert bool(bad["warned"]) == (stand == "piedra" and abs(lat) > 55)
+
+    # Base giratoria: lectura, grabado y tabla en los dos hemisferios, y luego sombras y roces.
+    far = [dict(place="London", zone=0), dict(place="Mumbai", zone=5.5), dict(place="New York", zone=-5)]
+    for lat, lon, zone in places + [(0.5, -78.5, -5), (28.1, -15.4, 0)]:
+        for reading, cities in (("aro", far), ("punto", [])):
+            got = page.evaluate(SWIVEL, dict(lat=lat, lon=lon, zone=str(zone), reading=reading, cities=cities))
+            up = [r for r in got["rows"] if r["alt"] > 3]
+            seen = [r for r in up if r["ok"]]
+            for r in seen:
+                check_swivel(lat, r)
+                want = r["h"] + (zone - lon / 15 - r["eot"] / 60 if reading == "aro" else 0)
+                assert abs(r["label"] - want) < 1e-9
+            if os.getenv("VER"):
+                print(lat, reading, round(len(seen) / len(up), 3), got["checked"], got["misses"], got["bad"], got["digits"], got["lost"], got["table"], got["missing"], got["typical"])
+                continue
+            assert len(seen) / len(up) > 0.97, (lat, len(seen), len(up))
+            assert got["checked"] > 400 and got["misses"] < 0.01 * got["checked"], (lat, reading, got["misses"], got["bad"])
+            assert got["digits"] > 12 and not got["lost"] and all(got["table"]) and not got["missing"], (lat, reading, got["digits"], got["lost"], got["table"], got["missing"])
+    for stand in page.evaluate("standNames"):
+        for lat in (-54.8, 5, 41.6488, 64):
+            bad = page.evaluate(SWIVEL_CLEAR, dict(stand=stand, lat=lat))
+            if os.getenv("VER"):
+                print(stand, lat, bad)
+                continue
+            assert bad["shade"] == 0 and bad["touch"] > -1e-6, (stand, lat, bad)
+    page.evaluate("p.base='fija';update()")
 
     # Menú: elegir el modelo, añadir y quitar ciudades, guardar y volver a abrir.
     page.reload()
@@ -173,6 +264,27 @@ with sync_playwright() as pw:
     page.evaluate("p.cities=[];p.reading='punto';schedule()")
     page.wait_for_timeout(300)
     assert page.locator("#faces button").count() == 2
+
+    # La base se elige en el menú y se guarda. Los proyectos anteriores, sin ese dato, siguen con la fija.
+    page.select_option("[data-key=base]", "giratoria")
+    page.wait_for_function("s.heading!==undefined")
+    assert page.locator("[data-key=band],[data-key=curves]").count() == 0
+    saved = json.loads(page.evaluate("JSON.stringify(p)"))
+    assert page.evaluate("o=>checkedRing(o).base", saved) == "giratoria"
+    assert page.evaluate("o=>{try{checkedRing({...o,base:'x'});return false}catch{return true}}", saved)
+    del saved["base"]
+    assert page.evaluate("o=>checkedRing(o).base", saved) == "fija"
+    assert page.evaluate("laserSheets(p,s).map(o=>o.name)") == ["interior", "exterior", "base"]
+    for stand in page.evaluate("standNames"):
+        code = page.evaluate("stand=>{p.stand=stand;return cad(p)}", stand)
+        for name in page.evaluate("pedestalPieces(p)"):
+            assert f"module {name}(" in code and f'ver("{name}"' in code and page.evaluate("n=>!!pedestalNames[n]", name), (stand, name)
+        assert "NaN" not in code and "undefined" not in code and "module plato(" in code and "module pivote(" in code
+    for d in (80, 1000, 300):
+        page.evaluate("d=>{setLength('d',d);update()}", d)
+        assert not page.evaluate("s.missing.length"), d
+    page.select_option("[data-key=base]", "fija")
+    page.wait_for_function("s.heading===undefined")
 
     # Móvil y en inglés.
     page.set_viewport_size({"width": 360, "height": 740})

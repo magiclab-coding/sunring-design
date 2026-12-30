@@ -13,11 +13,11 @@
     const n=v=>+v.toFixed(4),line=(x,y,X,Y)=>`<path d="M${n(x)} ${n(y)}L${n(X)} ${n(Y)}"/>`;
     const rect=(x,y,b,d)=>`<rect x="${n(x)}" y="${n(y)}" width="${n(b)}" height="${n(d)}"/>`;
     let holes='',refs='',limits='';
-    for(const turn of [-HOLE,HOLE]){
+    for(const {turn,z} of pedestalHoles(p)){
       const x=(((inner?turn:-turn)%360+360)%360)*rad*r;
       if(g.slides&&inner)holes+=rect(x-slot.angle*rad*r,h/2-slot.z,2*slot.angle*rad*r,2*slot.z);
-      else if(collar||!g.slides){const [a,b]=inner?[p.ap/2,p.ap/2]:pedestalMouth(p,p.t);holes+=`<ellipse cx="${n(x)}" cy="${n(h/2)}" rx="${n(a)}" ry="${n(b)}"/>`}
-      refs+=line(x,h/2-.08*r,x,h/2+.08*r);
+      else if(collar||!g.slides){const [a,b]=inner?[p.ap/2,p.ap/2]:pedestalMouth(p,p.t);holes+=`<ellipse cx="${n(x)}" cy="${n(h/2-z)}" rx="${n(a)}" ry="${n(b)}"/>`}
+      refs+=line(x,h/2-z-.08*r,x,h/2-z+.08*r);
     }
     if(collar){limits+=rect(0,0,w,h/2-g.halfBand)+rect(0,h/2+g.halfBand,w,h/2-g.halfBand);refs+=line(w/2,h/2-g.halfBand,w/2,h/2+g.halfBand)}
     else if(g.slides&&!inner)limits+=rect(0,h/2-g.span/2,w,g.span);
@@ -30,13 +30,13 @@
   // desde el otro, que es donde se pone quien mira la hora.
   let roseKey='',rose='';
   window.pedestalCompass=p=>{
-    const key=[p.stand,p.d,p.lat<0,SunLang.engraving||SunLang.lang].join('/');if(key===roseKey)return rose;
-    const r=standTop(p).r*p.d/2,f=v=>+v.toFixed(3),south=p.lat<0;let art='';
+    const key=[p.stand,p.base,p.d,p.lat<0,SunLang.engraving||SunLang.lang].join('/');if(key===roseKey)return rose;
+    const r=standTop(p).r*p.d/2,far=p.stand==='piedra'&&pedestalSwivels(p)?.775:.725,f=v=>+v.toFixed(3),south=p.lat<0;let art='';
     const at=(a,q)=>{const t=(a+(south?180:0))*rad;return f(r+q*Math.sin(t))+' '+f(r-q*Math.cos(t))};
     for(let a=0;a<360;a+=5)art+=`<path d="M${at(a,r*(a%30?a%10?.945:.93:.915))}L${at(a,r*.965)}" stroke-width="${f(r*(a%30?.005:.01))}"/>`;
-    ['N','E','S',gx('oeste')].forEach((t,i)=>{const [x,y]=at(90*i,r*.725).split(' ').map(Number),size=r*.15;
+    ['N','E','S',gx('oeste')].forEach((t,i)=>{const [x,y]=at(90*i,r*far).split(' ').map(Number),size=r*(far>.75?.105:.15);
       art+=`<text transform="translate(${x} ${y}) rotate(180)" y="${f(size*.35)}" text-anchor="middle" font-family="DejaVu Sans,Arial,sans-serif" font-size="${f(size)}" fill="#121918" stroke="none">${t}</text>`});
-    for(const s of [0,180])art+=`<path d="M${at(s,r*.80)}L${at(s,r*.9)}" stroke-width="${f(r*.014)}"/>`;
+    for(const s of [0,180])art+=`<path d="M${at(s,r*(far+.075))}L${at(s,r*.9)}" stroke-width="${f(r*.014)}"/>`;
     roseKey=key;
     return rose=`<svg xmlns="http://www.w3.org/2000/svg" width="${f(2*r)}mm" height="${f(2*r)}mm" data-sunring="base" viewBox="0 0 ${f(2*r)} ${f(2*r)}"><title>SunRing · ${tx("rosa-de-la-base")}</title><g fill="none" stroke="#181d1e" stroke-linecap="round">${art}</g></svg>`;
   };
@@ -46,7 +46,7 @@
     const paint=standPalette(p),hue=m=>JSON.stringify(paint[m].map(c=>+Math.sqrt(c).toFixed(3)));
     const tint={cuerpo:hue('ring'),aro_am:hue('band'),aro_pm:hue('band'),boquilla:hue('band')};
     for(const piece of stand)tint[piece.id]=hue(piece.mat);
-    return `// ${tx("cad-pedestal-1")}
+    return `// ${pedestalSwivels(p)?tx("cad-pedestal-gira"):tx("cad-pedestal-1")}
 // ${tx("cad-pedestal-2")}
 // ${tx("cad-pedestal-3")}
 escala = ${v(p.scale||1)}; // ${tx("cad-conjunto",[v(real(p,p.d)),v(real(p,p.w)),v(real(p,p.t))])}
@@ -55,9 +55,9 @@ R = ${v(g.outer)};
 Ri = ${v(g.inner)};
 w = ${v(p.w)};
 abertura = ${v(p.ap)};
-latitud = ${v(Math.abs(p.lat))}; // ${tx("cad-pedestal-latitud")}
-giro_aro = ${v(pedestalSlide(p))}; // ${tx("cad-pedestal-giro",[p.day,p.month])}
-fondo = ${v(g.floor)}; // ${tx("cad-pedestal-fondo")}
+latitud = ${v(standTilt(p))}; // ${tx("cad-pedestal-latitud")}
+${g.slides?`giro_aro = ${v(pedestalSlide(p))}; // ${tx("cad-pedestal-giro",[p.day,p.month])}
+`:''}fondo = ${v(g.floor)}; // ${tx("cad-pedestal-fondo")}
 medio_aro = ${v(g.halfBand)};
 juego = ${v(.0012*g.outer)};
 pared = ${v(pedestalWall(p))};
@@ -78,7 +78,7 @@ module cuerpo(){difference(){
   tubo(Ri,R,w);
 ${g.slides?`  tubo(fondo,R+1,2*medio_aro+${v(.012*g.outer)});
   for(lado=[-1,1])sector(Ri-1,R+1,${v(2*slot.z)},lado*${HOLE}-${v(slot.angle)},lado*${HOLE}+${v(slot.angle)});`:
-`  for(lado=[-1,1])cono(lado*${HOLE},0,R-Ri+R*.03);`}
+pedestalHoles(p).map(o=>`  translate([0,0,${v(o.z)}])cono(${v(o.turn)},0,R-Ri+R*.03);`).join('\n')}
 }}
 ${g.slides?`// ${tx("cad-pedestal-boquilla")}
 module boquilla(){difference(){

@@ -10,12 +10,15 @@ uniform vec4 body;      // radio interior, medio ancho, si lleva aro, medio anch
 uniform vec4 bore;      // media abertura, radio del fondo de la ranura, medio ángulo y medio ancho del paso
 uniform vec4 turn;      // giro del aro, pared de la boquilla, altura al desmontar, separación del aro
 uniform vec4 foot;      // altura y radio de la cara de la base, alto y centro del conjunto
-uniform vec2 tilt;uniform vec3 sun,entry,spot,enamel,inkTone,palette[8];uniform float shine[8];
+uniform vec2 tilt,spin;uniform vec3 pierce; // seno y coseno del giro de la base; giro y altura de los agujeros, y si es giratoria
+uniform vec3 sun,entry,spot,enamel,inkTone,palette[8];uniform float shine[8];
 uniform sampler2D innerMap,outerMap,bandA,bandB;
 const float pi=3.14159265;
 `;
 const march=`
-vec3 toRing(vec3 w){return vec3(w.x,w.y*tilt.x+w.z*tilt.y,w.z*tilt.x-w.y*tilt.y);}
+vec3 swing(vec3 w){return vec3(w.x*spin.y-w.z*spin.x,w.y,w.z*spin.y+w.x*spin.x);}
+vec3 lean(vec3 w){return vec3(w.x,w.y*tilt.x+w.z*tilt.y,w.z*tilt.x-w.y*tilt.y);}
+vec3 toRing(vec3 w){return lean(swing(w));}
 float tube(vec3 p,float a,float b,float h){vec2 d=vec2(abs(length(p.xy)-.5*(a+b))-.5*(b-a),abs(p.z)-h)+.003;return length(max(d,0.))+min(max(d.x,d.y),0.)-.003;}
 // Cono de base ovalada a un ángulo a de lo alto: 65° a lo largo del aro y algo menos a lo ancho.
 float cone(vec3 p,float a,float extra){
@@ -30,6 +33,7 @@ float passage(vec3 p,float a){
 }
 vec2 ring(vec3 q){
  float d=tube(q,body.x,1.,body.y),side=q.x<0.?-1.:1.,hole=side*pi/3.;
+ if(pierce.z>.5){vec3 c=q;c.z=abs(c.z)-pierce.y;return vec2(max(d,-cone(c,pierce.x,0.)),1.);}
  if(body.z<.5)return vec2(max(d,-cone(q,hole,0.)),1.);
  d=max(d,-max(bore.y-length(q.xy),abs(q.z)-body.w-.006));
  d=max(d,-passage(q,hole));
@@ -45,7 +49,7 @@ vec2 ring(vec3 q){
 }
 vec2 scene(vec3 w){
  vec3 up=w-vec3(0.,turn.z,0.);vec3 q=toRing(up);
- vec2 a=ring(q),b=stand(w,toRing(w-vec3(0.,turn.z*.45,0.)));
+ vec3 half_=swing(w-vec3(0.,turn.z*.45,0.));vec2 a=ring(q),b=stand(w,swing(w),lean(half_));
  return a.x<b.x?a:b;
 }
 vec2 trace(vec3 o,vec3 d,float limit){
@@ -118,20 +122,21 @@ window.pedestalShader=p=>scene+standShader(p,mats)+march;
 // Encuadre del conjunto, montado o abierto.
 const extent=(p,open)=>{const top=1.54+(open?1:0),floor=standFloor(p);return {mid:(top+floor)/2,tall:top-floor,radius:Math.hypot((top-floor)/2,1.65)}};
 window.pedestalUniforms=(gl,loc,u,p,s,o,{yaw,pitch,zoom,w,h})=>{
-  const R=p.d/2,g=pedestalGeometry(p),L=Math.abs(p.lat)*rad,slot=pedestalSlot(p),top=standTop(p),paint=standPalette(p),open=o.explode?1:0;
+  const R=p.d/2,g=pedestalGeometry(p),L=Math.abs(p.lat)*rad,T=standTilt(p)*rad,Y=(s.heading||0)*rad,holes=pedestalHoles(p),slot=pedestalSlot(p),top=standTop(p),paint=standPalette(p),open=o.explode?1:0;
   const box=extent(p,open),wide=open?4.6:3.4,air=o.perspective?1.06:1,distance=3.4*box.radius;
   u('orbit',yaw+(o.spinAngle||0),pitch);
   u('body',g.inner/R,p.w/2/R,g.slides?1:0,g.halfBand/R);
   u('bore',p.ap/2/R,g.floor/R,slot.angle*rad,slot.z/R);
   u('turn',pedestalSlide(p)*rad,pedestalWall(p)/R,open,open*.55);
-  u('foot',top.y,top.r,box.tall,box.mid);u('tilt',Math.cos(L),Math.sin(L));
+  u('foot',top.y,top.r,box.tall,box.mid);u('tilt',Math.cos(T),Math.sin(T));u('spin',Math.sin(Y),Math.cos(Y));
+  u('pierce',holes[0].turn*rad,Math.abs(holes[0].z)/R,pedestalSwivels(p)?1:0);
   // El Sol en los ejes del suelo.
   const H=s.H*rad,c=Math.cos(s.dec*rad*(p.lat<0?-1:1)),d=Math.sin(s.dec*rad*(p.lat<0?-1:1));
   u('sun',-c*Math.sin(H),c*Math.cos(H)*Math.cos(L)+d*Math.sin(L),c*Math.cos(H)*Math.sin(L)-d*Math.cos(L));
   const I=g.inner/R,at=(turn,z)=>[I*Math.sin(turn*rad),I*Math.cos(turn*rad),z/R];
-  u('entry',...at(s.hole,0));u('spot',...at(90-(s.hit||0),s.targetZ));u('valid',Number(s.valid&&o.rays&&!open));
+  u('entry',...at(s.hole,s.z));u('spot',...at(90-(s.hit||0),s.targetZ));u('valid',Number(s.valid&&o.rays&&!open));
   u('view',o.perspective?distance:0,3*box.radius,Math.max(6*box.radius,distance+2*box.radius));
-  u('zoom',solarFrame(w,h,wide*air,(box.tall*Math.cos(pitch)+(.2+1.25*(p.stand==="tripode"?1.8:top.r))*Math.abs(Math.sin(pitch)))*air,1.05)*Math.min(w,h)/h/(zoom*o.zoom));
+  u('zoom',solarFrame(w,h,wide*air,(box.tall*Math.cos(pitch)+(.2+(top.r>1.5?1.7:1.25)*(p.stand==="tripode"?1.8:top.r))*Math.abs(Math.sin(pitch)))*air,1.05)*Math.min(w,h)/h/(zoom*o.zoom));
   const dark=paint.ring.reduce((a,b)=>a+b)<1;
   u('enamel',...(dark?[1.05,1.0,.88]:[.98,1.0,1.0]));u('inkTone',...(dark?[.86,.78,.60]:[.04,.045,.05]));
   gl.uniform3fv(loc('palette[0]'),new Float32Array(mats.flatMap(m=>m?paint[m]:[0,0,0])));
@@ -139,9 +144,9 @@ window.pedestalUniforms=(gl,loc,u,p,s,o,{yaw,pitch,zoom,w,h})=>{
 };
 // Cámara que mira al punto de luz desde el lado por el que se lee.
 window.pedestalAim=(p,s)=>{
-  const a=s.hit*rad,L=Math.abs(p.lat)*rad,q=[-Math.cos(a),-Math.sin(a),-1.25];
+  const a=s.hit*rad,L=standTilt(p)*rad,q=[-Math.cos(a),-Math.sin(a),-1.25];
   const w=[q[0],q[1]*Math.cos(L)-q[2]*Math.sin(L),q[1]*Math.sin(L)+q[2]*Math.cos(L)],n=Math.hypot(...w);
-  return [Math.atan2(w[0],w[2]),Math.asin(w[1]/n)];
+  return [Math.atan2(w[0],w[2])+(s.heading||0)*rad,Math.asin(w[1]/n)];
 };
-window.pedestalFront=p=>[Math.PI,Math.abs(p.lat)*rad];
+window.pedestalFront=p=>[Math.PI+(pedestalSwivels(p)?pedestalRay(p,sunringDate(p.month,p.day||15),p.hour).heading*rad:0),standTilt(p)*rad];
 })();

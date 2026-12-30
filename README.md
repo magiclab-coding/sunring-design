@@ -24,11 +24,13 @@ La boca del avellanado es redonda sobre la superficie curva. Una broca cónica l
 
 ### Pedestal
 
-Anillo grande sobre una base fija, de 80 mm a 1 m de diámetro y 300 mm de partida. El eje del anillo es paralelo al de la Tierra. El ancho es siempre 0,95 diámetros, porque con menos se pierden horas en los solsticios.
+Anillo grande sobre un soporte, de 80 mm a 1 m de diámetro y 300 mm de partida. El ancho es siempre 0,95 diámetros, porque con menos se pierden horas en los solsticios.
 
-- **Pedestal:** Armilar, Lámina, Piedra, Trípode u Horquilla. Piedra llega a 55° de latitud y Lámina a 66°. El trípode es para anillos de hasta unos 400 mm.
-- **Lectura:** con «Aro» se pone la fecha y se lee la hora oficial de invierno. Con «Punto» no se ajusta nada y se lee la hora solar.
-- **Ciudades:** hasta seis más, en «Lugar de uso». Cada una lleva su fila de cifras. Con ciudades el aro es obligatorio.
+- **Base fija**, la de partida: el eje del anillo es paralelo al de la Tierra. Hay que nivelar y orientar la base.
+- **Base giratoria:** el anillo va horizontal. Se gira hasta que la luz cae en la línea de la fecha y se lee la hora, en una escala para AM y otra para PM. Solo hay que nivelar. Cerca del mediodía solar es mucho menos precisa que la fija. El grabado no es el mismo: elige la base antes de fabricar.
+- **Pedestal:** Armilar, Lámina, Piedra, Trípode u Horquilla. Con la base fija, Piedra llega a 55° de latitud y Lámina a 66°. El trípode es para anillos de hasta unos 400 mm.
+- **Lectura con base fija:** con «Aro» se pone la fecha y se lee la hora oficial de invierno. Con «Punto» no se ajusta nada y se lee la hora solar. La giratoria no lleva aro: la hora oficial o la solar va ya en las curvas.
+- **Ciudades:** hasta seis más, en «Lugar de uso». Cada una lleva su fila de cifras. Con ciudades la hora es siempre la oficial.
 - **Hora oficial:** sale del atlas y se puede cambiar a mano. `tools/zonas.py` genera `dist/zonas.js` a partir de la base de IANA; necesita `pip install timezonefinder`.
 - **Piezas:** cuerpo, dos medios aros, dos boquillas y las del soporte elegido. Cada una sale en OpenSCAD, en su sitio del montaje.
 - **Láser:** interior, exterior, aro y rosa de la base.
