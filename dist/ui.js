@@ -1,6 +1,8 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const defaults={placeB:'London',latB:51.5074,lonB:-.1278,elevB:0,d:24,w:14,t:2,day:21,flourish:true,place:'Zaragoza',hook:'muescas',mode:'movil1',angle:15,auto:true,referenceVersion:3,ap:.4,shape:'circular',gnomon:'cónico',g:.55,offset:14,face:'A',months:'auto',order:'auto',guides:'auto',collars:'separados',middle:3.8,scale:1,month:6,lat:41.6488,lon:-0.8891,elev:200,hour:10,clearance:.10,metal:'acero',band:'oro',engraving:''};
+const defaults={placeB:'London',latB:51.5074,lonB:-.1278,elevB:0,d:24,w:14,t:2,day:21,flourish:true,place:'Zaragoza',hook:'muescas',mode:'movil1',angle:15,auto:true,referenceVersion:3,ap:.4,shape:'circular',gnomon:'cónico',g:.55,offset:14,face:'A',months:'auto',order:'auto',guides:'auto',collars:'separados',middle:3.8,scale:1,month:6,lat:41.6488,lon:-0.8891,elev:200,hour:10,clearance:.10,metal:'acero',band:'oro',engraving:'',
+ // Solo en el de pedestal. zone vacía: la hora oficial del lugar. cities: hasta seis ciudades más, {place,zone}.
+ stand:'armilar',reading:'aro',finish:'auto',curves:'si',zone:'',cities:[]};
 let p={...defaults};
 // Altura del orificio según la mayor altura del Sol en el lugar: la mitad en el fijo y un 21 % en los móviles.
 // En el doble cuenta la ciudad A. Las dos posiciones comparten ángulo y el de una u otra ciudad da casi las mismas horas.
@@ -50,6 +52,8 @@ function syncLengths(){
  }
 }
 function setLength(key,value){
+ // Un pedestal de menos de 80 mm no deja sitio para dos cifras por hora.
+ if(key==='d'&&onPedestal(p))value=Math.max(80,value);
  if(key in ringLimits)resizeRing(p,key,value);
  else{p[key]=+(value/(p.scale||1)).toFixed(6);if(key==='middle')p.collars='medida'}
  // Los topes de las demás casillas cambian ya, sin esperar al dibujo: la siguiente se puede escribir enseguida.
@@ -64,12 +68,12 @@ function forms(first=false){
  if($('variant'))$('variant').value=p.mode;
  const opened=new Set(first?['geometry']:Array.from(document.querySelectorAll('details[open]'),x=>x.id));
  const fresh=document.createElement('template');
- fresh.innerHTML=group('geometry',tx("medidas-y-acabado"),'',`<div class="model"><button class="textbtn" data-preset="${p.mode}">${tx("medidas-de-referencia-mm",[p.mode==='fijo'?23:24])}</button></div><div class="fields">${num('d',tx("o-exterior-mm"),0,0,.5)}${num('w',tx("ancho-mm"),0,0,.5)}${num('t',tx("pared-total-mm"),0,0,.1)}${select('hook',tx("colgante"),hooks)}${select('metal',tx("cuerpo"),{acero:tx("acero-satinado"),bronce:tx("bronce")})}${p.mode==='fijo'?'':select('band',tx("collar"),{oro:tx("oro"),acero:tx("acero-pulido")})}${p.mode==='movil2'?select('collars',tx("collares"),{separados:tx("con-aro-central-tres-aros"),medida:tx("con-aro-central-a-medida"),juntos:tx("juntos-sin-aro-central")})+num('middle',tx("grosor-del-aro-central-mm"),0,0,.1)+select('months',tx("meses"),{dos:tx("a-los-dos-lados-del"),extremos:tx("en-los-extremos"),uno:tx("a-un-lado-del-collar")}):''}${select('order',tx("orden-de-los-meses"),{auto:tx("automatico-orden"),seguidos:tx("de-enero-a-diciembre"),doblados:tx("ida-y-vuelta")})}${select('guides',tx("lineas-de-meses"),{auto:tx("con-nombres"),algunos:tx("con-algunos-nombres"),solas:tx("sin-nombres"),no:tx("sin-lineas")})}${language()}</div>`)+
+ fresh.innerHTML=onPedestal(p)?group('geometry',tx("medidas-y-acabado"),'',`<div class="model"><button class="textbtn" data-preset="pedestal">${tx("medidas-de-referencia-mm",[300])}</button></div>`+pedestalForms())+group('aperture',tx("optica-y-ajuste"),'','<div class="fields">'+num('ap',tx("abertura-mm"),.3,2,.1)+num('t',tx("pared-total-mm"),0,0,.1)+'</div>')+group('location',tx("lugar-de-uso"),'pin',''):group('geometry',tx("medidas-y-acabado"),'',`<div class="model"><button class="textbtn" data-preset="${p.mode}">${tx("medidas-de-referencia-mm",[p.mode==='fijo'?23:24])}</button></div><div class="fields">${num('d',tx("o-exterior-mm"),0,0,.5)}${num('w',tx("ancho-mm"),0,0,.5)}${num('t',tx("pared-total-mm"),0,0,.1)}${select('hook',tx("colgante"),hooks)}${select('metal',tx("cuerpo"),{acero:tx("acero-satinado"),bronce:tx("bronce")})}${p.mode==='fijo'?'':select('band',tx("collar"),{oro:tx("oro"),acero:tx("acero-pulido")})}${p.mode==='movil2'?select('collars',tx("collares"),{separados:tx("con-aro-central-tres-aros"),medida:tx("con-aro-central-a-medida"),juntos:tx("juntos-sin-aro-central")})+num('middle',tx("grosor-del-aro-central-mm"),0,0,.1)+select('months',tx("meses"),{dos:tx("a-los-dos-lados-del"),extremos:tx("en-los-extremos"),uno:tx("a-un-lado-del-collar")}):''}${select('order',tx("orden-de-los-meses"),{auto:tx("automatico-orden"),seguidos:tx("de-enero-a-diciembre"),doblados:tx("ida-y-vuelta")})}${select('guides',tx("lineas-de-meses"),{auto:tx("con-nombres"),algunos:tx("con-algunos-nombres"),solas:tx("sin-nombres"),no:tx("sin-lineas")})}${language()}</div>`)+
  group('aperture',tx("optica-y-ajuste"),'','<div class="fields">'+num('angle',tx("angulo-base"),10,65,.5)+`<label class="tick" title="${tx("se-calcula-para-la-latitud")}"><input id="autoAngle" type="checkbox"> ${tx("automatico-orden")}</label>`+(p.mode==='fijo'?'':num('clearance',tx("juego-radial-mm"),.05,.30,.01))+num('ap',tx("abertura-mm"),.3,2,.1)+select('shape',tx("perforacion"),{circular:tx("circular"),ranura:tx("ranura"),cuadrado:tx("cuadrada")})+select('gnomon',tx("diafragma"),{plano:tx("plano"),'cónico':tx("conico")})+num('g',tx("espesor-optico-mm"),.1,1,.1)+'</div>')+
  group('location',tx("lugar-de-uso"),'pin','');
  // Cada sección se renueva donde esté: puede haberse movido a otra columna.
  for(const el of [...fresh.content.children]){const old=$(el.id);if(old)old.replaceWith(el);else $('forms').before(el)}
- station('');if(p.mode==='movil2')station('B');
+ station('');if(p.mode==='movil2')station('B');if(onPedestal(p))$('location').append(pedestalCities());
  const note=document.createElement('p');note.className='locnote';note.textContent=tx("mapa-y-ciudades-de-geonames");$('location').append(note);
  opened.forEach(id=>{if($(id))$(id).open=true});
 }
@@ -79,9 +83,10 @@ function update(){
  // Vacío: el grabado sigue el idioma de la página.
  SunLang.engraving=p.engraving||null;
  fitAngle();s=combine(p);syncYear();warnings();
- $('flourish').disabled=!!s.external.interior;
+ $('flourish').parentElement.hidden=onPedestal(p);$('flourish').disabled=!!s.external.interior;
  if(p.mode==='fijo'){const a=p.angle*Math.PI/180;s.orbit=[Math.atan2(.8*Math.cos(a),.6),Math.asin(.8*Math.sin(a))]}
- if(options.aim&&s.valid){
+ if(options.aim&&s.valid&&onPedestal(p))s.orbit=pedestalAim(p,s);
+ else if(options.aim&&s.valid){
    const t=(s.hit+180)*Math.PI/180;
    s.orbit=[Math.atan2(.69*Math.cos(t),.724),Math.asin(.69*Math.sin(t))];
  }
@@ -91,13 +96,14 @@ function update(){
  const utc=Math.round(s.utc*60)%1440;
  $('result').textContent=tx("altura-solar-utc",[s.alt.toFixed(1),s.valid?tx("impacto-a",[s.hit.toFixed(1)]):s.reason||tx("sin-lectura-util"),String(Math.floor(utc/60)).padStart(2,'0'),String(utc%60).padStart(2,'0')]);
  const moved=Object.keys(s.art).filter(key=>settings(p,key).turn&&(!key.startsWith('collar')||p.mode!=='fijo'));
- if(moved.length)$('result').textContent+=` ${tx("giro-manual-en-verifica-la",[moved.map(key=>surfaces[key]).join(', ')])}`;
+ if(moved.length)$('result').textContent+=` ${tx("giro-manual-en-verifica-la",[moved.map(key=>surfaceName(p,key)).join(', ')])}`;
  $('hour').value=minutes;
  $('aim').disabled=!s.valid;
  // Con el despiece se ve el orden de las piezas en lugar del momento.
  const I=SunIdentity,place=siteFor(p,p.face),order=options.explode&&(p.mode==='movil2'?[tx("aro-a"),tx("collar-a"),ringGeometry(p).separator?tx("aro-central"):'',tx("cuerpo"),tx("collar-b"),tx("aro-b")].filter(Boolean):[tx("cuerpo"),'A',tx("retenedor")]).join(' → ');
  const year=sunringTypical(p);
- corners({state:order?[order]:[I.day(p.day,p.month),tx("hora-solar-corta",[$('time').textContent]),p.mode==='fijo'?tx("escala-interior"):tx("collar-2",[p.mode==='movil2'?p.face:'A',I.figure(s.angle)])],
+ if(onPedestal(p)){$('result').textContent=[pedestalTimes(p,s),$('result').textContent].filter(Boolean).join('  ·  ');corners(pedestalCorners(p,s))}
+ else corners({state:order?[order]:[I.day(p.day,p.month),tx("hora-solar-corta",[$('time').textContent]),p.mode==='fijo'?tx("escala-interior"):tx("collar-2",[p.mode==='movil2'?p.face:'A',I.figure(s.angle)])],
   reading:[[tx("precision-ahora"),I.margin(sunringPrecision(p))],year!==null&&[tx("precision-tipica"),I.margin(year)]],
   setup:[[tx("anillo"),'Ø '+shown('d')+' × '+shown('w')+' mm'],[tx("pared"),shown('t')+' mm'],[tx("latitud"),I.latitude(place.lat)],[tx("hora"),tx("solar")],[tx("abertura"),I.figure(real(p,p.ap),2)+' mm']]});
  // Sin elegir nada, los meses siguen al aro central. Por debajo de unos 17,3 mm no cabe.
@@ -120,9 +126,9 @@ function update(){
  if(tab==='pattern'){
    if(!s.art[k])k='interior';
    const faces=$('faces');
-   if(faces.dataset.mode!==p.mode){
-     faces.dataset.mode=p.mode;
-     faces.innerHTML=Object.keys(s.art).map(id=>`<button data-id="${id}">${surfaces[id]}</button>`).join('');
+   if(faces.dataset.mode!==Object.keys(s.art).join()+p.mode){
+     faces.dataset.mode=Object.keys(s.art).join()+p.mode;
+     faces.innerHTML=Object.keys(s.art).map(id=>`<button data-id="${id}">${surfaceName(p,id)}</button>`).join('');
    }
    for(const b of faces.children)b.setAttribute('aria-pressed',b.dataset.id===k);
    $('gridLabel').textContent=tx("reticula-mm",[5*ruleStep(p)]);
@@ -161,7 +167,10 @@ function changeMode(m,preset){
  localStorage.setItem("sunring.profile."+p.mode,JSON.stringify(p));
  if(!preset)profile=knownAngle(JSON.parse(localStorage.getItem("sunring.profile."+m)))
  }catch{}
+ if(p.mode==='pedestal'&&!profile)preset=true;
  options.aim=false;options.spinAngle=0;message='';k='interior';if(preset||p.angle===(p.mode==='fijo'?36:15))p.angle=m==='fijo'?36:15;if(preset)Object.assign(p,{auto:true,scale:1,collars:'separados',middle:3.8,d:m==='fijo'?23:24,t:m==='fijo'?1.5:2,w:m==='movil2'?18:14,g:m==='fijo'?.4:.55,clearance:.10,ap:.4,hook:'muescas'});options.explode=false;Object.assign(p,{mode:m,face:'A'});
+ // El de pedestal es de otro tamaño: ni recibe las medidas de un anillo de mano ni se las deja.
+ if(m==='pedestal'&&!profile){pedestalPreset(p);if(preset)Object.assign(p,{stand:'armilar',reading:'aro',finish:'auto',band:'oro',curves:'si'})}
  // Con 14 mm no cabe el aro central del doble: la primera vez se abre con 18.
  if(m==='movil2'&&!profile&&p.w===14)p.w=18;
  if(profile)Object.assign(p,profile,{mode:m,lat:p.lat,lon:p.lon,elev:p.elev,place:p.place,month:p.month,day:p.day,hour:p.hour});
@@ -256,10 +265,11 @@ $('export').onclick=()=>{update();const out=$('outputs');out.replaceChildren();i
    try{const zip=await laserTool();save('SunRing-laser.zip',zip(laserSheets(p,s)),'application/zip')}
    catch(err){out.prepend(err.message)}
  });
- for(const id of ["cuerpo",...(p.hook==="muescas"?[]:["colgante"]),...(p.mode==="fijo"?[]:p.mode==="movil2"?["collar_A","collar_B",...(ringGeometry(p).separator?["anillo_central"]:[]),"retenedor_A","retenedor_B","chaveta"]:["collar_A","retenedor"])])
- entry(tx("pieza",[partNames[id]]),tx("openscad-independiente-mismo-origen-de"),()=>save("sunring-"+id.toLowerCase()+".scad",window.cad(p).replace(/pieza\s*=\s*"montaje"/,'pieza="'+id+'"'),"text/plain"))
+ for(const id of onPedestal(p)?pedestalPieces(p):["cuerpo",...(p.hook==="muescas"?[]:["colgante"]),...(p.mode==="fijo"?[]:p.mode==="movil2"?["collar_A","collar_B",...(ringGeometry(p).separator?["anillo_central"]:[]),"retenedor_A","retenedor_B","chaveta"]:["collar_A","retenedor"])])
+ entry(tx("pieza",[onPedestal(p)?pedestalNames[id]:partNames[id]]),tx("openscad-independiente-mismo-origen-de"),()=>save("sunring-"+id.toLowerCase()+".scad",window.cad(p).replace(/pieza\s*=\s*"montaje"/,'pieza="'+id+'"'),"text/plain"))
  entry(tx("ficha-de-fabricacion-csv"),tx("cotas-nominales-piezas-y-control"),()=>{
  const rows=[[tx("pieza-2"),tx("proceso-propuesto"),tx("control"),"mm"],[tx("cuerpo"),tx("tornear-y-fresar"),tx("diametro-exterior-del-conjunto"),real(p,p.d)],[tx("cuerpo"),tx("tornear"),tx("ancho"),real(p,p.w)],[tx("cuerpo"),tx("tornear"),tx("pared-total"),real(p,p.t)],[tx("diafragma"),tx("microtaladro-o-fresado"),tx("abertura"),real(p,p.ap)],[tx("diafragma"),tx("inspeccion-optica"),tx("espesor"),real(p,p.g)],[tx("colgante"),tx("verificar-giro-y-centrado"),hooks[p.hook],""]]
+ if(onPedestal(p)){save("sunring-control.csv",pedestalRows(p).map(r=>r.join(";")).join("\n"),"text/csv");return}
  if(p.mode!=="fijo")for(let k of p.mode==="movil2"?["A","B"]:["A"])rows.push([tx("collar-3",[k]),tx("tornear-y-grabar"),tx("juego-radial-objetivo"),real(p,p.clearance)])
  const {separator,halfBand,span}=ringGeometry(p);
  if(p.mode==="movil2")rows.push([tx("collares"),tx("tornear-y-ranurar-por-dentro"),tx("ancho"),+real(p,2*halfBand).toFixed(3)],[tx("aros-extremos"),tx("tornear-ranurar-y-fijar"),tx("ancho"),+real(p,(p.w-span)/2-.035).toFixed(3)]);
@@ -270,8 +280,9 @@ $('export').onclick=()=>{update();const out=$('outputs');out.replaceChildren();i
  entry(tx("modelo-3d-openscad"),tx("solido-editable-en-mm-renderiza"),()=>save('SunRing-'+p.mode+'.scad',window.cad(p),'text/plain'));
  entry(tx("grabado-interior-svg"),tx("trazados-vectoriales-a-escala-1"),()=>save('SunRing-interior.svg',s.svg,'image/svg+xml'));
  entry(tx("grabado-exterior-svg"),tx("firma-o-calendario-segun-el"),()=>save('SunRing-exterior.svg',s.calendarSvg,'image/svg+xml'));
- if(p.mode!=='fijo')s.bandSvg.forEach((art,i)=>entry(tx("grabado-del-collar-svg",[i?'B':'A']),tx("desarrollo-al-diametro-del-collar"),()=>save('SunRing-collar-'+(i?'B':'A')+'.svg',art,'image/svg+xml')));
- for(const key of Object.keys(s.art))entry(tx("plano-2",[surfaces[key]]),tx("svg-en-seis-capas-con"),()=>save('SunRing-'+key+'-capas.svg',plan(p,key,s.art[key]),'image/svg+xml'));
+ if(p.mode!=='fijo')s.bandSvg.forEach((art,i)=>entry(onPedestal(p)?tx("grabado-del-aro-svg"):tx("grabado-del-collar-svg",[i?'B':'A']),tx("desarrollo-al-diametro-del-collar"),()=>save('SunRing-'+(onPedestal(p)?'aro':'collar-'+(i?'B':'A'))+'.svg',art,'image/svg+xml')));
+ if(onPedestal(p))entry(tx("rosa-de-la-base")+' · SVG',tx("trazados-vectoriales-a-escala-1"),()=>save('SunRing-base.svg',pedestalCompass(p),'image/svg+xml'));
+ for(const key of Object.keys(s.art))entry(tx("plano-2",[surfaceName(p,key)]),tx("svg-en-seis-capas-con"),()=>save('SunRing-'+key+'-capas.svg',plan(p,key,s.art[key]),'image/svg+xml'));
  $('dialog').showModal()};
 // La referencia afecta al modelo activo. Conserva la ubicación y el calendario.
 const restoreRing=document.createElement('button');
@@ -292,7 +303,7 @@ $('variant').parentElement.after(restoreRing);
 function checkedRing(raw){
  raw=knownAngle(raw);
  const out={...defaults},text=/^[\p{L}\p{N} .,'’()·/-]{0,80}$/u,fail=()=>{throw Error(tx("proyecto-de-sunring-no-valido"))};
- if(!raw||typeof raw!=='object'||!['fijo','movil1','movil2'].includes(raw.mode))fail();
+ if(!raw||typeof raw!=='object'||!['fijo','movil1','movil2','pedestal'].includes(raw.mode))fail();
  for(const [key,v] of Object.entries(defaults)){
   const x=raw[key];if(x===undefined)continue;
   if(typeof x!==typeof v||typeof x==='number'&&!Number.isFinite(x)||typeof x==='string'&&!text.test(x))fail();
@@ -304,9 +315,14 @@ function checkedRing(raw){
  for(const [key,[min,max]] of Object.entries(ringLimits))if(size[key]<min-.01||size[key]>max+.01||key!=='d'&&size[key]>ringMost(key,size.d)+.01)fail();
  if(Math.abs(out.scale-ringScale(size.d,size.w,size.t))>.001)fail();
  if(!['','es','en'].includes(out.engraving))fail();
+ if(!(out.stand in standLabels)||!['aro','punto'].includes(out.reading)||!['auto','verde','acero','corten','azul'].includes(out.finish)||!['si','no'].includes(out.curves))fail();
+ if(out.zone!==''&&!zoneSteps.includes(+out.zone))fail();
+ if(!Array.isArray(out.cities)||out.cities.length>6)fail();
+ out.cities=out.cities.map(c=>{if(typeof c?.place!=='string'||c.place.length>24||!text.test(c.place)||!zoneSteps.includes(c.zone))fail();return {place:c.place,zone:c.zone}});
+ if(onPedestal(out)&&(size.d<79.9||Math.abs(size.w-.95*size.d)>.05))fail();
  out.layout={};
  for(const [id,a] of Object.entries(raw.layout||{})){
-  if(!/^(fijo|movil1|movil2)-(interior|exterior|collarA|collarB)$/.test(id)||!a||typeof a!=='object')fail();
+  if(!/^(fijo|movil1|movil2|pedestal)-(interior|exterior|collarA|collarB)$/.test(id)||!a||typeof a!=='object')fail();
   const clean={turn:0,style:'alternos',count:32,weight:.08,length:0,phase:0,diameter:0};
   for(const key of ['turn','count','weight','length','phase','diameter'])if(Number.isFinite(a[key]))clean[key]=a[key];
   if(['alternos','rectos','curvos','svg','ninguno'].includes(a.style))clean.style=a.style;

@@ -30,12 +30,12 @@ function engravedSheet(radius,width){
   }
   function label(value,x,y,size,rotation=90,options={}){
     const str=String(value);if(!str)return null;
-    const {dir=1,zone=[0,width],range=1.55,ornament=false}=options;
+    const {dir=1,zone=[0,width],range=1.55,ornament=false,fill='#121918'}=options;
     const escaped=str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     for(const factor of options.uniform?[1]:[1,.90,.80,.69,.58,.48]){
       const h=size*factor;
       const len=h*(ornament?3:Array.from(str).reduce((sum,c)=>sum+('MW'.includes(c)?.89:'1I′'.includes(c)?.5:.66),0));
-      const rx=(rotation?1.12*h:len)*.5+.11,ry=(rotation?len:1.12*h)*.5+.11;
+      const flat=!(rotation%180),rx=(flat?len:1.12*h)*.5+.11,ry=(flat?1.12*h:len)*.5+.11;
       for(let step=0;step<=8;step++)for(const side of (step?[1,-1]:[1])){
         const a=wrap(x+side*dir*step*range/8),b=y;
         const x0=a-rx,y0=b-ry,x1=a+rx,y1=b+ry;
@@ -46,7 +46,7 @@ function engravedSheet(radius,width){
         const tr=`translate(${n(a)} ${n(b)}) rotate(${rotation})`;
         if(ornament){
           art.push(`<g data-flourish="true" transform="${tr} scale(${n(h)})" stroke-width=".08"><path d="M-1.42 .08Q-.86-.49-.4-.09Q-.17 .13 0 0Q.17-.13 .4 .09Q.86 .49 1.42-.08M-.99-.15Q-.69-.48-.50-.20Q-.68-.04-.99-.15M.99 .15Q.69 .48 .50 .20Q.68 .04 .99 .15"/><path d="M-.15 0L0-.17L.15 0L0 .17Z"/></g>`);
-        }else art.push(`<text transform="${tr}" y="${n(h*.33)}" text-anchor="middle" font-family="DejaVu Sans,Arial,sans-serif" font-size="${n(h)}" font-style="${str==='SunRing'?'italic':'normal'}" textLength="${n(len)}" lengthAdjust="spacingAndGlyphs" fill="#121918" stroke="none">${escaped}</text>`);
+        }else art.push(`<text transform="${tr}" y="${n(h*.33)}" text-anchor="middle" font-family="DejaVu Sans,Arial,sans-serif" font-size="${n(h)}" font-style="${str==='SunRing'?'italic':'normal'}" textLength="${n(len)}" lengthAdjust="spacingAndGlyphs" fill="${fill}" stroke="none">${escaped}</text>`);
         return {x:a,y:b,rx,ry};
       }
     }
@@ -278,6 +278,7 @@ function ringEngravings(p,calculate,angle){
 }
 
 function ringDatePreview(p,spot,pattern){
+  if(onPedestal(p))return pedestalPreview(p,spot,pattern);
   const fixed=p.mode==='fijo',g=ringGeometry(p),face=p.mode==='movil2'?p.face:'A';
   const {x,y,edge,dir,rx=1.5,ry=.7}=pattern.calendarLabels[fixed?p.month:face+p.month];
   const active=fixed?x:ringArc(sunringAngle(p,p.month,face),g.outer);

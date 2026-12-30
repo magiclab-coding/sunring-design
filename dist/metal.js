@@ -166,29 +166,49 @@ let render;
 function studio(canvas){
  const gl=canvas.getContext('webgl',{alpha:false,antialias:false});
  if(!gl)return null;
- const program=gl.createProgram();
- for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
-   const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);
-   if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
-   gl.attachShader(program,shader);
+ // Un programa por dibujo: el de los anillos de mano y uno por cada forma de pedestal.
+ const programs=new Map();let program;
+ function use(source){
+   if(program&&programs.get(source)===program)return;
+   program=programs.get(source);
+   if(!program){
+     program=gl.createProgram();
+     for(const [type,text] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,source]]){
+       const shader=gl.createShader(type);gl.shaderSource(shader,text);gl.compileShader(shader);
+       if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+       gl.attachShader(program,shader);
+     }
+     gl.bindAttribLocation(program,0,'position');
+     gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+     if(programs.size>12){for(const old of programs.values())gl.deleteProgram(old);programs.clear()}
+     programs.set(source,program);
+   }
+   gl.useProgram(program);
+   ['innerMap','outerMap','bandA','bandB'].forEach((name,i)=>gl.uniform1i(gl.getUniformLocation(program,name),i));
  }
- gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
+ use(fragment);
  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
- const a=gl.getAttribLocation(program,'position');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+ gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
  const loc=name=>gl.getUniformLocation(program,name);
  const u=(name,...values)=>gl['uniform'+values.length+'f'](loc(name),...values);
  let params,yaw=.93,pitch=.55,zoom=1,frame=0,prevView,prevReset,prevFocus,frontal=false; // De frente la cámara acompaña al anillo: no se le suma el giro que hace para dar la hora.
  const queue=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})};
- const maps=['innerMap','outerMap','bandA','bandB'].map((name,i)=>{
+ const maps=[0,1,2,3].map(i=>{
    const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex);
    for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));gl.uniform1i(loc(name),i);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
    let previous='';
    return svg=>{if(previous===svg)return;previous=svg;const im=new Image();
-     im.onload=()=>{if(previous!==svg)return;gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);queue()};
      const ratio=Number(svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)/)[2])/Number(svg.match(/viewBox="0 0 ([\d.]+)/)[1]);
-     const wide=Math.min(2048,Math.floor(4096/ratio));
-     im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace(/width="[^"]+" height="[^"]+"/,'width="'+wide+'" height="'+Math.ceil(wide*ratio)+'"'));
+     // Las cifras del pedestal son pequeñas para su anillo: más detalle y, para verlas de lejos sin que parpadeen,
+     // copias reducidas. WebGL solo las hace si los lados son potencias de dos, y por eso la lámina se estira.
+     const fine=onPedestal(params[0]),wide=fine?ratio<.5?Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)):1024:Math.min(2048,Math.floor(4096/ratio));
+     const tall=fine?ratio<.5?wide/2:wide:Math.ceil(wide*ratio);
+     im.onload=()=>{if(previous!==svg)return;gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);
+       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,fine?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
+       if(fine){gl.generateMipmap(gl.TEXTURE_2D);const sharp=gl.getExtension('EXT_texture_filter_anisotropic');if(sharp)gl.texParameterf(gl.TEXTURE_2D,sharp.TEXTURE_MAX_ANISOTROPY_EXT,8)}
+       queue()};
+     im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace(/width="[^"]+" height="[^"]+"/,'width="'+wide+'" height="'+tall+'"'+(fine?' preserveAspectRatio="none"':'')));
    };
  });
  let hover=0,selected=0,control=0,down=null,probe=null;
@@ -211,10 +231,11 @@ function studio(canvas){
    const scale=Math.min(fast?.78:Math.min(2,Math.max(1.55,devicePixelRatio)),Math.sqrt((fast?145000:1900000)/(w*h)));
    if(canvas.width!==Math.round(w*scale))canvas.width=Math.round(w*scale);
    if(canvas.height!==Math.round(h*scale))canvas.height=Math.round(h*scale);
-   const bail=suspension(p);gl.uniform2fv(loc('bailPath[0]'),new Float32Array(bail.points.flat()));u('bailRadius',bail.r);u('fast',fast?1:0);
-   gl.viewport(0,0,canvas.width,canvas.height);
-   u('size',canvas.width,canvas.height);
-   u('panOffset',controls.panX*canvas.width/w,-controls.panY*canvas.height/h);const orbit=yaw+(o.spinAngle||0)+(o.explode||frontal?0:(s.turn||0)*deg);u('orbit',orbit,pitch);drawRose(p,s,orbit,pitch,!o.explode);u('geom',p.d,p.t,p.w,g.bandWall);u('trackSize',g.optical,g.halfBand,g.center,g.windowHalf);u('separator',g.separator);u('lip0',(p.w-g.span)*.5);
+   const stand=onPedestal(p);use(stand?pedestalShader(p):fragment);
+   if(stand)pedestalUniforms(gl,loc,u,p,s,o,{yaw,pitch,zoom,w,h});
+   else{
+   const bail=suspension(p);gl.uniform2fv(loc('bailPath[0]'),new Float32Array(bail.points.flat()));u('bailRadius',bail.r);
+   const orbit=yaw+(o.spinAngle||0)+(o.explode||frontal?0:(s.turn||0)*deg);u('orbit',orbit,pitch);drawRose(p,s,orbit,pitch,!o.explode);u('geom',p.d,p.t,p.w,g.bandWall);u('trackSize',g.optical,g.halfBand,g.center,g.windowHalf);u('separator',g.separator);u('lip0',(p.w-g.span)*.5);
    const key=ringKey(p),slotAngle=face=>(sunringAngle(p,p.month,face)+collarSlot(p,face))*deg;
    u('keySize',key.width/2,key.deep,key.high);u('slotAt',slotAngle('A'),slotAngle('B'));u('optics',p.ap,p.g,sunlightEngraving(p).flat,(s.hit||0)*deg);
    const A=sunringWindow(p),B=sunringWindow(p,'B');u('seatDepth',bail.depth);
@@ -229,6 +250,10 @@ function studio(canvas){
    const lens=ringView(p,split,o.perspective);u('view',o.perspective?lens.distance:0,lens.far,Math.max(p.d*4,2*lens.far,lens.distance+1.2*lens.radius));
    u('zoom',solarFrame(w,h,lens.wide,lens.tall,1.07)*Math.min(w,h)/h/(zoom*o.zoom));
    u('bodyColor',...(p.metal==='bronce'?[.84,.53,.29]:[.78,.83,.87]));u('bandColor',...(p.band==='acero'?[.8,.85,.88]:[.99,.72,.31]));
+   }
+   if(stand)drawRose(p,s,0,0,false);
+   u('fast',fast?1:0);gl.viewport(0,0,canvas.width,canvas.height);u('size',canvas.width,canvas.height);
+   u('panOffset',controls.panX*canvas.width/w,-controls.panY*canvas.height/h);
    if(probe){
      const x=Math.floor(probe.x*canvas.width),y=Math.floor(probe.y*canvas.height),v=new Uint8Array(4);
      gl.enable(gl.SCISSOR_TEST);gl.scissor(x,y,1,1);u('probe',1);gl.drawArrays(gl.TRIANGLES,0,3);
@@ -241,9 +266,9 @@ function studio(canvas){
  const fingers=new Map();
  const controls={panX:0,panY:0,active:fingers,get yaw(){return yaw},set yaw(v){yaw=v},get pitch(){return pitch},set pitch(v){pitch=v},get magnify(){return zoom},set magnify(v){zoom=v}};
  solarCamera(canvas,controls,queue,{pan:true,home:()=>document.getElementById("reset").click(),low:-1.55,high:1.55});
- return (p,s,o)=>{if(prevView!==o.view||prevReset!==o.reset){controls.cancelCamera();yaw=o.view==='front'?0:.93;pitch=o.view==='front'?0:.55;zoom=1;frontal=o.view==='front';controls.panX=controls.panY=0;prevView=o.view;prevReset=o.reset}
-   if(prevFocus!==o.dateFocus){[yaw,pitch]=o.explode?[1.43,.12]:s.orbit;frontal=false;prevFocus=o.dateFocus}
-   params=[p,s,o];maps[0](s.previewInner);maps[1](s.previewOuter);maps[2](s.bandSvg[0]);maps[3](s.bandSvg[1]||s.bandSvg[0]);queue()};
+ return (p,s,o)=>{if(prevView!==o.view||prevReset!==o.reset){controls.cancelCamera();[yaw,pitch]=o.view==='front'?onPedestal(p)?pedestalFront(p):[0,0]:[.93,.55];zoom=1;frontal=o.view==='front';controls.panX=controls.panY=0;prevView=o.view;prevReset=o.reset}
+   if(prevFocus!==o.dateFocus){[yaw,pitch]=o.explode&&!onPedestal(p)?[1.43,.12]:s.orbit;frontal=false;prevFocus=o.dateFocus}
+   params=[p,s,o];maps[0](s.previewInner);maps[1](s.previewOuter);if(s.bandSvg[0])maps[2](s.bandSvg[0]);maps[3](onPedestal(p)?pedestalCompass(p):s.bandSvg[1]||s.bandSvg[0]);queue()};
 }
 window.drawRing=(canvas,p,s,o)=>{
  if(render===undefined){try{render=studio(canvas)}catch(err){console.error(err);render=null}}

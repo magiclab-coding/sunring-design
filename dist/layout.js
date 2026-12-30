@@ -4,6 +4,7 @@ const roundMM=x=>+x.toFixed(5);
 const insideSvg=svg=>svg.slice(svg.indexOf('</title>')+8,svg.lastIndexOf('</svg>'));
 function mount(p,key){
  const g=ringGeometry(p),collar=key.startsWith('collar'),B=key==='collarB';
+ if(onPedestal(p)){const radius=key==='interior'?g.inner:g.outer;return {g,angle:0,x:Math.PI*radius,y:p.w/2,radius,collar,solar:false}}
  const angle=collar?sunringAngle(p,p.month,B?'B':'A'):p.angle;
  const radius=collar?g.optical+g.bandWall:key==='interior'?g.inner:g.outer;
  const x=key==='interior'?boreArc(angle,radius):ringArc(angle,radius);
@@ -135,6 +136,7 @@ function composeSheet(p,key,raw,edit){
 }
 // Machining, keep-outs and datum marks in millimetres. Repeat at the seam.
 function tooling(p,key,w,h){
+ if(onPedestal(p))return pedestalTooling(p,key,w,h);
  const {g,x,y,collar,angle,radius}=mount(p,key);
  const mobile=p.mode!=='fijo',inner=key==='interior',dual=p.mode==='movil2';
  let holes='',refs='',limits='';

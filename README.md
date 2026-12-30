@@ -22,6 +22,20 @@ Apoyar la cadena en las dos muescas de los cantos. El móvil simple reserva el 3
 
 La boca del avellanado es redonda sobre la superficie curva. Una broca cónica la dejaría ovalada, así que pide fresado CNC o impresión. En paredes muy gruesas pasa poco a poco al cono recto.
 
+### Pedestal
+
+Anillo grande sobre una base fija, de 80 mm a 1 m de diámetro y 300 mm de partida. El eje del anillo es paralelo al de la Tierra. El ancho es siempre 0,95 diámetros, porque con menos se pierden horas en los solsticios.
+
+- **Pedestal:** Armilar, Lámina, Piedra, Trípode u Horquilla. Piedra llega a 55° de latitud y Lámina a 66°. El trípode es para anillos de hasta unos 400 mm.
+- **Lectura:** con «Aro» se pone la fecha y se lee la hora oficial de invierno. Con «Punto» no se ajusta nada y se lee la hora solar.
+- **Ciudades:** hasta seis más, en «Lugar de uso». Cada una lleva su fila de cifras. Con ciudades el aro es obligatorio.
+- **Hora oficial:** sale del atlas y se puede cambiar a mano. `tools/zonas.py` genera `dist/zonas.js` a partir de la base de IANA; necesita `pip install timezonefinder`.
+- **Piezas:** cuerpo, dos medios aros, dos boquillas y las del soporte elegido. Cada una sale en OpenSCAD, en su sitio del montaje.
+- **Láser:** interior, exterior, aro y rosa de la base.
+- **Sin probar** con piezas reales. La resistencia del soporte y su sujeción al suelo no están calculadas.
+
+El código está en `dist/pedestal*.js` y `dist/soportes.js`. Cada soporte se describe una vez y de ahí salen el dibujo 3D, OpenSCAD y la comprobación de sombras y choques.
+
 ### Ángulo base
 
 «Automático» calcula la altura del orificio para la latitud del lugar: la mitad de la mayor altura del Sol en el fijo y un 21 % en los móviles. En el doble usa la ciudad A. Escribir un ángulo a mano lo desmarca. Los diseños anteriores conservan el suyo.
@@ -105,7 +119,7 @@ El análisis de interferencias usa una máscara rasterizada de hasta 36 píxeles
 
 El visor WebGL reduce resolución y omite el rebote secundario durante los gestos. Si WebGL no está disponible utiliza Canvas 2D. La guía incluye el montaje y las limitaciones de calibración.
 
-El flujo de GitHub Actions ejecuta `tests/solar.py`, `tests/taller.py`, `tests/registro.py`, `tests/doble.py`, `tests/laser.py`, `tests/rosa.py` y `tests/tamano.py` en `develop`, en `main` y en cada pull request. Solo publica el contenido de `dist` al integrar en `main`, y únicamente si todas las pruebas pasan.
+El flujo de GitHub Actions ejecuta `tests/solar.py`, `tests/taller.py`, `tests/registro.py`, `tests/doble.py`, `tests/laser.py`, `tests/rosa.py`, `tests/tamano.py` y `tests/pedestal.py` en `develop`, en `main` y en cada pull request. Solo publica el contenido de `dist` al integrar en `main`, y únicamente si todas las pruebas pasan.
 
 
 En SunMagic 0.8.0 la barra incluye [SunShadow](https://magiclab-coding.github.io/sunmagic/shadow/). El enlace abre el taller en la ventana principal incluso desde el anillo integrado.

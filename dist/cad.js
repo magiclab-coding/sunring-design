@@ -7,6 +7,7 @@
   };
   const literal = value => JSON.stringify(String(value));
   window.cad = function cad(p) {
+    if(onPedestal(p))return pedestalCad(p);
     const geo=ringGeometry(p),A=sunringWindow(p),B=sunringWindow(p,'B'),hook=suspension(p);
     const months=Array.from({length:12},(_,i)=>number(window.sunringAngle(p,i+1,"A")));
     return `// ${tx("cad-01")}

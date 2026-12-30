@@ -25,11 +25,11 @@ function plainStyles(svg){
 function laserBands(p,key){
  const {g,y,collar}=mount(p,key),h=p.w;
  if(collar)return [[y-g.halfBand,y+g.halfBand]];
- if(key==='interior'||p.mode==='fijo')return [[0,h]];
+ if(key==='interior'||p.mode==='fijo'||onPedestal(p))return [[0,h]];
  return [[0,(h-g.span)/2],...(g.separator?[[(h-g.separator)/2,(h+g.separator)/2]]:[]),[(h+g.span)/2,h]];
 }
 function laserSheets(p,s){
- return Object.keys(s.art).map(key=>{
+ const sheets=Object.keys(s.art).map(key=>{
    const svg=s.art[key],[w,h]=dimensions(svg),{radius,collar}=mount(p,key),bands=laserBands(p,key);
    const [top,end]=[bands[0][0],bands.at(-1)[1]],tall=roundMM(end-top),size='Ø '+SunLang.number(real(p,2*radius).toFixed(2))+' mm';
    const edges=bands.map(([a,b])=>`<rect y="${a}" width="${w}" height="${b-a}"/>`).join('');
@@ -44,6 +44,12 @@ function laserSheets(p,s){
    const note=key==='interior'?tx("cara-interior-de-vista-desde",[size]):
      collar?tx("exterior-del-collar-de-sirve",[size]):
      tx("exterior-de-un-cilindro-de",[size,bands.length>1?` ${tx("graba-los-aros-montados-o")}`:'']);
-   return {name:key==='collarA'?'collar-a':key==='collarB'?'collar-b':key,title:surfaces[key],note:tx("el-inicio-a-la-izquierda",[note]),sources:sheet};
+   return {name:key==='collarA'?(onPedestal(p)?'aro':'collar-a'):key==='collarB'?'collar-b':key,title:surfaceName(p,key),note:tx("el-inicio-a-la-izquierda",[note]),sources:sheet};
  });
+ // La cara de la base del pedestal es plana: su rosa va en un disco aparte.
+ if(onPedestal(p)){
+   const svg=pedestalCompass(p),[w]=dimensions(svg),W=roundMM(w*(p.scale||1));
+   sheets.push({name:'base',title:tx("rosa-de-la-base"),note:tx("rosa-de-la-base-nota"),sources:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${W}mm" viewBox="0 0 ${W} ${W}"><g transform="scale(${p.scale||1})"><circle cx="${w/2}" cy="${w/2}" r="${w/2}" fill="none" stroke="#0000ff" stroke-width=".05" data-capa="referencia"/>${insideSvg(svg)}</g></svg>`});
+ }
+ return sheets;
 }

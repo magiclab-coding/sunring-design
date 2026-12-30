@@ -17,11 +17,11 @@ def shape(text):
 
 
 # identity.js, laser.js y tools.js llevan sus propios textos.
-shop = "index ui editor layout artwork grabados station solar engraving rose cad".split()
+shop = "index ui pedestal pedestal-ui pedestal-piezas editor layout artwork grabados station solar engraving rose cad".split()
 pages = {
     "manual": ["guia.html"],
     "ring": ["index.html", *(f"{name}.js" for name in shop[1:])],
-    "grabado": ["engraving.js"],
+    "grabado": ["engraving.js", "pedestal.js", "pedestal-piezas.js"],
 }
 for area, files in pages.items():
     es, en = words("es", area), words("en", area)

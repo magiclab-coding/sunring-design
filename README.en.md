@@ -22,6 +22,20 @@ Rest the chain in the two notches of the edges. The single moving model reserves
 
 The mouth of the countersink is round on the curved surface. A conical drill would leave it oval, so it needs CNC milling or printing. In very thick walls it gradually turns into the straight cone.
 
+### Pedestal
+
+A large ring on a fixed base, from 80 mm to 1 m in diameter, 300 mm by default. The ring's axis is parallel to the Earth's. The width is always 0.95 diameters, because a narrower ring loses hours around the solstices.
+
+- **Pedestal:** Armillary, Blade, Stone, Tripod or Fork. Stone works up to 55° of latitude and Blade up to 66°. The tripod suits rings up to about 400 mm.
+- **Reading:** with "Ring" you set the date and read standard winter time. With "Point" there is nothing to set and you read solar time.
+- **Cities:** up to six more, under "Place of use". Each has its own row of figures. With cities the sliding ring is required.
+- **Standard time:** comes from the atlas and can be changed by hand. `tools/zonas.py` builds `dist/zonas.js` from the IANA database; it needs `pip install timezonefinder`.
+- **Parts:** body, two half rings, two nozzles and those of the chosen stand. Each comes out in OpenSCAD, in its assembled position.
+- **Laser:** inside, outside, ring and base compass rose.
+- **Not tested** with real parts. The strength of the stand and its fixing to the ground have not been calculated.
+
+The code is in `dist/pedestal*.js` and `dist/soportes.js`. Each stand is described once, and that yields the 3D view, OpenSCAD and the shadow and collision check.
+
 ### Base angle
 
 “Automatic” calculates the height of the hole for the latitude of the place: half of the greatest altitude of the Sun on the fixed model and 21 % on the moving ones. The double model uses city A. Typing an angle by hand unticks it. Earlier designs keep theirs.
