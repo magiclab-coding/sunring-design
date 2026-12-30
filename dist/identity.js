@@ -325,7 +325,7 @@ html[data-theme] body .cornerInfo:is(:hover,[aria-expanded=true]){background:#0d
 .cornerPanel p span+span{text-align:right}
 @media(max-width:480px){.corner{top:6px;left:6px;max-width:calc(100% - 58px);padding:3px 8px;font-size:11px}html[data-theme] body .cornerInfo{top:6px;right:10px;width:26px;min-width:26px;height:22px;min-height:22px;font-size:12px;line-height:22px}.cornerPanel{top:34px;right:48px;width:190px;max-height:calc(100% - 40px);padding:5px 9px 6px;font-size:11px}.cornerPanel.cornerPanel b{margin-top:4px}}
 @media(max-width:480px){html[data-theme] body .dock{left:6px;padding:3px}.dockTip{left:54px}}
-/* Visor con las esquinas redondeadas en todos los talleres. En modo museo ocupa la pantalla entera. */
+/* Visor con las esquinas redondeadas en todos los talleres. */
 html:root body :is(#viewport,#stage .view),html body .visual #stage{margin:0;border-radius:12px;overflow:hidden}
 /* La vista 3D va en su propia tarjeta y los mandos en otra, igual en los cinco talleres. */
 html:root[data-theme] body .splitCards.splitCards{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none;overflow:visible!important}
@@ -356,6 +356,8 @@ html body .maxBox :is(.sizer,.visorHint,#history,aside.zone){display:none!import
 html:root[data-theme] body .maxBox :is(.underCard,.underCard~*,.splitCards~*,.visorCard~section){flex:none;margin:0!important}
 /* En pantallas anchas la gráfica del día va al lado de los mandos, y todo cabe sin desplazarse. */
 @media(min-width:1100px){html body .maxBox .pad:has(>#quality){display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:26px;align-items:start}html body .maxBox .pad>*{grid-column:1;min-width:0}html body .maxBox .pad>#quality{grid-column:2;grid-row:1/span 7;margin:0;padding:0;border:0}}
+/* Con poca altura, como en un móvil apaisado, los mandos se juntan para que quepan todos. */
+@media(max-height:480px){html body .maxBox :is(#stage .toolbar,#tools3d,#lens,#stage .row){gap:3px}html body .maxBox :is(#stage .toolbar,#tools3d,#lens,#stage .row) button{height:36px;min-height:36px}}
 #maximize svg{width:20px;height:20px;display:block}
 @media(prefers-reduced-motion:no-preference){.maxBox{animation:maxIn .2s ease-out}@keyframes maxIn{from{opacity:.3}}}
 /* Las horas usan la letra de la interfaz y cifras del mismo ancho, para que no bailen al simular. */
