@@ -46,6 +46,8 @@ with sync_playwright() as pw:
     assert page.evaluate("s.svg.includes('TALLER')")
     page.click("#restore")
     page.wait_for_function("s.svg.includes('ZARAGOZA')")
+    # Pulsar «Recuperar original» puede desplazar la página y dejar el plano fuera de la pantalla.
+    page.evaluate("document.querySelector('#patternview').scrollIntoView({block:'center',behavior:'instant'})")
     box = page.locator("#patternview").bounding_box()
     X,Y = box["x"]+130,box["y"]+40
     session = page.context.new_cdp_session(page)
