@@ -87,6 +87,25 @@ with sync_playwright() as pw:
     page.wait_for_function("p.months==='dos'&&ringGeometry(p).bothSides&&!ringGeometry(p).separator")
     page.select_option("[data-key=collars]", "separados")
     page.wait_for_function("ringGeometry(p).separator>0")
+    # La posición B se elige en la simulación: cambia la ciudad, la lectura, el ajuste fino y la animación.
+    assert page.get_by_text("Cara de lectura").count() == 0
+    side = page.locator("#calendars button")
+    assert side.all_inner_texts() == ["A · Zaragoza", "B · London"]
+    page.evaluate("p.trimA=3")
+    page.locator("#hour").fill("660")
+    page.wait_for_function("p.hour===11")
+    before = page.inner_text("#result")
+    side.nth(1).click()
+    page.wait_for_function("p.face==='B'&&$('badge').textContent.includes('Collar B')")
+    assert side.nth(1).get_attribute("aria-pressed") == "true" and page.inner_text("#result") != before
+    assert page.locator("#motion [data-joint^=trim]").evaluate_all("x=>x.map(e=>e.dataset.joint)") == ["trimB"]
+    page.click("#play")
+    page.wait_for_function("p.hour!==11&&p.face==='B'")
+    page.click("#play")
+    page.select_option("#month", "3")
+    page.wait_for_function("p.trimA===0&&p.trimB===0")
+    side.nth(0).click()
+    page.wait_for_function("p.face==='A'&&$('badge').textContent.includes('Collar A')")
     page.click("#explode")
     page.wait_for_function("$('warnings').textContent.includes('Aro central')")
     page.click("#export")

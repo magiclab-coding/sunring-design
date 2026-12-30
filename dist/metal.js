@@ -1,10 +1,11 @@
-// Studio renderer. All distances, including the ray-marching tolerance, are in mm.
+// Studio renderer. All distances, including the ray-marching tolerance, are in mm of the reduced ring.
+// view: distancia de la cámara en perspectiva o 0 en paralelo, plano de salida y alcance del rayo.
 (() => {
 const vertex='attribute vec2 position;void main(){gl_Position=vec4(position,0.,1.);}';
 const fragment=`precision highp float;
 uniform vec2 size,panOffset,orbit,bailPath[13];uniform float bailRadius,fast;
 uniform vec4 geom,optics,lightRay,other;
-uniform float zoom,mode,clearance,split,valid,hook,shape,conic,baseAngle,sweep,pivot,seatDepth;
+uniform vec3 view;uniform float zoom,mode,clearance,split,valid,hook,shape,conic,baseAngle,sweep,pivot,seatDepth;
 uniform vec3 bodyColor,bandColor;
 uniform float probe,accentPart;
 uniform sampler2D innerMap,outerMap,bandA,bandB;
@@ -113,8 +114,9 @@ void main(){
  vec3 eye=vec3(sin(orbit.x)*cos(orbit.y),sin(orbit.y),cos(orbit.x)*cos(orbit.y));
  vec3 right=vec3(cos(orbit.x),0.,-sin(orbit.x)),up=cross(eye,right);
  vec2 uv=(gl_FragCoord.xy-panOffset-size*.5)/min(size.x,size.y);
- vec3 o=eye*geom.x*2.+right*uv.x*zoom+up*uv.y*zoom+vec3(0.,hook>.5?R*.095:-R*.06,mode>1.5?viewShift:-1.5*split);
- vec3 d=-eye;vec2 hit=trace(o,d,geom.x*4.);
+ vec3 aim=vec3(0.,hook>.5?R*.095:-R*.06,mode>1.5?viewShift:-1.5*split),pane=right*uv.x*zoom+up*uv.y*zoom;
+ vec3 o=view.x>0.?aim+eye*view.x:aim+eye*view.y+pane;
+ vec3 d=view.x>0.?normalize(pane-eye*view.x):-eye;vec2 hit=trace(o,d,view.z);
  if(probe>.5){gl_FragColor=vec4(max(hit.y,0.)/8.,0.,0.,1.);return;}
  vec3 col=mix(vec3(.035,.053,.067),vec3(.15,.185,.20),max(0.,1.-dot(uv,uv)*1.7));
  if(hit.y>.5){
@@ -181,7 +183,8 @@ function studio(canvas){
    return svg=>{if(previous===svg)return;previous=svg;const im=new Image();
      im.onload=()=>{if(previous!==svg)return;gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);queue()};
      const ratio=Number(svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)/)[2])/Number(svg.match(/viewBox="0 0 ([\d.]+)/)[1]);
-     im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace(/width="[^"]+" height="[^"]+"/,'width="2048" height="'+Math.ceil(2048*ratio)+'"'));
+     const wide=Math.min(2048,Math.floor(4096/ratio));
+     im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace(/width="[^"]+" height="[^"]+"/,'width="'+wide+'" height="'+Math.ceil(wide*ratio)+'"'));
    };
  });
  let hover=0,selected=0,control=0,down=null,probe=null;
@@ -207,7 +210,7 @@ function studio(canvas){
    const bail=suspension(p);gl.uniform2fv(loc('bailPath[0]'),new Float32Array(bail.points.flat()));u('bailRadius',bail.r);u('fast',fast?1:0);
    gl.viewport(0,0,canvas.width,canvas.height);
    u('size',canvas.width,canvas.height);
-   u('panOffset',controls.panX*canvas.width/w,-controls.panY*canvas.height/h);u('orbit',yaw+(o.spinAngle||0)+(o.explode?0:(s.yaw||0)*deg),pitch);u('geom',p.d,p.t,p.w,g.bandWall);u('trackSize',g.optical,g.halfBand,g.center,g.windowHalf);u('separator',g.separator);u('lip0',(p.w-g.span)*.5);
+   u('panOffset',controls.panX*canvas.width/w,-controls.panY*canvas.height/h);const orbit=yaw+(o.spinAngle||0)+(o.explode?0:(s.turn||0)*deg);u('orbit',orbit,pitch);drawRose(p,s,orbit,pitch,!o.explode);u('geom',p.d,p.t,p.w,g.bandWall);u('trackSize',g.optical,g.halfBand,g.center,g.windowHalf);u('separator',g.separator);u('lip0',(p.w-g.span)*.5);
    const key=ringKey(p),slotAngle=(face,trim)=>(sunringAngle(p,p.month,face)+trim+collarSlot(p,face))*deg;
    u('keySize',key.width/2,key.deep,key.high);u('slotAt',slotAngle('A',p.trimA),slotAngle('B',p.trimB));u('optics',p.ap,p.g,sunlightEngraving(p).flat,(s.hit||0)*deg);
    const A=sunringWindow(p),B=sunringWindow(p,'B');u('seatDepth',bail.depth);
@@ -218,10 +221,9 @@ function studio(canvas){
    const dual=p.mode==='movil2',out=ringSpread(p),on=o.explode?1:0;
    const split=on*(dual?out.gap:Math.max(p.d*.68,p.w*.85));u('split',split);
    u('outA',on*out.middle,on*out.collarA,on*out.ringA);u('outB',on*out.collarB,on*out.ringB);u('viewShift',on*out.shift);
-   const span=p.d*1.37+p.w*(p.hook==="muescas"?.24:.48)+(dual?on*(out.length-p.w):split*2.45);
    // El despiece del doble es apaisado: se encuadra por su ancho y no como un cuadrado.
-   const tall=dual&&split?span-out.length+p.w+(p.hook==='muescas'?0:2*split):span;
-   u('zoom',solarFrame(w,h,span,tall,1.07)*Math.min(w,h)/h/(zoom*o.zoom));
+   const lens=ringView(p,split,o.perspective);u('view',o.perspective?lens.distance:0,lens.far,Math.max(p.d*4,2*lens.far,lens.distance+1.2*lens.radius));
+   u('zoom',solarFrame(w,h,lens.wide,lens.tall,1.07)*Math.min(w,h)/h/(zoom*o.zoom));
    u('bodyColor',...(p.metal==='bronce'?[.84,.53,.29]:[.78,.83,.87]));u('bandColor',...(p.band==='acero'?[.8,.85,.88]:[.99,.72,.31]));
    if(probe){
      const x=Math.floor(probe.x*canvas.width),y=Math.floor(probe.y*canvas.height),v=new Uint8Array(4);

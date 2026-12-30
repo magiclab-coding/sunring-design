@@ -60,6 +60,19 @@ function closestYaw(value){
  const score=r=>Math.abs(value-r.yaw)+.0001*Math.min(Math.abs(now-r.n),365-Math.abs(now-r.n));
  if(track.length)setAnnual(track.reduce((a,b)=>score(a)<score(b)?a:b).n);
 }
+// Cuántas de las horas con sol se pueden leer a lo largo del año, de 0 a 1.
+// Una pared gruesa o un anillo muy ancho para su diámetro cortan el paso del rayo.
+let readKey,readShare=1;
+function readable(){
+ const key=JSON.stringify([signature(p),p.middle,p.collars]);
+ if(key===readKey)return readShare;
+ let seen=0,sun=0;readKey=key;
+ for(const face of p.mode==='movil2'?['A','B']:['A'])for(let day=11;day<365;day+=23)for(let hour=6;hour<=18;hour++){
+   const r=dayRay({...p,face,hour,trimA:0,trimB:0},day);
+   if(r.alt>5){sun++;if(r.valid)seen++}
+ }
+ return readShare=sun?seen/sun:1;
+}
 function warnings(){
  const g=ringGeometry(p),out=[],extra=slotReach(p);
  const axial=sunlightEngraving(p).mouthZ+extra;
@@ -72,10 +85,15 @@ function warnings(){
      out.push(face+' · El vaciado intersecta las muescas.');
  }
  if(p.mode==='movil2'&&2*axial>=2*g.center)out.push('Se solapan las aperturas axiales de los dos collares.');
+ // El disco del Sol mide medio grado: su mancha crece con el diámetro, no con el ancho.
+ const blur=.0093*(g.inner+g.outer);
+ if(blur>p.w*(p.mode==='movil2'?.1:.2))out.push('La mancha del Sol mide unos '+real(p,blur).toFixed(0)+' mm a este diámetro. Conviene un anillo más ancho.');
+ const share=playing?1:readable();
+ if(share<.6)out.push('Con estas medidas solo se lee el '+Math.round(100*share)+' % de las horas de sol del año. Ayuda una pared más fina o un anillo menos ancho.');
  if(s.missing.length)out.push('Sin espacio de grabado para '+[...new Set(s.missing)].join(', ')+'.');
  if(options.explode)out.unshift([...(p.mode==='movil2'?['Aro A','Collar A',g.separator?'Aro central':'','Cuerpo','Collar B','Aro B','Chaveta']:['Cuerpo','Collar A','Retenedor']),p.hook==='muescas'?'':'Asa superior'].filter(Boolean).join('  ·  '));
  if(p.hook!=='muescas'){
-   const a=suspension(p);out.push('Dos asientos Ø '+(2*a.pocket).toFixed(2)+' × '+a.depth.toFixed(2)+' mm. Verifica el ajuste antes de soldar.');
+   const a=suspension(p);out.push('Dos asientos Ø '+real(p,2*a.pocket).toFixed(2)+' × '+real(p,a.depth).toFixed(2)+' mm. Verifica el ajuste antes de soldar.');
  }
  $('warnings').textContent=out.join(' ');
 }
