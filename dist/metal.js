@@ -207,7 +207,7 @@ function studio(canvas){
    const bail=suspension(p);gl.uniform2fv(loc('bailPath[0]'),new Float32Array(bail.points.flat()));u('bailRadius',bail.r);u('fast',fast?1:0);
    gl.viewport(0,0,canvas.width,canvas.height);
    u('size',canvas.width,canvas.height);
-   u('panOffset',controls.panX*canvas.width/w,-controls.panY*canvas.height/h);u('orbit',yaw+(o.spinAngle||0)+(o.explode?0:(s.yaw||0)*deg),pitch);u('geom',p.d,p.t,p.w,g.bandWall);u('trackSize',g.optical,g.halfBand,g.center,g.windowHalf);u('separator',g.separator);u('lip0',(p.w-g.span)*.5);
+   u('panOffset',controls.panX*canvas.width/w,-controls.panY*canvas.height/h);const orbit=yaw+(o.spinAngle||0)+(o.explode?0:(s.turn||0)*deg);u('orbit',orbit,pitch);drawRose(p,s,orbit,pitch,!o.explode);u('geom',p.d,p.t,p.w,g.bandWall);u('trackSize',g.optical,g.halfBand,g.center,g.windowHalf);u('separator',g.separator);u('lip0',(p.w-g.span)*.5);
    const key=ringKey(p),slotAngle=(face,trim)=>(sunringAngle(p,p.month,face)+trim+collarSlot(p,face))*deg;
    u('keySize',key.width/2,key.deep,key.high);u('slotAt',slotAngle('A',p.trimA),slotAngle('B',p.trimB));u('optics',p.ap,p.g,sunlightEngraving(p).flat,(s.hit||0)*deg);
    const A=sunringWindow(p),B=sunringWindow(p,'B');u('seatDepth',bail.depth);

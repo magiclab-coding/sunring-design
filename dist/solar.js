@@ -150,7 +150,9 @@
         reason='El impacto cae en la ventana del cuerpo';hit=null;
       }
     }
-    return {yaw:solution?Math.sign(targetZ-z)*hi/rad:null,alt,angle:a,rg,ri,z,targetZ,hit,length,valid:!reason,reason};
+    const yaw=solution?Math.sign(targetZ-z)*hi/rad:null;
+    // turn: el mismo giro visto por la cámara. En la cara B el Sol llega por el otro lado y cambia de signo.
+    return {yaw,turn:b?-yaw:yaw,alt,angle:a,rg,ri,z,targetZ,hit,length,valid:!reason,reason};
   }
   // Precisión de lectura, en minutos: medio borde borroso del Sol y un cuarto de
   // milímetro de vista, entre lo que avanza el punto de luz por minuto. No cuenta la fabricación.

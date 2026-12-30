@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        prueba: [solar, taller, registro, doble, laser]
+        prueba: [solar, taller, registro, doble, laser, rosa]
     steps:
       - uses: actions/checkout@v4
       - name: Validar JavaScript
