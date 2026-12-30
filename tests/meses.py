@@ -35,6 +35,9 @@ with sync_playwright() as pw:
             am, pm = at("AM"), at("PM")
             assert len(am) == len(pm) == (2 if mode == "movil2" else 1)
             assert all(abs(a-b) < .01 for a, b in zip(sorted(am), sorted(pm))), (mode, w, order, am, pm)
+            # AM y PM no son más anchos que una hora de dos cifras, ni se quedan en la mitad de su letra.
+            figure = max(o["h"] for o in r["texts"] if o["t"].isdigit())
+            assert all(.6*figure <= o["h"] <= .8516*figure for o in r["texts"] if o["t"] in ("AM", "PM")), (mode, w, order)
             if mode == "fijo":
                 # La columna del horizonte: como mucho una abscisa a la derecha de la última cifra de arriba o de abajo.
                 far = max(o["x"] for o in r["texts"] if o["t"].isdigit())

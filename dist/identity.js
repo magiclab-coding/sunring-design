@@ -116,7 +116,9 @@ SunLang.words=(all=>(k,v)=>(all[SunLang.lang][k]??all.es[k]).replace(/\{(\d+)\}/
 "cerrar-aviso":"Cerrar aviso",
 "el-enlace-no-contiene-un":"El enlace no contiene un diseño válido. Se conserva el tuyo.",
 "elige-modalidad":"{0} · Elige modalidad",
-"modo":"Modo · {0}"},"en":{"personalizado":"Custom",
+"modo":"Modo · {0}",
+"pedestal":"Pedestal",
+"anillo-inclinado-sobre-una-base":"Anillo grande sobre una base fija o giratoria, con escalas de mañana y tarde y hasta siete ciudades."},"en":{"personalizado":"Custom",
 "fijo":"Fixed",
 "movil":"Moving",
 "doble":"Double",
@@ -200,7 +202,9 @@ SunLang.words=(all=>(k,v)=>(all[SunLang.lang][k]??all.es[k]).replace(/\{(\d+)\}/
 "cerrar-aviso":"Close notice",
 "el-enlace-no-contiene-un":"The link does not contain a valid design. Yours is kept.",
 "elige-modalidad":"{0} · Choose a mode",
-"modo":"Mode · {0}"}});
+"modo":"Mode · {0}",
+"pedestal":"Pedestal",
+"anillo-inclinado-sobre-una-base":"Large ring on a fixed or rotating base, with morning and afternoon scales and up to seven cities."}});
 // Fin de los textos.
 (()=>{
 const tx=SunLang.words;
@@ -220,7 +224,7 @@ lab:'<path d="M3 19 12 3l9 16ZM1 11h10l10 4m-10-4 11-2m-11 2 11 1"/>'
 const icon=k=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+paths[k]+'</svg>';
 const families=['digital','planar','shadow','ring','dial'];
 const programs=['digital','video','poem','picture','calendar','custom'];
-const rings={fijo:tx("fijo"),movil1:tx("movil"),movil2:tx("doble")};
+const rings={fijo:tx("fijo"),movil1:tx("movil"),movil2:tx("doble"),pedestal:tx("pedestal")};
 const label=k=>k==='custom'?names[k]:'Sun'+names[k];
 // La primera modalidad del taller tiene nombre propio. Su clave no cambia.
 const program=k=>k==='digital'?'SunClock':label(k);
@@ -396,7 +400,8 @@ const modes={
  vetro:[tx("horas-y-estaciones-sobre-una"),"M8 5H52V39H8ZM30 11L14 34M30 11L24 35M30 11L36 35M30 11L46 34"],
  orbis:[tx("un-rayo-refractado-cruza-un"),"M23 8H37L52 34H8ZM18 2L30 8 36 34"],
  patio:[tx("tu-propia-sombra-da-la"),"M30 5a3 3 0 1 0 .1 0M30 12V24M30 24L25 33M30 24L35 33M24 17H36M30 22a24 9 0 1 0 .1 0"],
- movil2:[tx("dos-caras-de-lectura-para"),"M30 4a18 18 0 1 0 .1 0M5 16H55M5 27H55"]
+ movil2:[tx("dos-caras-de-lectura-para"),"M30 4a18 18 0 1 0 .1 0M5 16H55M5 27H55"],
+ pedestal:[tx("anillo-inclinado-sobre-una-base"),"M36 2a13 13 0 1 0 .1 0M19 23L47 7M30 28V38M18 39H42"]
 };
 const style=document.createElement('style');
 style.textContent=`

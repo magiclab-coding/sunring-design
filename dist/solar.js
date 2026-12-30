@@ -27,11 +27,14 @@
     if(Number.isInteger(m)&&m>=1&&m<=12)return seasons[m-1];
     return season(ordinal(m)-14);
   }
+  window.sunringSeason=seasonAt;
+  window.sunringOrdinal=ordinal;
   window.siteFor=(p,face)=>p.mode==='movil2'&&face==='B'&&Number.isFinite(p.latB)?
     {...p,lat:p.latB,lon:p.lonB,place:p.placeB,elev:p.elevB}:p;
   window.minuteCorrection=(lon,m,d)=>-4*lon-season(starts[m-1]+d-15).eot;
   function angle(p,m,face) {
     const whole=p;
+    if(onPedestal(p))return 90;
     p=siteFor(p,face);
     if (p.mode === 'fijo') return +p.angle;
     const a = calibratedAngle(p,seasonAt(m).dec,Math.abs(readingZ(whole,m,'A')-ringGeometry(p).center));
@@ -52,6 +55,7 @@
   // La gráfica más ancha que no pierde ninguna lectura respecto a la estrecha.
   const rowsCache=new Map();
   window.sunringRows=p=>{
+    if(onPedestal(p))return {half:p.w/2,straight:false};
     const key=[p.mode,p.d,p.t,p.w,p.g,p.clearance,p.angle,p.ap,p.shape,p.gnomon,p.collars,p.middle,p.scale,p.lat,p.latB,p.order].join('/');
     if(rowsCache.has(key))return rowsCache.get(key);
     const {most,least,band}=readingBand(p),faces=p.mode==='movil2'?['A','B']:['A'];
@@ -105,6 +109,7 @@
   }
   const envelopes=new Map();
   window.sunringWindow=(p,face='A')=>{
+    if(onPedestal(p))return {center:90,half:0,lo:90,hi:90,jump:0};
     const loc=siteFor(p,face),geo=ringGeometry(p),rows=trial||sunringRows(p),key=[p.mode,geo.center,p.d,p.t,p.g,p.clearance,p.w,loc.lat,p.angle,p.ap,face,rows.half,rows.straight].join('/');
     if(envelopes.has(key))return envelopes.get(key);
     let lo=Infinity,hi=-Infinity,jump=0,last;
@@ -120,10 +125,12 @@
   };
   window.sunringSweep=p=>sunringWindow(p).half;
   function fromOrdinal(i){const m=starts.filter(n=>n<=i).length;return dateIndex(m,i-starts[m-1]+1)}
+  window.sunringFromOrdinal=fromOrdinal;
   window.dayNumber=p=>starts[p.month-1]+p.day;
   window.dayParts=n=>{const month=starts.filter(i=>i<n).length;return {month,day:n-starts[month-1]}};
   window.dayRay=(p,n)=>ray(p,fromOrdinal(n-1),p.hour,p.face,true);
   function ray(p,m,hour,face,manual=false) {
+    if(onPedestal(p))return pedestalRay(p,m,hour);
     const two = p.mode === 'movil2', b = two && face === 'B';
     const geo=ringGeometry(p),ri=geo.inner,rg=geo.optical;
     const a = angle(p,m,face), ar = a*rad, z = two ? (b?-1:1)*geo.center : 0;
@@ -191,6 +198,7 @@
   // milímetro de vista, entre lo que avanza el punto de luz por minuto. No cuenta la fabricación.
   // Cerca del mediodía el Sol casi no sube, el punto se frena y la duda crece.
   function doubt(p,m,hour,face,manual){
+    if(onPedestal(p))return pedestalDoubt(p,m,hour);
     const now=ray(p,m,hour,face,manual);
     if(!now.valid)return null;
     // Si un lado se queda sin luz, basta con el otro.
@@ -214,7 +222,8 @@
   };
   let lastKey='',lastPattern;
   window.solar = function(p) {
-    const key=JSON.stringify([p.d,p.w,p.t,p.mode,p.angle,p.offset,p.lat,p.lon,p.place,p.latB,p.lonB,p.placeB,p.shape,p.g,p.clearance,p.gnomon,p.ap,p.hook,p.flourish,p.months,p.order,p.guides,p.collars,p.middle,p.scale,SunLang.engraving||SunLang.lang]);
+    if(onPedestal(p))return pedestalSolar(p);
+    const key=JSON.stringify([p.d,p.w,p.t,p.mode,p.angle,p.offset,p.lat,p.lon,p.place,p.latB,p.lonB,p.placeB,p.shape,p.g,p.clearance,p.gnomon,p.ap,p.hook,p.flourish,p.months,p.town,p.order,p.guides,p.collars,p.middle,p.scale,SunLang.engraving||SunLang.lang]);
     if(key!==lastKey){lastPattern=ringEngravings(p,ray,angle);lastKey=key;}
     const date=dateIndex(p.month,p.day||15),season=seasonAt(date),spot=ray(p,date,p.hour,p.face,true);
     const preview=ringDatePreview(p,spot,lastPattern);

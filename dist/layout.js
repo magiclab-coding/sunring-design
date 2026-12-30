@@ -4,6 +4,7 @@ const roundMM=x=>+x.toFixed(5);
 const insideSvg=svg=>svg.slice(svg.indexOf('</title>')+8,svg.lastIndexOf('</svg>'));
 function mount(p,key){
  const g=ringGeometry(p),collar=key.startsWith('collar'),B=key==='collarB';
+ if(onPedestal(p)){const radius=key==='interior'?g.inner:g.outer;return {g,angle:0,x:Math.PI*radius,y:p.w/2,radius,collar,solar:false}}
  const angle=collar?sunringAngle(p,p.month,B?'B':'A'):p.angle;
  const radius=collar?g.optical+g.bandWall:key==='interior'?g.inner:g.outer;
  const x=key==='interior'?boreArc(angle,radius):ringArc(angle,radius);
@@ -124,7 +125,7 @@ function composeSheet(p,key,raw,edit){
  const a=settings(p,key);
  const turn=(solar&&!edit?0:a.turn)+(edit&&collar?angle-(edit.angle??0):0);
  const dx=roundMM((turn%360)*w/360);
- let body=edit?insideSvg(edit.svg):solar?ornament(p,key,w):insideSvg(raw);
+ let body=edit?insideSvg(edit.svg):solar?ornament(p,key,w)+(collar?'':insideSvg(raw)):insideSvg(raw);
  if(dx&&body){
    const id='sr-wrap-'+(body.match(/<clipPath/g)||[]).length;
    const content=[dx,dx-Math.sign(dx)*w].map(d=>`<g transform="translate(${d} 0)">${body}</g>`).join('');
@@ -135,6 +136,7 @@ function composeSheet(p,key,raw,edit){
 }
 // Machining, keep-outs and datum marks in millimetres. Repeat at the seam.
 function tooling(p,key,w,h){
+ if(onPedestal(p))return pedestalTooling(p,key,w,h);
  const {g,x,y,collar,angle,radius}=mount(p,key);
  const mobile=p.mode!=='fijo',inner=key==='interior',dual=p.mode==='movil2';
  let holes='',refs='',limits='';
@@ -149,10 +151,13 @@ function tooling(p,key,w,h){
  };
  if(!collar){
    for(const z of [0,h]){
-     const sign=z? -1:1,r=g.notch;
-     if(p.hook==='muescas'){
-       holes+=wrap(0,r,c=>`<path transform="translate(${c} ${z}) scale(1 ${sign})" d="M${-r} 0v${.42*r}a${r} ${r} 0 0 0 ${2*r} 0V0Z"/>`);
-     }else if(!inner)holes+=wrap(0,suspension(p).pocket,c=>`<circle cx="${c}" cy="${z+sign*(h-g.span)/4}" r="${suspension(p).pocket}"/>`);
+     const sign=z? -1:1,r=g.notch,bail=pendant(p);
+     // El punto de cuelgue se aparta del origen para quedar en la vertical del centro de gravedad.
+     const lean=Math.acos(bail.shift/radius)*180/Math.PI,at=(inner?boreArc:ringArc)(lean,radius);
+     if(hasNotches(p)){
+       holes+=wrap(at,r,c=>`<path transform="translate(${c} ${z}) scale(1 ${sign})" d="M${-r} 0v${.42*r}a${r} ${r} 0 0 0 ${2*r} 0V0Z"/>`);
+     }else if(!inner&&hasLegs(p))holes+=wrap(at,bail.pocket,c=>`<circle cx="${c}" cy="${z+sign*(h-g.span)/4}" r="${bail.pocket}"/>`);
+     else if(!inner){const {depth:d,length:l}=bail.mark;holes+=wrap(0,d,c=>`<path d="M${c-d} ${z}L${c} ${z+sign*l}L${c+d} ${z}Z"/>`)}
    }
  }
  if(!mobile||collar){

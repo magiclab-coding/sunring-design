@@ -37,6 +37,11 @@ with sync_playwright() as pw:
     until(26.5)
     page.evaluate("changeMode('movil2',true)")
     until(11)
+    # Cerca del ecuador los móviles pasan a 45°, que lee muchas más horas. El fijo sigue con su proporción.
+    low = page.evaluate("""()=>{const read=q=>{let v=0,n=0;for(let d=11;d<365;d+=30)for(let hour=6;hour<=18;hour++){const r=dayRay({...q,hour},d);if(r.alt>5){n++;v+=r.valid}}return v/n};
+      return [0,-5,10,13.9].map(lat=>{const q={...defaults,mode:'movil1',lat};return [suitedAngle(q),read({...q,angle:suitedAngle(q)}),read({...q,angle:19})]}).concat([[suitedAngle({mode:'movil1',lat:14}),suitedAngle({mode:'fijo',lat:0}),0]])}""")
+    assert low.pop() == [19, 45, 0]
+    assert all(a == 45 and new > old+.05 for a, new, old in low) and low[0][1] > .95, low
     # Lo guardado sin este dato conserva el ángulo, aquí y al abrir un proyecto.
     old = page.evaluate("(()=>{const {auto,...q}={...p,lat:41.6488,angle:20};return [checkedRing(q).auto,checkedRing(q).angle,checkedRing({...q,angle:15}).auto,checkedRing({...q,auto:true}).auto]})()")
     assert old == [False, 20, True, True], old

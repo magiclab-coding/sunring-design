@@ -21,8 +21,7 @@
     if (options.view!==st.options.view || options.reset!==st.options.reset) {
       // De frente la cámara acompaña al anillo: no se le suma el giro que hace para dar la hora.
       st.frontal=options.view==='front';
-      st.yaw=options.view==='front'?0:.93;
-      st.pitch=options.view==='front'?0:.55;
+      [st.yaw,st.pitch]=options.view==='front'?onPedestal(p)?pedestalFront(p):[0,0]:[.93,.55];
       st.magnify=1;st.panX=st.panY=0;
     }
     if(options.dateFocus!==st.options.dateFocus){[st.yaw,st.pitch]=options.explode?[1.43,.12]:s.orbit;st.frontal=false}
@@ -44,13 +43,16 @@
     const W=canvas.clientWidth,H=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,2);
     if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr)}
     const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
-    const g=ringGeometry(p),dual=p.mode==='movil2',mobile=p.mode!=='fijo',half=p.w/2;
+    const g=ringGeometry(p),bail=pendant(p),dual=p.mode==='movil2',mobile=p.mode!=='fijo'&&!onPedestal(p),half=p.w/2;
     const gap=mobile&&options.explode?(dual?ringSpread(p).gap:Math.max(p.d*.68,p.w*.85)):0;
     const out=dual&&gap?ringSpread(p):{middle:0,collarA:0,ringA:0,collarB:0,ringB:0,length:p.w,shift:0};
     const frame=ringView(p,gap,options.perspective),scale=H/solarFrame(W,H,frame.wide,frame.tall,1.07)*st.magnify*(options.zoom||1);
-    const orbit=st.yaw+(options.spinAngle||0)+(gap||st.frontal?0:(s.turn||0)*DEG);drawRose(p,s,orbit,st.pitch,!gap);
+    const stand=onPedestal(p),orbit=st.yaw+(options.spinAngle||0)+(gap||st.frontal?0:(s.turn||0)*DEG);drawRose(p,s,orbit,st.pitch,!gap&&!stand);
     const cy=Math.cos(orbit),sy=Math.sin(orbit),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch);
-    const eye=[cp*sy,sp,cp*cy],vx=[cy,0,-sy],vy=[-sp*sy,cp,-sp*cy];
+    // En el pedestal el anillo está inclinado: la cámara se pasa a sus ejes. Sin WebGL no se dibuja el soporte.
+    const yaw=(s.heading||0)*DEG,turned=([x,y,z])=>[x*Math.cos(yaw)-z*Math.sin(yaw),y,z*Math.cos(yaw)+x*Math.sin(yaw)]; // La base giratoria lleva el anillo consigo.
+    const tilted=v=>stand?toRing(p,turned(v)):v;
+    const eye=tilted([cp*sy,sp,cp*cy]),vx=tilted([cy,0,-sy]),vy=tilted([-sp*sy,cp,-sp*cy]);
     const lens=options.perspective?frame.distance:0,shiftZ=dual?-out.shift:1.5*gap;
     function proj(x,y,z){const q=[x,y,z+shiftZ],near=dot(q,eye),f=lens?scale*lens/(lens-near):scale;return [W/2+st.panX+f*dot(q,vx),H*.51+st.panY-f*dot(q,vy),near]}
     // En perspectiva una cara se ve si mira hacia la cámara desde donde está, no según su dirección.
@@ -67,7 +69,7 @@
     }
     function sleeve(ri,ro,lo,hi,shift,metal,map,theta=0,bore=null,body=false,opening=null){
       const N=200;
-      function ends(a){const x=ro*Math.cos(a),dip=body&&p.hook==='muescas'&&Math.sin(a)>0&&Math.abs(x)<g.notch?.42*g.notch+Math.sqrt(Math.max(0,g.notch**2-x*x)):0;
+      function ends(a){const x=ro*Math.cos(a)-bail.shift,dip=body&&hasNotches(p)&&Math.sin(a)>0&&Math.abs(x)<g.notch?.42*g.notch+Math.sqrt(Math.max(0,g.notch**2-x*x)):0;
         return [lo+(Math.abs(lo+half)<1e-6?dip:0),hi-(Math.abs(hi-half)<1e-6?dip:0)]}
       for(let j=0;j<N;j++){
         const a=Math.PI/2+theta+j*TAU/N,b=a+TAU/N,m=(a+b)/2,normal=[Math.cos(m),Math.sin(m),0];
@@ -92,7 +94,7 @@
         parts[parts.length-1].depth=pt(ro,a,z+shift)[2]+.16;
       }
     }
-    if(!mobile)sleeve(g.inner,g.outer,-half,half,0,p.metal,ext,0,[p.angle*DEG,0],true);
+    if(!mobile)sleeve(g.inner,g.outer,-half,half,0,p.metal,ext,0,stand?null:[p.angle*DEG,0],true);
     else{
       // El doble abre por los dos lados. El aro central sale hacia +Z, y la chaveta se enseña bajo el cuerpo.
       if(dual){
@@ -130,15 +132,37 @@
       ctx.save();ctx.clip();ctx.transform((v[1][0]-v[0][0])/du,(v[1][1]-v[0][1])/du,(v[3][0]-v[0][0])/dv,(v[3][1]-v[0][1])/dv,v[0][0],v[0][1]);
       ctx.drawImage(map,x*map.width,y*map.height,du,dv,0,0,du,dv);ctx.restore();
     }
-    if(p.hook!=='muescas'){
-      const bail=suspension(p);
-      ctx.beginPath();ctx.lineCap='round';ctx.lineJoin='round';
-      bail.points.forEach(([z,y],i)=>{const [X,Y]=proj(0,y+gap,z);if(i)ctx.lineTo(X,Y);else ctx.moveTo(X,Y)});
-      ctx.lineWidth=bail.r*scale*2;ctx.strokeStyle=p.metal==='bronce'?'#ad7950':'#a0a9ad';ctx.stroke();
-      ctx.lineWidth*=.42;ctx.strokeStyle='#eee4cc';ctx.stroke();
+    const gold=p.band==='acero'?'#b9c3c8':'#d8ab5c',steel=p.metal==='bronce'?'#ad7950':'#a0a9ad';
+    // Trazos del colgante en el plano (z,y): se dibuja cada uno con su sombra y su brillo.
+    function stroke(points,r,color,close=false){
+      ctx.beginPath();ctx.lineCap=ctx.lineJoin='round';
+      points.forEach(([z,y,x=0],i)=>{const [X,Y]=proj(bail.shift+x,y+gap,z);if(i)ctx.lineTo(X,Y);else ctx.moveTo(X,Y)});
+      if(close){ctx.closePath();ctx.fillStyle=color;ctx.fill('evenodd')}
+      ctx.lineWidth=Math.max(1,2*r*scale);ctx.strokeStyle=color;ctx.stroke();
+      ctx.lineWidth*=.32;ctx.strokeStyle='#ffffff88';ctx.stroke();
+    }
+    const u=bail.u,R=g.outer,turnOf=(z,y,r)=>Array.from({length:33},(_,i)=>[z+r*Math.cos(i*TAU/32),y+r*Math.sin(i*TAU/32)]);
+    const both=list=>[list,list.map(([z,y])=>[-z,y])];
+    if(p.hook==='asa'){
+      // Lo que queda bajo la pared no se dibuja.
+      for(const [a,b,c,r] of bail.wires)for(const half of both(Array.from({length:13},(_,i)=>curve(a,b,c,i/12)).filter(q=>q[1]>R-.4*u)))if(half.length>1)stroke(half,r,gold);
+      stroke(turnOf(0,bail.eye,1.15*u),.8*bail.wire,gold);
+    }else if(p.hook==='pomo'){
+      const [a,b,c]=bail.bridge,arch=Array.from({length:17},(_,i)=>curve(a,b,c,i/16));
+      stroke([...arch,...arch.slice(0,-1).reverse().map(([z,y])=>[-z,y])],.42*u,steel);
+      stroke([[0,R+2.9*u],[0,R+5.1*u]],.55*u,gold);stroke([[-.6*u,R+3.1*u],[.6*u,R+3.1*u]],.3*u,gold);
+      stroke([[0,R+4.05*u],[0,R+4.2*u]],.85*u,gold);stroke(turnOf(0,R+6.35*u,1.15*u),.36*u,gold);
+    }else if(p.hook==='fronton'){
+      const H=bail.height,edge=Array.from({length:25},(_,i)=>[pedimentHalf(bail,i/24),R+Math.max(.5*u,i/24*H)]);
+      stroke([...edge,...edge.slice().reverse().map(([z,y])=>[-z,y])],.1*u,steel,true);
+      stroke(turnOf(0,R+H,.75*u),.28*u,steel);stroke(turnOf(0,R+H+1.9*u,1.75*u).map(([x,y])=>[0,y,x]),.3*u,gold);
+    }else if(p.hook==='marca'&&!gap)for(const sign of [-1,1]){
+      const {depth,length}=bail.mark,tip=[0,R,sign*(half-length)],cut=[[-depth,R,sign*half],[0,R-depth,sign*half],[depth,R,sign*half]].map(q=>proj(...q));
+      if(eye[1]<=0)continue;
+      ctx.beginPath();for(const [i,q] of [...cut,proj(...tip)].entries())i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);ctx.closePath();ctx.fillStyle='#39444a';ctx.fill();
     }
     if(options.rays&&s.valid&&!gap){
-      const a=pt(s.rg,s.angle*DEG,s.z),b=pt(g.inner,s.hit*DEG,s.targetZ);ctx.strokeStyle='#e7ae4c';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.fillStyle='#ffefb0';ctx.beginPath();ctx.arc(b[0],b[1],2.4,0,TAU);ctx.fill();
+      const a=pt(s.rg,(stand?90-s.hole:s.angle)*DEG,s.z),b=pt(g.inner,s.hit*DEG,s.targetZ);ctx.strokeStyle='#e7ae4c';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.fillStyle='#ffefb0';ctx.beginPath();ctx.arc(b[0],b[1],2.4,0,TAU);ctx.fill();
     }
   }
 })();
