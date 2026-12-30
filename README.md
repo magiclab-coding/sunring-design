@@ -1,3 +1,5 @@
+**Español** · [English](README.en.md)
+
 # SunRing Design · 0.19.0
 
 Arrastra para girar, usa Ctrl + ruleta (⌘ + ruleta en Mac) para ampliar y el botón central o la mano para desplazar. La ruleta sola desplaza la página. En pantallas táctiles, desliza en vertical para recorrer la página, empieza en horizontal o mantén pulsado para girar, y usa dos dedos para desplazar y ampliar. El doble toque recupera la vista inicial.
@@ -59,6 +61,8 @@ El botón **Perspectiva**, a la derecha del visor, alterna entre la perspectiva 
 
 En **Grabado** descarga cada superficie por separado. Conserva el tamaño de página en milímetros y el viewBox. Vuelve a importar un SVG simple de hasta 1,5 MB en la misma superficie. Se admiten grupos, texto y geometría vectorial básica con estilo en cada elemento. Convierte las fuentes a trazados para el láser. El punto solar y las ayudas de lectura quedan fuera del archivo. Cada edición se conserva localmente por modelo y superficie y se suspende si cambia la configuración geométrica o geográfica. Revisa manualmente los dibujos externos y guarda una copia antes de recuperar el original.
 
+**Idioma del grabado**, en «Medidas y acabado», decide en qué idioma se graban los meses y las letras de los puntos cardinales. Empieza en el de la página y se guarda con el proyecto.
+
 ## Archivos para láser
 
 **Exportar**, y después **Todo para láser · ZIP**, descarga el interior, el exterior y los collares en SVG y en DXF. Los archivos van en milímetros, por capas y con las letras como contornos.
@@ -73,6 +77,10 @@ En **Grabado** descarga cada superficie por separado. Conserva el tamaño de pá
 ```bash
 sh tools/laser.sh ../sunengine
 ```
+
+## Textos en dos idiomas
+
+Los textos de la página están en `dist/i18n/es` y `dist/i18n/en`, un archivo por zona. `python3 tests/idiomas.py` falla si falta alguno en uno de los dos idiomas.
 
 ## Registro de mecanizados
 
