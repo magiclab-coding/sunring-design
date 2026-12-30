@@ -16,7 +16,13 @@ def shape(text):
     return set(re.findall(r"\{\d+\}|</?[a-z]\w*", text))
 
 
-pages = {"manual": ["guia.html"]}
+# identity.js, laser.js y tools.js llevan sus propios textos.
+shop = "index ui editor layout artwork grabados station solar engraving rose cad".split()
+pages = {
+    "manual": ["guia.html"],
+    "ring": ["index.html", *(f"{name}.js" for name in shop[1:])],
+    "grabado": ["engraving.js"],
+}
 for area, files in pages.items():
     es, en = words("es", area), words("en", area)
     assert set(es) == set(en), (area, set(es) ^ set(en))
@@ -24,7 +30,7 @@ for area, files in pages.items():
         assert en[key].strip(), f"{area}: {key} está vacío"
         assert shape(es[key]) == shape(en[key]), f"{area}: {key} pierde huecos o etiquetas"
     code = "".join((DIST / f).read_text() for f in files)
-    used = set(re.findall(r'\btx\("([^"]+)"|data-tx(?:-label)?="([^"]+)"', code))
-    used = {a or b for a, b in used}
+    call = r"""\bgx\(["']([^"']+)["']""" if area == "grabado" else r'\btx\("([^"]+)"'
+    used = set(re.findall(call, code)) | (set() if area == "grabado" else set(re.findall(r'data-tx(?:-\w+)?="([^"]+)"', code)))
     assert used == set(es), (area, used ^ set(es))
 print("Textos correctos")

@@ -12,7 +12,7 @@ from modo import choose_mode
 root = Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"), args=["--disable-webgl"])
-    page = browser.new_page(viewport={"width": 1220, "height": 860})
+    page = browser.new_page(locale="es-ES", viewport={"width": 1220, "height": 860})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto((root/"dist/index.html").as_uri())

@@ -1,5 +1,5 @@
 // Developments use arc length from +Y; top edge is +Z.
-const ringMonthNames='ENE FEB MAR ABR MAY JUN JUL AGO SEP OCT NOV DIC'.split(' ');
+const ringMonthNames=()=>gx('meses').split(' ');
 const ringArc=(a,r)=>((a-90)%360+360)%360*Math.PI*r/180;
 const boreArc=(a,r)=>ringArc(180-a,r);
 // The bore is developed looking at its reading surface. Both renderers use
@@ -61,7 +61,7 @@ function engravedSheet(radius,width){
     return false;
   }
   function svg(title,key){
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(length)}mm" height="${width}mm" data-sunring="${key}" viewBox="0 0 ${n(length)} ${width}"><title>SunRing · ${title}</title><g fill="none" stroke="#181d1e" stroke-linecap="round">${art.join('')}</g></svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(length)}mm" height="${width}mm" data-sunring="${key}" viewBox="0 0 ${n(length)} ${width}"><title>${`SunRing · ${title}`}</title><g fill="none" stroke="#181d1e" stroke-linecap="round">${art.join('')}</g></svg>`;
   }
   return {length,line,label,block,attempt,svg,boxes,missing};
 }
@@ -120,14 +120,14 @@ function ringEngravings(p,calculate,angle){
   for(const {face,mid,dir,end,zone} of legends){
     if(fixed)for(let m=1;m<=12;m++){
       const x=end-dir*(m>6?6.55:4.15),y=w/2-calculate(p,m,12,face).targetZ;
-      calendarLabels[m]=inner.label(ringMonthNames[m-1],x,y,Math.min(.84,w*.064),0,{dir:-dir,range:0,uniform:true,zone})||{x,y};
+      calendarLabels[m]=inner.label(ringMonthNames()[m-1],x,y,Math.min(.84,w*.064),0,{dir:-dir,range:0,uniform:true,zone})||{x,y};
     }
     for(const side of [-1,1])inner.label(side===-dir?'AM':'PM',end-dir*1.28,mid+side*band*.34,Math.min(.77,band*.075),90*dir,{dir:-dir,range:2,zone});
     const site=siteFor(p,face),location=(site.place||'').toLocaleUpperCase('es'),sz=Math.min(1.4,band*.145);
     const clearWidth=fixed?w:(w-g.span)/2-.25;
     const legendY=fixed?mid:dual&&dir===1?clearWidth/2:w-clearWidth/2;
     let offset=fixed?9.25:dual?2:3.2;
-    for(const [label,limit] of [[location,sz],[coord(site.lat,'N','S'),sz*.80],[coord(site.lon,'E','O'),sz*.68],['SunRing',sz*.95]]){
+    for(const [label,limit] of [[location,sz],[coord(site.lat,'N','S'),sz*.80],[coord(site.lon,'E',gx('oeste')),sz*.68],['SunRing',sz*.95]]){
       const size=Math.min(limit,clearWidth*1.28/Math.max(1,label.length));
       inner.label(label,end-dir*offset,legendY,size,90*dir,{dir:-dir,range:dual?3:8,zone});
       offset+=size*1.22+.25;
@@ -180,18 +180,18 @@ function ringEngravings(p,calculate,angle){
   const months=factor=>{for(const {m,face,x,y,edge,dir,depth} of slots){
     const size=factor*Math.min(1.22,depth*(packed?.145:.245)),zone=dir<0?[edge-depth,edge]:[edge,edge+depth];
     // La cara B se lee por el lado opuesto, con el colgante arriba: su letra va girada media vuelta.
-    const label=outer.label(ringMonthNames[m-1],x,y,size,face==='B'?-90:90,{dir:m<=6?-1:1,range:1.65,zone,uniform:true});
+    const label=outer.label(ringMonthNames()[m-1],x,y,size,face==='B'?-90:90,{dir:m<=6?-1:1,range:1.65,zone,uniform:true});
     calendarLabels[face+m]={...(label||{x,y}),edge,dir};
   }};
   if(![1,.93,.86,.79,.72].some(factor=>outer.attempt(()=>months(factor))))months(1);
   const bandR=g.optical+g.bandWall;
   const bandSvg=faces.map(face=>{
     const sheet=engravedSheet(bandR,w);
-    return sheet.svg('Abanico del collar '+face,'collar'+face);
+    return sheet.svg(tx("abanico-del-collar",[face]),'collar'+face);
   });
   return {marks,calendarLabels,innerBoxes:inner.boxes,outerBoxes:outer.boxes,
-    missing:[...inner.missing,...outer.missing],svg:inner.svg('Escala horaria interior','interior'),
-    calendarSvg:outer.svg(fixed?'Gnomon fijo':'Calendario exterior','exterior'),bandSvg};
+    missing:[...inner.missing,...outer.missing],svg:inner.svg(tx("escala-horaria-interior"),'interior'),
+    calendarSvg:outer.svg(fixed?tx("gnomon-fijo"):tx("calendario-exterior"),'exterior'),bandSvg};
 }
 
 function ringDatePreview(p,spot,pattern){

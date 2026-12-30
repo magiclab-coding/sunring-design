@@ -131,12 +131,12 @@
     const axialIncline=sz/Math.max(1e-9,dot),axialSlope=slope*sunlightEngraving(p).flat;
     const shift = Math.max(0,incline-slope,axialIncline-axialSlope)*thickness;
     let reason = '';
-    if (alt <= 0) reason = 'Sol bajo el horizonte';
-    else if(p.mode!=='fijo'&&unreachable.has(calibrationKey(siteFor(p,face),delta)))reason='Sin calibración de mediodía para esta fecha y latitud';
-    else if (!solution) reason = 'El rayo no alcanza la banda del mes';
-    else if (shift > p.ap/2) reason = 'Rayo central recortado por el diafragma';
+    if (alt <= 0) reason = tx("sol-bajo-el-horizonte");
+    else if(p.mode!=='fijo'&&unreachable.has(calibrationKey(siteFor(p,face),delta)))reason=tx("sin-calibracion-de-mediodia-para");
+    else if (!solution) reason = tx("el-rayo-no-alcanza-la");
+    else if (shift > p.ap/2) reason = tx("rayo-central-recortado-por-el");
     if (!reason && p.mode==='fijo' && Math.max(0,incline-Math.sqrt(3))*(p.t-thickness)+shift>p.ap/2)
-      reason = 'Rayo central recortado por el cuerpo';
+      reason = tx("rayo-central-recortado-por-el-2");
     let hit = reason ? null : mod(Math.atan2(rg*ny-length*sy,rg*nx-length*sx)/rad,360);
     if(hit!==null && p.mode!=='fijo') {
       const {center:windowCenter,half}=sunringWindow(p,face);
@@ -144,10 +144,10 @@
       const near=solution.near;
       const entry=Math.atan2(rg*ny-near*sy,rg*nx-near*sx)/rad;
       if(Math.abs((targetZ-z)*near/length)>geo.windowHalf || Math.abs(mod(entry-windowCenter+180,360)-180)>half){
-        reason='Rayo central recortado por la ventana de entrada';hit=null;
+        reason=tx("rayo-central-recortado-por-la");hit=null;
       }else if((Math.abs(targetZ-z)<geo.windowHalf && Math.abs(mod(hit-windowCenter+180,360)-180)<=half) ||
         (two && Math.abs(targetZ+z)<geo.windowHalf && Math.abs(mod(hit-opposite.center+180,360)-180)<=opposite.half)) {
-        reason='El impacto cae en la ventana del cuerpo';hit=null;
+        reason=tx("el-impacto-cae-en-la");hit=null;
       }
     }
     const yaw=solution?Math.sign(targetZ-z)*hi/rad:null;
@@ -181,7 +181,7 @@
   };
   let lastKey='',lastPattern;
   window.solar = function(p) {
-    const key=JSON.stringify([p.d,p.w,p.t,p.mode,p.angle,p.offset,p.lat,p.lon,p.place,p.latB,p.lonB,p.placeB,p.shape,p.g,p.clearance,p.gnomon,p.ap,p.hook,p.flourish,p.months,p.collars,p.middle,p.scale]);
+    const key=JSON.stringify([p.d,p.w,p.t,p.mode,p.angle,p.offset,p.lat,p.lon,p.place,p.latB,p.lonB,p.placeB,p.shape,p.g,p.clearance,p.gnomon,p.ap,p.hook,p.flourish,p.months,p.collars,p.middle,p.scale,SunLang.engraving||SunLang.lang]);
     if(key!==lastKey){lastPattern=ringEngravings(p,ray,angle);lastKey=key;}
     const date=dateIndex(p.month,p.day||15),season=seasonAt(date),spot=ray(p,date,p.hour,p.face,true);
     const preview=ringDatePreview(p,spot,lastPattern);

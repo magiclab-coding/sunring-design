@@ -6,7 +6,7 @@ from modo import choose_mode
 base = Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),args=['--enable-unsafe-swiftshader'])
-    page=browser.new_page(viewport=dict(width=1220,height=860))
+    page=browser.new_page(locale="es-ES",viewport=dict(width=1220,height=860))
     errors=[]
     page.on('pageerror',lambda e: errors.append(str(e)))
     page.on('console',lambda msg: print(msg.text[:500]) if msg.type=='error' else None)
