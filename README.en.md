@@ -50,7 +50,7 @@ The outer calendar always runs back and forth, because the collar turns until Ju
 
 The minimum width is 10 mm and the minimum **total** radial wall is 1 mm, including the collar. In the single moving model, insert the collar from the open end. Line up the notches and fix the retainer on its seat. The design proposes 0.10 mm of radial clearance per side and 0.06 mm of radial clearance at the seat for adhesive. At a width of 10 mm, the nominal axial clearance at each end of the collar is 0.06 mm. Check tolerances, coating, fit and strength on a sample of the chosen material.
 
-The compass rose in the corner of the viewer shows which way the ring faces when it tells the time. It turns with the camera, the date and the time, and in the double model it uses the city of the chosen face.
+The compass rose in the corner of the viewer shows which way the ring faces when it tells the time. The golden dot is the Sun and the notch is the hole. The golden wedge and “Turn” show how far the hole sits from the Sun so that the ray lands on its date. At night the Sun is hollow. It turns with the camera, the date and the time, and in the double model it uses the city of the chosen face.
 
 Choose the date in “Solar simulation” with Month, Day or the “Date” slider. The ring and the collars place themselves on that date. Turn on “Exploded view” to identify the components. In OpenSCAD select `pieza`, render with F6 and export each solid separately.
 

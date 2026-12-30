@@ -50,7 +50,7 @@ El calendario exterior va siempre de ida y vuelta, porque el collar gira hasta j
 
 El ancho mínimo es 10 mm y la pared radial **total** mínima es 1 mm, incluido el collar. En el móvil simple, introducir el collar desde el extremo abierto. Alinear las muescas y fijar el retenedor sobre su asiento. El diseño propone 0,10 mm de juego radial por lado y 0,06 mm radial en el asiento para adhesivo. A 10 mm de ancho, el juego axial nominal en cada extremo del collar es 0,06 mm. Comprobar tolerancias, recubrimiento, ajuste y resistencia en una muestra del material elegido.
 
-La rosa de los vientos de la esquina del visor enseña hacia dónde mira el anillo cuando da la hora. Gira con la cámara, la fecha y la hora, y en el doble usa la ciudad de la cara elegida.
+La rosa de los vientos de la esquina del visor enseña hacia dónde mira el anillo cuando da la hora. El punto dorado es el Sol y la muesca, el orificio. La cuña dorada y «Giro» indican cuánto se aparta el orificio del Sol para que el rayo caiga en su fecha. De noche el Sol queda hueco. Gira con la cámara, la fecha y la hora, y en el doble usa la ciudad de la cara elegida.
 
 La fecha se elige en «Simulación solar» con Mes, Día o el deslizador «Fecha». El anillo y los collares se colocan solos en esa fecha. Activar «Despiece» para identificar los componentes. En OpenSCAD seleccionar `pieza`, renderizar con F6 y exportar cada sólido individualmente.
 
