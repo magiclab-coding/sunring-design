@@ -47,6 +47,8 @@ SunText.add(
  "en-los-extremos": "En los extremos",
  "a-un-lado-del-collar": "A un lado del collar",
  "lugar-de-uso": "Lugar de uso",
+ "ciudades-por-fuera": "Ciudades por fuera",
+ "graba-la-ciudad-de-cada": "Graba el nombre de cada ciudad junto a su collar, y las coordenadas si caben.",
  "se-calcula-para-la-latitud": "Se calcula para la latitud del lugar. En el doble, para la ciudad A.",
  "mapa-y-ciudades-de-geonames": "Mapa y ciudades de GeoNames y Natural Earth. Al seleccionar un punto, introduce su altitud. La latitud determina las curvas. La longitud permite convertir a UTC. La altitud queda registrada como dato del emplazamiento; el cálculo usa un horizonte geométrico.",
  "impacto-a": "Impacto a {0}°",

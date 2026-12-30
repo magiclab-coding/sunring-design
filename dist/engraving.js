@@ -10,6 +10,7 @@ function boreTexture(svg){
 }
 
 // Reserve lettering on the actual developed surfaces. All dimensions are mm.
+const engravedWidth=str=>Array.from(str).reduce((sum,c)=>sum+('MW'.includes(c)?.89:'1I°'.includes(c)?.5:'′ '.includes(c)?.32:.66),0);
 function engravedSheet(radius,width){
   const length=2*Math.PI*radius,art=[],boxes=[],segments=[],missing=[];
   const wrap=x=>((x%length)+length)%length;
@@ -30,12 +31,12 @@ function engravedSheet(radius,width){
   }
   function label(value,x,y,size,rotation=90,options={}){
     const str=String(value);if(!str)return null;
-    const {dir=1,zone=[0,width],range=1.55,ornament=false}=options;
+    const {dir=1,zone=[0,width],range=1.55,ornament=false,sun=0}=options;
     const escaped=str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     for(const factor of options.uniform?[1]:[1,.90,.80,.69,.58,.48]){
       const h=size*factor;
-      const len=h*(ornament?3:Array.from(str).reduce((sum,c)=>sum+('MW'.includes(c)?.89:'1I′'.includes(c)?.5:.66),0));
-      const rx=(rotation?1.12*h:len)*.5+.11,ry=(rotation?len:1.12*h)*.5+.11;
+      const len=h*(ornament?3:sun?1.3:engravedWidth(str));
+      const upright=Math.abs(rotation)===90,rx=(upright?1.12*h:len)*.5+.11,ry=(upright?len:1.12*h)*.5+.11;
       for(let step=0;step<=8;step++)for(const side of (step?[1,-1]:[1])){
         const a=wrap(x+side*dir*step*range/8),b=y;
         const x0=a-rx,y0=b-ry,x1=a+rx,y1=b+ry;
@@ -44,7 +45,13 @@ function engravedSheet(radius,width){
         if(boxes.some(overlaps)||segments.some(overlaps))continue;
         boxes.push([x0,y0,x1,y1]);
         const tr=`translate(${n(a)} ${n(b)}) rotate(${rotation})`;
-        if(ornament){
+        if(sun){
+          // Medio Sol en el horizonte, con sus rayos y una flecha: hacia arriba sale (1) y hacia abajo se pone (−1).
+          const t=rotation*Math.PI/180,co=Math.cos(t),si=Math.sin(t),q=(u,v)=>n(a+h*(u*co+v*si))+' '+n(b+h*(u*si-v*co));
+          const ray=A=>'M'+q(-.22+.36*Math.cos(A),-.32+.36*Math.sin(A))+'L'+q(-.22+.5*Math.cos(A),-.32+.5*Math.sin(A));
+          const tip=.05+.4*sun,arc=Array.from({length:13},(_,i)=>q(-.22+.24*Math.cos(i*Math.PI/12),-.32+.24*Math.sin(i*Math.PI/12)));
+          art.push(`<path d="M${q(-.65,-.32)}L${q(.22,-.32)}M${arc.join('L')}${[.6,Math.PI/2,Math.PI-.6].map(ray).join('')}M${q(.45,.05-.4*sun)}L${q(.45,tip)}M${q(.27,tip-.2*sun)}L${q(.45,tip)}L${q(.63,tip-.2*sun)}" stroke-width="${n(Math.max(.05,.08*h))}"/>`);
+        }else if(ornament){
           art.push(`<g data-flourish="true" transform="${tr} scale(${n(h)})" stroke-width=".08"><path d="M-1.42 .08Q-.86-.49-.4-.09Q-.17 .13 0 0Q.17-.13 .4 .09Q.86 .49 1.42-.08M-.99-.15Q-.69-.48-.50-.20Q-.68-.04-.99-.15M.99 .15Q.69 .48 .50 .20Q.68 .04 .99 .15"/><path d="M-.15 0L0-.17L.15 0L0 .17Z"/></g>`);
         }else art.push(`<text transform="${tr}" y="${n(h*.33)}" text-anchor="middle" font-family="DejaVu Sans,Arial,sans-serif" font-size="${n(h)}" font-style="${str==='SunRing'?'italic':'normal'}" textLength="${n(len)}" lengthAdjust="spacingAndGlyphs" fill="#121918" stroke="none">${escaped}</text>`);
         return {x:a,y:b,rx,ry};
@@ -70,7 +77,7 @@ function ringEngravings(p,calculate,angle){
   const g=ringGeometry(p),w=p.w,fixed=p.mode==='fijo',dual=p.mode==='movil2';
   const faces=dual?['A','B']:['A'],band=w/faces.length;
   const inner=engravedSheet(g.inner,w),outer=engravedSheet(g.outer,w);
-  const calendarLabels={},marks=[],legends=[],hours=[];
+  const calendarLabels={},halfDay={},marks=[],legends=[],hours=[];
   const coord=(v,pos,neg)=>{const a=Math.round(Math.abs(v)*60);return Math.floor(a/60)+'°'+String(a%60).padStart(2,'0')+'′'+(v<0?neg:pos)};
   const {mouth}=sunlightEngraving(p),{straight}=sunringRows(p),{digit}=readingBand(p);
   for(const sheet of [inner,outer])for(const y of [0,w]){
@@ -177,13 +184,35 @@ function ringEngravings(p,calculate,angle){
   const guides=[];
   for(const {face,mid,dir,end,zone,size:figure} of legends){
     // Nombres de los meses al principio de su línea. Con ida y vuelta, en dos columnas: un semestre en cada una.
-    const row=m=>w/2-calculate(p,m,12,face).targetZ,put={};
+    const row=m=>w/2-calculate(p,m,12,face).targetZ;
     const pitch=sunringRows(p).half*(straight?56/365:1/3),size=Math.max(.56,Math.min(.84,w*.064,(pitch-.24)/1.12));
-    const name=m=>put[m]=inner.label(ringMonthNames()[m-1],end-dir*((fixed&&!straight?3.2:4.15)+(!straight&&m>6?2.86*size:0)),row(m),size,0,{dir:-dir,range:0,uniform:true,zone});
-    if(!wanted.some(list=>inner.attempt(()=>list.forEach(name)))&&wanted.length){
-      // Si no caben todos, los solsticios y equinoccios primero y después los que quepan.
-      for(const m of p.guides==='algunos'?[6,12,3,9]:[6,12,3,9,4,10,2,8,5,11,1,7])if(!inner.attempt(()=>name(m)))put[m]=null;
+    let put={},shift=0,written='';
+    const name=m=>put[m]=inner.label(ringMonthNames()[m-1],end-dir*((fixed&&!straight?3.2:4.15)+shift+(!straight&&m>6?2.86*size:0)),row(m),size,0,{dir:-dir,range:0,uniform:true,zone});
+    const names=()=>{
+      put={};
+      if(!wanted.some(list=>inner.attempt(()=>list.forEach(name)))&&wanted.length){
+        // Si no caben todos, los solsticios y equinoccios primero y después los que quepan.
+        for(const m of p.guides==='algunos'?[6,12,3,9]:[6,12,3,9,4,10,2,8,5,11,1,7])if(!inner.attempt(()=>name(m)))put[m]=null;
+      }
+    };
+    // AM y PM abren las dos filas de cifras, a la misma altura una que otra y con la letra de las horas.
+    // Su canto exterior coincide con el de las cifras: miden 1,55 veces la letra y las cifras, 1,32.
+    const {half}=sunringRows(p),reach=size=>half+Math.min(.885*size,band/2-half-.775*size-.15);
+    const halves=(x,size,sign)=>inner.attempt(()=>{for(const side of [-1,1]){
+      const morning=side===-dir;
+      inner.label(morning?'AM':'PM',x,mid+side*reach(size),size,90*dir,{dir:-dir,range:0,uniform:true,zone,sun:sign?(morning?1:-1):0});
+    }});
+    const spots=(factors,sign)=>factors.some(f=>[...Array(25)].some((_,k)=>halves(end-dir*(1.14*figure+k*.1),f*figure,sign)));
+    // Si no caben, los nombres de los meses se apartan un poco. Por debajo del 72 % de la letra
+    // de las horas se leerían mal: entonces va un Sol que sale y otro que se pone.
+    const letters=[[0,[1,.93]],[.6,[1,.93]],[1.2,[1,.93]],[1.8,[1,.93]],[1.8,[.86,.79,.72]]];
+    if(!letters.some(([s,factors])=>inner.attempt(()=>{shift=s;names();if(spots(factors))written='letras';else inner.missing.push('')}))){
+      shift=0;names();
+      if(spots([1,.93,.86,.79,.72],true))written='soles';
+      // En un anillo diminuto, cada una donde quepa.
+      else for(const side of [-1,1])inner.label(side===-dir?'AM':'PM',end-dir*1.28,mid+side*band*.34,figure,90*dir,{dir:-dir,range:4,zone});
     }
+    halfDay[face]=written;
     const shown=Object.values(put).filter(Boolean),edge=shown.length?Math.max(...shown.map(q=>dir*q.x+q.rx)):dir*end;
     for(let m=1;m<=12;m++){
       const y=row(m),label=put[m];
@@ -191,11 +220,6 @@ function ringEngravings(p,calculate,angle){
       if(p.guides!=='no')guides.push({y,dir,from:label?dir*label.x+label.rx+.1:edge+.1,face});
     }
     const far=shown.length?Math.max(...shown.map(q=>dir*end-dir*q.x+q.rx)):1.9;
-    // AM y PM van siempre a la misma altura, y en línea con el 12 cuando está entre los dos.
-    const halves=(x,size)=>inner.attempt(()=>{for(const side of [-1,1])inner.label(side===-dir?'AM':'PM',x,fixed&&!straight?mid+side*(sunringRows(p).half+digit*.95):mid+side*band*.34,size,90*dir,{dir:-dir,range:0,uniform:true,zone})});
-    const spots=[1,.9,.8,.7,.6,.5].flatMap(f=>[...Array(25)].map((_,k)=>[end-dir*(1.14*figure+k*.1),f*Math.min(.77,band*.075)]));
-    // Sin sitio en línea, cada una donde quepa.
-    if(!spots.some(q=>halves(...q)))for(const side of [-1,1])inner.label(side===-dir?'AM':'PM',end-dir*1.28,mid+side*band*.34,Math.min(.77,band*.075),90*dir,{dir:-dir,range:4,zone});
     const site=siteFor(p,face),location=(site.place||'').toLocaleUpperCase('es'),sz=Math.min(1.4,band*.145);
     const clearWidth=fixed?w:(w-g.span)/2-.25;
     const legendY=fixed?mid:dual&&dir===1?clearWidth/2:w-clearWidth/2;
@@ -223,6 +247,33 @@ function ringEngravings(p,calculate,angle){
     rule(stop);
   }
   const slots=[];
+  // Ciudad y coordenadas de cada collar en el aro exterior de su lado, bajo su calendario con el anillo colgado.
+  // Las dos llevan la misma letra y están a la misma altura. Van a lo largo del
+  // aro, como en una sortija: a lo ancho, un nombre de ocho letras no pasaría de 0,6 mm de alto.
+  function citiesOutside(){
+    const L=outer.length,end=(w-g.span)/2;
+    const sites=faces.map(face=>{const site=siteFor(p,face);return {face,side:face==='B'?-1:1,name:(site.place||'').trim().toLocaleUpperCase('es'),where:coord(site.lat,'N','S')+'  '+coord(site.lon,'E',gx('oeste'))}});
+    const fit=(room,list)=>room/Math.max(1,...list.map(engravedWidth)),names=sites.map(q=>q.name);
+    // De la parte de abajo del anillo al calendario que más baja, con su aire.
+    const low=Math.min(...slots.map(({m,face})=>{const q=calendarLabels[face+m];return Math.abs(q.x-L/2)-(q.rx||1)}))-.6*letter-.3;
+    // Cada propuesta: rótulos con su letra y su sitio, contados desde el calendario (u) y el centro del aro (v).
+    const plans=[];
+    for(const full of [true,false]){
+      const size=Math.min(1.5,end*(full?.3:.42),fit(Math.max(4,low),names)),small=Math.min(.72*size,fit(Math.max(4,low),sites.map(q=>q.where)));
+      if(full&&small<.55)continue;
+      const half=Math.max(...sites.map(q=>Math.max(size*engravedWidth(q.name),full?small*engravedWidth(q.where):0)))/2+.15,gap=.12*size+.26;
+      plans.push(q=>[{t:q.name,size,u:half,v:full?(small+gap)/2:0},...(full?[{t:q.where,size:small,u:half,v:-(size+gap)/2}]:[])]);
+    }
+    const write=(q,plan,from)=>{
+      const {side}=q,zone=side>0?[0,end]:[w-end,w],mid=(zone[0]+zone[1])/2;
+      for(const {t,size,u,v} of plan(q))if(t)outer.label(t,L/2+side*(from-u),mid-side*v,size,side>0?0:180,{range:0,uniform:true,zone});
+    };
+    const steps=Array.from({length:Math.ceil((low+L/2)/.3)},(_,k)=>low-k*.3);
+    for(const plan of plans)for(const from of steps)if(outer.attempt(()=>sites.forEach(q=>write(q,plan,from))))return true;
+    // Si los calendarios no dejan el mismo hueco a los dos lados, cada ciudad busca el suyo.
+    for(const q of sites)if(!steps.some(from=>outer.attempt(()=>write(q,plans.at(-1),from))))outer.missing.push(q.name);
+    return false;
+  }
   // Con los meses a los dos lados, cada collar tiene medio año a cada lado, como el móvil simple.
   // Los dos calendarios comparten ese aro: suelen ocupar arcos distintos y, si se cruzan, se reparten el ancho.
   // Con los collares juntos, el medio año del otro lado va en el aro opuesto y se lee por encima del otro collar.
@@ -260,20 +311,22 @@ function ringEngravings(p,calculate,angle){
     }
   }
   // Todos los meses llevan la misma letra: la mayor con la que caben los doce.
+  let letter=0;
   const months=factor=>{for(const {m,face,x,y,edge,dir,depth} of slots){
-    const size=factor*Math.min(1.22,depth*(packed?.145:.245)),zone=dir<0?[edge-depth,edge]:[edge,edge+depth];
+    const size=letter=factor*Math.min(1.22,depth*(packed?.145:.245)),zone=dir<0?[edge-depth,edge]:[edge,edge+depth];
     // La cara B se lee por el lado opuesto, con el colgante arriba: su letra va girada media vuelta.
     const label=outer.label(ringMonthNames()[m-1],x,y,size,face==='B'?-90:90,{dir:m<=6?-1:1,range:1.65,zone,uniform:true});
     calendarLabels[face+m]={...(label||{x,y}),edge,dir};
   }};
   if(![1,.93,.86,.79,.72].some(factor=>outer.attempt(()=>months(factor))))months(1);
+  const outside=dual&&p.cities!==false?citiesOutside():null;
   const bandR=g.optical+g.bandWall;
   const bandSvg=faces.map(face=>{
     const sheet=engravedSheet(bandR,w);
     return sheet.svg(tx("abanico-del-collar",[face]),'collar'+face);
   });
   return {marks,calendarLabels,innerBoxes:inner.boxes,outerBoxes:outer.boxes,
-    moved,missing:[...inner.missing,...outer.missing],svg:inner.svg(tx("escala-horaria-interior"),'interior'),
+    moved,halfDay,outside,missing:[...inner.missing,...outer.missing],svg:inner.svg(tx("escala-horaria-interior"),'interior'),
     calendarSvg:outer.svg(fixed?tx("gnomon-fijo"):tx("calendario-exterior"),'exterior'),bandSvg};
 }
 

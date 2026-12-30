@@ -42,9 +42,21 @@ with sync_playwright() as pw:
     assert page.evaluate("solar({...defaults,mode:'movil2',w:20,angle:35}).missing") == []
     # Cada cara se lee por su lado: la letra de B va girada media vuelta respecto a la de A.
     for w in (14, 18):
-        turns = page.evaluate("""w=>[...solar({...defaults,mode:'movil2',w}).calendarSvg.matchAll(/translate\\(([\\d.]+) [^)]*\\) rotate\\((-?\\d+)\\)/g)]
+        turns = page.evaluate("""w=>[...solar({...defaults,mode:'movil2',w}).calendarSvg.matchAll(/translate\\(([\\d.]+) [^)]*\\) rotate\\((-?90)\\)/g)]
           .map(m=>[+m[1]>Math.PI*12,+m[2]])""", w)
         assert len(turns) == 24 and all(r == (90 if a else -90) for a, r in turns), turns
+    # La ciudad de cada collar va por fuera, en el aro de su lado, con la misma letra y a la misma distancia del borde de abajo.
+    cities = page.evaluate("""()=>{const out=[];for(const w of [14,18,24])for(const [lat,latB,place,placeB] of [[41.65,51.5,'Zaragoza','London'],[-35,60,'Santiago de Compostela','Oslo'],[0,41.65,'Quito','Las Palmas de Gran Canaria']]){
+      const q={...defaults,mode:'movil2',w,lat,latB,place,placeB};q.angle=suitedAngle(q);const r=solar(q),end=(w-ringGeometry(q).span)/2;
+      const box=new DOMParser().parseFromString(r.calendarSvg,'image/svg+xml'),L=box.documentElement.viewBox.baseVal.width;
+      const find=t=>{const e=[...box.querySelectorAll('text')].find(e=>e.textContent===t.toUpperCase());if(!e)return null;const [x,y,a]=e.getAttribute('transform').match(/-?[\\d.]+/g).map(Number);return {u:x-L/2,y,a,h:+e.getAttribute('font-size')}};
+      out.push({w,end,outside:r.outside,coords:(r.calendarSvg.match(/°/g)||[]).length,A:find(place),B:find(placeB),none:/[A-Z]{4}/.test(solar({...q,cities:false}).calendarSvg.replace(/<title>.*?<\\/title>/,'')),missing:r.missing.filter(t=>t.length>3)})}return out}""")
+    for c in cities:
+        a, b = c["A"], c["B"]
+        assert a and b and c["outside"] and not c["none"] and not c["missing"], c
+        assert abs(a["u"]+b["u"]) < .01 and abs(a["y"]+b["y"]-c["w"]) < .01 and a["h"] == b["h"] >= .6 and (a["a"], b["a"]) == (0, 180), c
+        assert a["y"] < c["end"] and b["y"] > c["w"]-c["end"], c
+    assert all(c["coords"] == 4 for c in cities[::3]), cities
     # Los tres aros tienen el mismo grosor, y en el despiece queda el mismo hueco entre todas las piezas.
     for w in (14, 18, 28):
         g, k, e = page.evaluate("w=>{const q={...defaults,mode:'movil2',w};return [ringGeometry(q),ringKey(q),ringSpread(q)]}", w)
@@ -59,7 +71,7 @@ with sync_playwright() as pw:
     # «En los extremos» deja el aro central sin letras: solo una línea por mes que lo cruza de lado a lado.
     for angle in (15, 35):
         sizes, missing, lines, rows, wide = page.evaluate("""angle=>{const make=months=>{const q={...defaults,mode:'movil2',w:18,collars:'medida',middle:2,months,angle};return [q,solar(q),ringGeometry(q)]};
-          const letter=r=>[...new Set(r.calendarSvg.match(/font-size="[\\d.]+/g))].map(x=>+x.slice(11));
+          const letter=r=>[...new Set([...r.calendarSvg.matchAll(/font-size="([\\d.]+)"[^>]*>[A-Z]{3}</g)].map(m=>+m[1]))];
           const [,both]=make('dos'),[q,ends,g]=make('extremos'),lo=(q.w-g.separator)/2,hi=lo+g.separator;
           return [[letter(both),letter(ends)],[both.missing,ends.missing],g.apart,
             Object.values(ends.calendarLabels).map(l=>l.y).filter(y=>y>lo-g.halfBand&&y<hi+g.halfBand).length,g.separator]}""", angle)

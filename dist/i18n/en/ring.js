@@ -47,6 +47,8 @@ SunText.add(
  "en-los-extremos": "On the end rings",
  "a-un-lado-del-collar": "On one side of the collar",
  "lugar-de-uso": "Place of use",
+ "ciudades-por-fuera": "Cities on the outside",
+ "graba-la-ciudad-de-cada": "Engraves the name of each city next to its collar, and its coordinates if they fit.",
  "se-calcula-para-la-latitud": "Calculated for the latitude of the place. On the double model, for city A.",
  "mapa-y-ciudades-de-geonames": "Map and cities from GeoNames and Natural Earth. After selecting a point, enter its elevation. The latitude determines the curves. The longitude is used to convert to UTC. The elevation is recorded as site data; the calculation uses a geometric horizon.",
  "impacto-a": "Light spot at {0}°",
