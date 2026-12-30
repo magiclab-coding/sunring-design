@@ -301,6 +301,8 @@ html body :is(#stage .toolbar,#tools3d,#lens){gap:6px}
 html body :is(#stage .toolbar,#tools3d,#lens) button{width:40px;min-width:40px;height:40px;min-height:40px;padding:0;border-radius:10px;border:1px solid var(--line);background:var(--panel)!important;color:var(--ink)!important;font:18px/1 system-ui;display:grid;place-items:center}
 html body :is(#stage .toolbar,#tools3d,#lens) button svg{color:inherit}
 html body :is(#stage .toolbar,#tools3d,#lens) button[aria-pressed=true]{background:#edc489!important;color:#221e15!important}
+html[data-theme] body #perspective:disabled{opacity:.38;filter:grayscale(1);cursor:default;box-shadow:none!important}
+#perspective svg{display:block}
 /* Vistas y acciones: columna de iconos en el borde izquierdo del visor, frente a los mandos de la cámara. */
 html[data-theme] body .dock{position:absolute;z-index:4;left:10px;top:calc(50% + 15px);transform:translateY(-50%);box-sizing:border-box;display:flex;flex-direction:column;flex-wrap:nowrap;gap:2px;width:auto;max-height:calc(100% - 42px);margin:0;padding:4px;overflow:hidden auto;scrollbar-width:none;border:1px solid var(--line);border-radius:13px;background:color-mix(in srgb,var(--panel) 94%,transparent)}
 html[data-theme] body .dock[hidden],html[data-theme] body .dock button[hidden]{display:none}
@@ -466,8 +468,28 @@ SunIdentity.dock=function(bar,box){
   // Después de la acción, por si cambia el nombre del botón.
   b.addEventListener('click',()=>setTimeout(()=>show(b,1400)));
  }
- box.append(bar,tip);separate(box);maximize(box);
+ box.append(bar,tip);separate(box);depth(box);maximize(box);snug(box);
 };
+// En un visor bajo, los mandos de la derecha bajan y se estrechan lo justo para no tapar la (i).
+function snug(box){
+ const column=box.querySelector('#maximize').parentElement,free=42;
+ const put=(e,k,v)=>v===null?e.style.removeProperty(k):e.style.setProperty(k,v,'important');
+ const fit=()=>{
+  const keys=[...column.children],high=box.clientHeight;
+  const lay=(top,gap,size)=>{
+   for(const [k,v] of [['top',top],['transform',top&&'none'],['margin',top&&'0'],['gap',gap]])put(column,k,v);
+   for(const b of keys){put(b,'height',size);put(b,'min-height',size)}
+  };
+  lay(null,null,null);
+  const seen=keys.filter(b=>b.offsetHeight),n=seen.length,tall=column.offsetHeight;
+  if(!high||n<2||seen[1].offsetTop<=seen[0].offsetTop||(column.offsetParent===box&&column.getBoundingClientRect().top-box.getBoundingClientRect().top>=free))return;
+  const room=high-free-6;
+  if(tall<=room)lay(free+'px',null,null);
+  else lay(free+'px','2px',Math.min(40,Math.floor((room-2*(n-1))/n))+'px');
+ };
+ const watch=new ResizeObserver(()=>requestAnimationFrame(fit));
+ watch.observe(box);watch.observe(column);
+}
 // Último mando de la columna derecha: el visor ocupa la ventana, con la simulación debajo.
 // No se mueve ningún elemento de sitio, así que se conservan la hora, la cámara y lo que esté animándose.
 const corners={max:'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',min:'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5'};
@@ -497,6 +519,28 @@ function maximize(box){
  // Con un diálogo abierto, Escape cierra solo el diálogo.
  addEventListener('keydown',e=>{if(e.key==='Escape'&&back&&!e.defaultPrevented&&!document.querySelector('dialog[open]')){b.click();b.focus({preventScroll:true})}});
  paint();
+}
+// Perspectiva de los visores: un solo mando y la misma intensidad en los cinco talleres.
+// La cámara se aleja 3,2 veces el radio que envuelve lo que se ve: lo más cercano se ve
+// como mucho 1,9 veces mayor que lo más lejano. Cada visor se repinta con el evento "perspective".
+const lens='solar.viewer.perspective';let near=true;
+try{near=(localStorage.getItem(lens)??localStorage.getItem('sunring.perspective'))!=='no'}catch{}
+SunIdentity.perspective={
+ get on(){return near},
+ distance:radius=>near?3.2*radius:0,
+ // Algunas vistas son paralelas por definición, como la que se toma desde el Sol.
+ lock(on){const b=document.getElementById('perspective');if(b)b.disabled=on}
+};
+function depth(box){
+ const b=document.createElement('button');b.id='perspective';b.type='button';b.title='Perspectiva';
+ b.setAttribute('aria-label','Perspectiva');b.setAttribute('aria-pressed',near);
+ b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.5h18v17H3ZM9 9h6v6H9ZM3 3.5 9 9M21 3.5 15 9M21 20.5 15 15M3 20.5 9 15"/></svg>';
+ b.onclick=()=>{
+  near=!near;b.setAttribute('aria-pressed',near);
+  try{localStorage.setItem(lens,near?'sí':'no')}catch{}
+  dispatchEvent(new Event('perspective'));
+ };
+ box.querySelector('#lens,#tools3d,.toolbar,.row').append(b);
 }
 // Datos del visor, iguales en los cinco talleres. Devuelve una función:
 // {state:[textos], reading:[[nombre,valor]], setup:[[nombre,valor]]}. La ficha recuerda si estaba abierta.
