@@ -193,27 +193,31 @@ function tooling(p,key,w,h){
  return {holes,limits,refs,angle};
 }
 
-function rulers(w,h,key){
+// Separación de las marcas de regla en milímetros reales: de uno en uno, o lo que admita la escala.
+const ruleStep=p=>[1,2,5,10,20,50].find(v=>v>=(p.scale||1)-1e-6);
+function rulers(p,w,h,key){
  let ticks='',labels='';
+ // unit: lo que ocupa cada marca en el dibujo reducido. Los números son milímetros reales.
+ const step=ruleStep(p),unit=step/(p.scale||1),at=i=>+(i*unit).toFixed(5);
  const label=(x,y,n)=>`<text x="${x}" y="${y}">${n}</text>`;
- for(let i=0;i<=w;i++){
-   ticks+=`M${i} 0v-${i%5?.28:.65}`;
-   if(i%5===0)labels+=label(i,-1,i);
+ for(let i=0;at(i)<=w;i++){
+   ticks+=`M${at(i)} 0v-${i%5?.28:.65}`;
+   if(i%5===0)labels+=label(at(i),-1,i*step);
  }
- for(let i=0;i<=h;i++){
-   ticks+=`M0 ${i}h-${i%5?.28:.65}`;
-   if(i%5===0)labels+=label(-1.6,i+.26,i);
+ for(let i=0;at(i)<=h;i++){
+   ticks+=`M0 ${at(i)}h-${i%5?.28:.65}`;
+   if(i%5===0)labels+=label(-1.6,at(i)+.26,i*step);
  }
  for(let i=0;i<=360;i+=5){
    const x=w*i/360;
    ticks+=`M${x} ${h}v${i%30?.33:.78}`;
    if(i%(w<43?60:30)===0)labels+=label(x,h+1.85,i+'°');
  }
- for(let d=0;d<=h/2;d+=2)for(const sign of d?[1,-1]:[1]){
-   const y=h/2-sign*d;ticks+='M'+w+' '+y+'h.52';labels+=label(w+1.85,y+.26,(d&&sign>0?'+':'')+sign*d);
+ for(let d=0;at(d)<=h/2;d+=2)for(const sign of d?[1,-1]:[1]){
+   const y=h/2-sign*at(d);ticks+='M'+w+' '+y+'h.52';labels+=label(w+1.85,y+.26,(d&&sign>0?'+':'')+sign*d*step);
  }
- for(let d=0;d<=w/2-12;d+=5)for(const sign of d?[1,-1]:[1])
-   labels+=label(w/2+sign*d,h+3.45,(d&&sign>0?'+':'')+sign*d);
+ for(let d=0;at(d)<=w/2-12;d+=5)for(const sign of d?[1,-1]:[1])
+   labels+=label(w/2+sign*at(d),h+3.45,(d&&sign>0?'+':'')+sign*d*step);
  return `<g fill="#264653" font-family="sans-serif" font-size=".83" text-anchor="middle">
  <path stroke="#607e82" stroke-width=".054" d="${ticks}"/>${labels}
  <text x="0" y="-2.6" text-anchor="start">X · mm   /   Y · mm</text>
@@ -228,7 +232,7 @@ function plan(p,key,svg,preview){
  const aux=[
    `<g stroke="#117e87" fill="#58bfc2" fill-opacity=".29" stroke-width=".069">${tool.holes}</g>`,
    `<g fill="none" stroke="#688794" stroke-dasharray=".29 .18" stroke-width=".048">${tool.refs}</g><rect width="${w}" height="${h}" fill="none" stroke="#466670" stroke-width=".064"/>`,
-   rulers(w,h,key),
+   rulers(p,w,h,key),
    `<g fill="#ed9846" fill-opacity=".14">${tool.limits}${tool.holes}</g>`
  ];
  const phase=mount(p,key).collar?tool.angle:0;

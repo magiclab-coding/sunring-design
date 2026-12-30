@@ -1,4 +1,6 @@
 'use strict';
+// Medidas del sol que se escriben en milímetros reales.
+const artLengths=['weight','diameter','length'];
 let moveArtwork=false,lastCheck='',inspection=null,scanTimer=0;
 function turnDrawing(v){
  const a=settings(p,k);
@@ -23,7 +25,7 @@ function bindEditor(){
    if(!id||!n.checkValidity()||n.value==='')return;
    const a=settings(p,k);
    if(n.value==='svg'&&!a.custom){n.value=a.style;$('motif').click();return}
-   a[id]=id==='style'?n.value:+n.value;message='';schedule();
+   a[id]=id==='style'?n.value:artLengths.includes(id)?+(n.value/(p.scale||1)).toFixed(6):+n.value;message='';schedule();
  };
  $('orn').addEventListener('focusout',e=>{if(e.target.dataset.art)schedule()});
  $('custom').onclick=()=>$('motif').click();
@@ -54,12 +56,14 @@ function syncEditor(){
    for(const input of document.querySelectorAll('[data-art]')){
      const id=input.dataset.art;
      input.disabled=!!s.external[k]||(custom&&['diameter','weight','count'].includes(id));
-     if(document.activeElement!==input)input.value=a[id];
+     if(artLengths.includes(id))input.max=real(p,{weight:.6,diameter:40,length:180}[id]);
+     if(id==='weight')input.step=(p.scale||1)>1?'any':.01;
+     if(document.activeElement!==input)input.value=artLengths.includes(id)?real(p,a[id]):a[id];
    }
    $('standard').disabled=$('custom').disabled=!!s.external[k];
    $('lengthTitle').firstElementChild.textContent=custom?'Lado · mm':'Radio final · mm';
    $('hint').textContent=s.external[k]?'Recupera el original para editar los rayos.':custom?'El motivo se centra en el orificio. Con 0 se ajusta al ancho útil.':
-    '0 = automático · Ø '+(2*start).toFixed(2)+' mm · radio '+reach.toFixed(2)+' mm · margen axial disponible '+edge.toFixed(2)+' mm';
+    '0 = automático · Ø '+real(p,2*start).toFixed(2)+' mm · radio '+real(p,reach).toFixed(2)+' mm · margen axial disponible '+real(p,edge).toFixed(2)+' mm';
  }
 }
 function raster(svg,width,height){
