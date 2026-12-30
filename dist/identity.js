@@ -285,7 +285,7 @@ function paint(){
  document.documentElement.dataset.theme=pref==="auto"?(scheme.matches?"light":"dark"):pref
  const glyph=path=>'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;pointer-events:none" aria-hidden="true">'+path+'</svg>'
  tone.innerHTML=glyph(({auto:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/>',light:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',dark:'<path d="M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z"/>'})[pref])
- const reset=q("button#reset[aria-label*=Restablecer]")
+ const reset=q("button#reset:is([aria-label*=Restablecer],[aria-label^=Reset])")
  if(reset)reset.innerHTML=glyph('<path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/>')
  tone.title=tx("tema-cambiar",[({auto:tx("automatico"),light:tx("claro"),dark:tx("oscuro")})[pref]])
  tone.setAttribute("aria-label",tone.title)
