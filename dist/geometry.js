@@ -87,7 +87,7 @@ function sunlightEngraving(p){
 }
 
 // Encuadre: radio que envuelve lo que se ve y distancia de la cámara en perspectiva.
-// A 1,75 radios, lo más cercano se ve unas 3,7 veces mayor que lo más lejano.
+// A 3,2 radios, lo más cercano se ve como mucho 1,9 veces mayor que lo más lejano.
 function ringView(p,gap,near){
   const dual=p.mode==='movil2',half=!gap?p.w/2:dual?ringSpread(p).length/2:1.5*gap+p.w/2;
   const top=p.hook==='muescas'?p.d/2:Math.max(...suspension(p).points.map(q=>q[1]))+gap;
@@ -98,8 +98,8 @@ function ringView(p,gap,near){
   if(gap&&dual){wide=Math.max(pieces+2*half-p.w,2.24*half+.5*p.d);tall=pieces+(p.hook==='muescas'?0:2*gap)}
   else wide=tall=Math.max(pieces+gap*2.45,2*radius*(near?1.08:1));
   // En perspectiva lo cercano crece y necesita aire.
-  const air=near?1.12:1;
-  return {radius,distance:1.75*radius,far:Math.max(2*p.d,1.1*radius),wide:wide*air,tall:tall*air};
+  const air=near?1.05:1;
+  return {radius,distance:3.2*radius,far:Math.max(2*p.d,1.1*radius),wide:wide*air,tall:tall*air};
 }
 function suspension(p){
   const g=ringGeometry(p),r=Math.min(.85,p.w*.052),a=(p.w+g.span)*.25;

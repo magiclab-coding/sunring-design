@@ -74,7 +74,7 @@ function update(){
  if(tab==='model')window.drawRing($('canvas'),p,s,options);
  $('badge').textContent=p.day+' '+ringMonthNames[p.month-1]+' · '+(p.mode==='fijo'?'Escala interior':'Collar '+(p.mode==='movil2'?p.face:'A')+' · '+s.angle.toFixed(1)+'°');
  syncLengths();
- $('dim').textContent='Ø '+shown('d')+' × '+shown('w')+' mm';
+ $('dim').textContent='Ø '+shown('d')+' × '+shown('w')+' · pared '+shown('t')+'\u00a0mm';
  const minutes=Math.round(p.hour*60);$('time').textContent=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
  const utc=Math.round(s.utc*60)%1440;
  $('result').textContent='Altura solar '+s.alt.toFixed(1)+'°  ·  '+(s.valid?'Impacto a '+s.hit.toFixed(1)+'°':s.reason||'Sin lectura útil')+'  ·  '+String(Math.floor(utc/60)).padStart(2,'0')+':'+String(utc%60).padStart(2,'0')+' UTC';

@@ -39,7 +39,7 @@ Elegir la pieza en «Al arrastrar» y arrastrar sobre el visor. Los controles an
 
 En el patrón el eje X mide el arco desde +Y, horario en el interior y antihorario en el exterior visto desde +Z. El eje Y mide desde el borde +Z. El plano de referencia incorpora reglas fuera del área útil.
 
-El botón **Perspectiva**, a la derecha del visor, alterna entre una perspectiva marcada y la vista en paralelo, donde las medidas no se deforman. La elección se recuerda.
+El botón **Perspectiva**, a la derecha del visor, alterna entre la perspectiva y la vista en paralelo, donde las medidas no se deforman. La elección se recuerda.
 
 ## Tamaños
 
