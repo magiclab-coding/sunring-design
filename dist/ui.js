@@ -50,8 +50,6 @@ function update(){
    s.orbit=[Math.atan2(.69*Math.cos(t),.724),Math.asin(.69*Math.sin(t))];
  }
  if(tab==='model')window.drawRing($('canvas'),p,s,options);
- $('badge').textContent=p.day+' '+ringMonthNames[p.month-1]+' · '+(p.mode==='fijo'?'Escala interior':'Collar '+(p.mode==='movil2'?p.face:'A')+' · '+s.angle.toFixed(1)+'°');
- $('dim').textContent='Ø '+Number(p.d.toFixed(2))+' × '+p.w+' mm';
  const minutes=Math.round(p.hour*60);$('time').textContent=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
  const utc=Math.round(s.utc*60)%1440;
  $('result').textContent='Altura solar '+s.alt.toFixed(1)+'°  ·  '+(s.valid?'Impacto a '+s.hit.toFixed(1)+'°':s.reason||'Sin lectura útil')+'  ·  '+String(Math.floor(utc/60)).padStart(2,'0')+':'+String(utc%60).padStart(2,'0')+' UTC';
@@ -59,7 +57,12 @@ function update(){
  if(moved.length)$('result').textContent+=' · Giro manual en '+moved.map(key=>surfaces[key]).join(', ')+'. Verifica la calibración.';
  $('hour').value=minutes;
  $('aim').disabled=!s.valid;
- $('dim').textContent=options.explode?(p.mode==='movil2'?['Aro A','Collar A',ringGeometry(p).separator?'Aro central':'','Cuerpo','Collar B','Aro B'].filter(Boolean):['Cuerpo','A','Retenedor']).join(' → '):$('dim').textContent;
+ // Con el despiece se ve el orden de las piezas en lugar del momento.
+ const I=SunIdentity,place=siteFor(p,p.face),order=options.explode&&(p.mode==='movil2'?['Aro A','Collar A',ringGeometry(p).separator?'Aro central':'','Cuerpo','Collar B','Aro B'].filter(Boolean):['Cuerpo','A','Retenedor']).join(' → ');
+ const year=sunringTypical(p);
+ corners({state:order?[order]:[I.day(p.day,p.month),$('time').textContent+' solar',p.mode==='fijo'?'Escala interior':'Collar '+(p.mode==='movil2'?p.face:'A')+' '+I.figure(s.angle)+'°'],
+  reading:[['Precisión ahora',I.margin(sunringPrecision(p))],year!==null&&['Precisión típica',I.margin(year)]],
+  setup:[['Anillo','Ø '+I.figure(p.d,2)+' × '+I.figure(p.w)+' mm'],['Latitud',I.latitude(place.lat)],['Hora','solar'],['Abertura',I.figure(p.ap,2)+' mm'],['Pared',I.figure(p.t,2)+' mm']]});
  // Sin elegir nada, los meses siguen al aro central. Por debajo de unos 17,3 mm no cabe.
  if(p.mode==='movil2'){
    const g=ringGeometry(p),apart=ringGeometry({...p,collars:'separados'}).separator>0,sides=document.querySelector('[data-key=months]'),pair=document.querySelector('[data-key=collars]');
@@ -129,8 +132,8 @@ days();$('month').onchange=day.onchange=setDate;
 $('hour').value=p.hour*60;$('hour').oninput=e=>{p.hour=+e.target.value/60;schedule()};
 $('rays').onchange=e=>{options.rays=e.target.checked;schedule()};
 $('plus').onclick=()=>{options.zoom=Math.min(3,options.zoom*1.15);schedule()};$('minus').onclick=()=>{options.zoom=Math.max(.45,options.zoom/1.15);schedule()};
-$('front').onclick=()=>{options.aim=false;options.spinAngle=0;options.view=options.view==='iso'?'front':'iso';$('badge').textContent=options.view==='iso'?'Perspectiva':'Frontal';schedule()};
-$('reset').onclick=()=>{options.zoom=1;options.focusMonth=false;options.dateFocus++;options.aim=false;options.spinAngle=0;options.view='iso';options.reset++;$('badge').textContent='Perspectiva';schedule()};
+$('front').onclick=()=>{options.aim=false;options.spinAngle=0;options.view=options.view==='iso'?'front':'iso';schedule()};
+$('reset').onclick=()=>{options.zoom=1;options.focusMonth=false;options.dateFocus++;options.aim=false;options.spinAngle=0;options.view='iso';options.reset++;schedule()};
 $('faces').onclick=e=>{if(e.target.dataset.id){k=e.target.dataset.id;resetSheet=true;message='';schedule()}};
 // El plano se abre dentro del visor, como «Desplegada» en SunDigital. Así la columna
 // de iconos sigue a mano para volver y las medidas no se pierden de vista.
@@ -166,6 +169,7 @@ function run(){
  if(options.moving)animation=requestAnimationFrame(animate);schedule()
 }
 SunIdentity.dock(document.querySelector('.viewbar'),$('stage'));
+const corners=SunIdentity.corners($('stage'));
 $('turn').onclick=()=>{if(!turning)solid();turning=!turning;run()};
 $('play').onclick=()=>{playing=!playing;run()};
 $('down').onclick=()=>{update();save('SunRing-'+k+'.svg',s.art[k],'image/svg+xml')};
