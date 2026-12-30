@@ -106,6 +106,10 @@ with sync_playwright() as pw:
         r = page.evaluate("""([w,angle,months])=>{const q={...defaults,mode:'movil2',w,angle,months,collars:'juntos'},r=solar(q),g=ringGeometry(q);
           return [r.missing,g.separator,g.bothSides,(r.calendarSvg.match(/rotate\\(-?90\\)/g)||[]).length]}""", [w, angle, months])
         assert r == [[], 0, months == "dos", 24], (w, angle, months, r)
+    # Un dibujo pendiente no puede mezclar el modelo nuevo con la solución del anterior.
+    page.evaluate("""()=>new Promise(done=>{const q={...defaults,mode:'movil1'};drawRing($('canvas'),q,solar(q),options);
+      q.mode='movil2';requestAnimationFrame(()=>requestAnimationFrame(done))})""")
+    assert not errors, errors
     choose_mode(page, "movil2")
     page.fill("[data-key=w]", "20")
     page.wait_for_function("p.w===20")
