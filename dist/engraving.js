@@ -72,7 +72,7 @@ function ringEngravings(p,calculate,angle){
   const inner=engravedSheet(g.inner,w),outer=engravedSheet(g.outer,w);
   const calendarLabels={},marks=[],legends=[],hours=[];
   const coord=(v,pos,neg)=>{const a=Math.round(Math.abs(v)*60);return Math.floor(a/60)+'°'+String(a%60).padStart(2,'0')+'′'+(v<0?neg:pos)};
-  const {mouth}=sunlightEngraving(p);
+  const {mouth}=sunlightEngraving(p),{straight}=sunringRows(p),{digit}=readingBand(p);
   for(const sheet of [inner,outer])for(const y of [0,w]){
     if(p.hook==='muescas')sheet.block(0,y,g.notch+.16,1.42*g.notch+.16);
     else sheet.block(0,y===0?(w-g.span)/4:w-(w-g.span)/4,suspension(p).r+.2,suspension(p).r+.2);
@@ -85,48 +85,122 @@ function ringEngravings(p,calculate,angle){
     const {center:a,half}=sunringWindow(p,face),z=dual?(face==='B'?-1:1)*g.center:0;
     inner.block(boreArc(a,g.inner),w/2-z,g.inner*half*Math.PI/180+.08,g.windowHalf+.1);
   }
+  // Las líneas de las horas se cortan en los mecanizados.
+  const holes=inner.boxes.slice(),free=(x,y)=>!holes.some(b=>x>b[0]&&x<b[2]&&y>b[1]&&y<b[3]);
+  const moved=[],wide=v=>Array.from(String(v)).reduce((sum,c)=>sum+(c==='1'?.5:.66),0);
   for(const [i,face] of faces.entries()){
-    const mid=(i+.5)*band,dir=face==='B'?-1:1,zone=[i*band,(i+1)*band];
+    const mid=(i+.5)*band,dir=face==='B'?-1:1,zone=[i*band,(i+1)*band],ends=[];
     let noon;
     for(let halfHour=8;halfHour<=24;halfHour++){
       const h=halfHour/2,whole=halfHour%2===0,valid=[];
-      const start=fixed?1:sunringDate(12,21),count=fixed?144:90;
-      const span=fixed?12:12+sunringDate(6,21)-start;
-      let prev=null;
+      const start=straight?sunringDate(1,1):fixed?1:sunringDate(12,21),count=straight||fixed?144:90;
+      const span=straight?sunringDate(12,31)-start:fixed?12:12+sunringDate(6,21)-start;
+      let prev=null,path=[],run=0;
+      const trace=()=>{if(whole||run>=.6)for(const q of path)inner.line(...q);path=[];run=0};
       for(let j=0;j<=count;j++){
         const m=start+span*j/count,r=calculate(p,m,h,face);
-        if(!r.valid){prev=null;continue}
+        if(!r.valid){prev=null;trace();continue}
         const x=boreArc(r.hit,g.inner),y=w/2-r.targetZ;
-        if(prev&&Math.abs(prev.x-x)<g.inner*.10&&Math.abs(prev.y-y)<w*.05)inner.line(prev.x,prev.y,x,y,whole?.12:.051);
+        if(!free(x,y)){prev=null;trace();continue}
+        if(prev&&Math.abs(prev.x-x)<g.inner*.10&&Math.abs(prev.y-y)<w*.05){path.push([prev.x,prev.y,x,y,whole?.12:.051]);run+=Math.hypot(prev.x-x,prev.y-y)}
         if(whole)marks.push({angle:r.hit,z:r.targetZ,hour:h,month:m,face});
         prev={x,y};valid.push(prev);
       }
+      // Una media hora que asoma menos de 0,6 mm sería una mota suelta.
+      trace();
       if(!whole||!valid.length)continue;
       valid.sort((a,b)=>a.y-b.y);
-      const size=Math.min(1.38,band*.102);
-      if(h===12){
-        noon=valid.reduce((best,q)=>dir*q.x<dir*best.x?q:best);
-        hours.unshift({value:12,x:noon.x-dir*size*1.14,y:mid,size,dir,zone});
-      }else for(const [pt,side] of [[valid[0],-1],[valid[valid.length-1],1]]){
-        const value=side===-dir?h:24-h;
-        const y=pt.y+side*(String(value).length*.34+.32)*size;
-        hours.push({value,x:pt.x,y,size,dir,zone});
+      if(h===12)noon=valid.reduce((best,q)=>dir*q.x<dir*best.x?q:best);
+      if(h===12&&fixed&&(!straight||Math.abs(noon.y-mid)>sunringRows(p).half*.7))noon.side=noon===valid[0]||noon.y<mid?-1:1;
+      if(h!==12)ends.push(...[[valid[0],-1],[valid[valid.length-1],1]].map(([pt,side])=>({value:side===-dir?h:24-h,x:pt.x,y:pt.y,side,twin:h})));
+    }
+    // En el fijo, las curvas que mueren en el horizonte llevan su cifra al lado, en una sola columna.
+    const {half}=sunringRows(p),last=Math.max(...ends.map(q=>dir*q.x));
+    const column=fixed?ends.filter(q=>half-Math.abs(q.y-mid)>.03*w&&last-dir*q.x<digit*.5).sort((a,b)=>a.y-b.y):[];
+    // Al otro lado, las que se cortan junto al mediodía antes de llegar a la primera o la última fila.
+    const far=q=>half-Math.abs(q.y-mid)>digit*.8;
+    const cut=fixed?[...ends,...(noon?.side?[noon]:[])].filter(q=>!column.includes(q)&&far(q)):[],first=Math.min(...cut.map(q=>dir*q.x));
+    // Todas las cifras encogen a la vez hasta que la columna cabe sin mover ninguna.
+    let size=digit;
+    for(let k=1;k<column.length;k++)size=Math.min(size,(column[k].y-column[k-1].y-.4)/((wide(column[k].value)+wide(column[k-1].value))/2));
+    size=Math.max(size,digit*.75);
+    // Si alguna no cabe justo en su sitio, encogen todas un poco más.
+    // Las cifras de una fila arrancan del mismo borde aunque alguna curva acabe un poco antes.
+    const level=(y,side)=>{const edge=mid+side*half;return Math.abs(edge-y)<size*.8?edge:y};
+    const place=()=>{
+    const hours=[];
+    const row=[],put=(value,x,y,side=0)=>{const q={value,x,y,size,dir,zone};hours.push(q);if(side)row.push({q,side});return q},right=[],left=[];
+    if(noon){
+      // En el fijo, si el 12 acaba en un extremo va en la fila de las demás horas. Si no, junto a su línea.
+      if(cut.includes(noon))left.push(put(12,dir*(first-size*.56-.22),noon.y));
+      else if(noon.side)put(12,noon.x-dir*size*.75,level(noon.y,noon.side)+noon.side*size,noon.side);
+      else put(12,noon.x-dir*size*1.14,straight&&fixed?noon.y:mid);
+    }
+    for(const q of ends){
+      const pair=ends.find(o=>o!==q&&o.twin===q.twin),near=pair&&!column.includes(pair)&&Math.abs(pair.x-q.x)<size*.6;
+      if(column.includes(q))right.push(put(q.value,dir*(last+size*.56+.22),q.y));
+      else if(cut.includes(q))left.push(put(q.value,dir*(first-size*.56-.22),q.y));
+      // La mañana y la tarde de una misma curva quedan enfrentadas.
+      else put(q.value,near?(q.x+pair.x)/2:q.x,level(q.y,q.side)+q.side*(String(q.value).length*.34+.32)*size,q.side);
+    }
+    // Las cifras vecinas de una fila que se pisarían se separan lo mismo cada una, sin perder el orden.
+    for(const side of [-1,1]){
+      const near=row.filter(o=>o.side===side).map(o=>o.q).sort((a,b)=>a.x-b.x),gap=1.12*size+.26;
+      for(let turn=0;turn<200;turn++)for(let k=1;k<near.length;k++){
+        const lack=gap-(near[k].x-near[k-1].x);
+        if(lack>0&&Math.abs(near[k].y-near[k-1].y)<1.6*size){near[k].x+=lack/2;near[k-1].x-=lack/2}
       }
     }
-    const end=noon?noon.x:boreArc(face==='B'?290:250,g.inner);
-    legends.push({face,mid,dir,end,zone});
-  }
-  for(const a of hours)inner.label(a.value,a.x,a.y,a.size,90*a.dir,{dir:-a.dir,zone:a.zone,range:band*.2});
-  for(const {face,mid,dir,end,zone} of legends){
-    if(fixed)for(let m=1;m<=12;m++){
-      const x=end-dir*(m>6?6.55:4.15),y=w/2-calculate(p,m,12,face).targetZ;
-      calendarLabels[m]=inner.label(ringMonthNames()[m-1],x,y,Math.min(.84,w*.064),0,{dir:-dir,range:0,uniform:true,zone})||{x,y};
+    // En las columnas, lo mismo a lo ancho del anillo.
+    for(const near of [right,left]){
+      near.sort((a,b)=>a.y-b.y);
+      for(let turn=0;turn<200;turn++)for(let k=1;k<near.length;k++){
+        const lack=(wide(near[k].value)+wide(near[k-1].value))/2*size+.26-(near[k].y-near[k-1].y);
+        if(lack>0){near[k].y+=lack/2;near[k-1].y-=lack/2}
+      }
     }
-    for(const side of [-1,1])inner.label(side===-dir?'AM':'PM',end-dir*1.28,mid+side*band*.34,Math.min(.77,band*.075),90*dir,{dir:-dir,range:2,zone});
+    return hours;
+    };
+    const full=size,draw=q=>inner.label(q.value,q.x,q.y,q.size,90*dir,{dir:-dir,zone,range:0,uniform:true});
+    let done=false;
+    for(let f=1;!done&&f>.6&&full*f>=Math.min(digit,.5);f-=.06){size=full*f;done=inner.attempt(()=>place().forEach(draw))}
+    if(!done){size=full;hours.push(...place())}
+    const end=noon?noon.x:boreArc(face==='B'?290:250,g.inner);
+    legends.push({face,mid,dir,end,zone,size,noon:!!noon});
+  }
+  for(const a of hours){
+    const put=inner.label(a.value,a.x,a.y,a.size,90*a.dir,{dir:-a.dir,zone:a.zone,range:band*.2});
+    if(put&&Math.abs(put.x-a.x)>.01)moved.push([a.value,+(put.x-a.x).toFixed(2)]);
+  }
+  const wanted=p.guides==='no'||p.guides==='solas'?[]:p.guides==='algunos'?[[3,6,9,12]]:
+    straight?[[1,2,3,4,5,6,7,8,9,10,11,12],[1,3,5,7,9,11],[3,6,9,12]]:[[1,2,3,4,5,6,7,8,9,10,11,12]];
+  const guides=[];
+  for(const {face,mid,dir,end,zone,size:figure} of legends){
+    // Nombres de los meses al principio de su línea. Con ida y vuelta, en dos columnas: un semestre en cada una.
+    const row=m=>w/2-calculate(p,m,12,face).targetZ,put={};
+    const pitch=sunringRows(p).half*(straight?56/365:1/3),size=Math.max(.56,Math.min(.84,w*.064,(pitch-.24)/1.12));
+    const name=m=>put[m]=inner.label(ringMonthNames()[m-1],end-dir*((fixed&&!straight?3.2:4.15)+(!straight&&m>6?2.86*size:0)),row(m),size,0,{dir:-dir,range:0,uniform:true,zone});
+    if(!wanted.some(list=>inner.attempt(()=>list.forEach(name)))&&wanted.length){
+      // Si no caben todos, los solsticios y equinoccios primero y después los que quepan.
+      for(const m of p.guides==='algunos'?[6,12,3,9]:[6,12,3,9,4,10,2,8,5,11,1,7])if(!inner.attempt(()=>name(m)))put[m]=null;
+    }
+    const shown=Object.values(put).filter(Boolean),edge=shown.length?Math.max(...shown.map(q=>dir*q.x+q.rx)):dir*end;
+    for(let m=1;m<=12;m++){
+      const y=row(m),label=put[m];
+      if(fixed)calendarLabels[m]=label||{x:dir*edge+dir,y,rx:1,ry:.3};
+      if(p.guides!=='no')guides.push({y,dir,from:label?dir*label.x+label.rx+.1:edge+.1,face});
+    }
+    const far=shown.length?Math.max(...shown.map(q=>dir*end-dir*q.x+q.rx)):1.9;
+    // AM y PM van siempre a la misma altura, y en línea con el 12 cuando está entre los dos.
+    const halves=(x,size)=>inner.attempt(()=>{for(const side of [-1,1])inner.label(side===-dir?'AM':'PM',x,fixed&&!straight?mid+side*(sunringRows(p).half+digit*.95):mid+side*band*.34,size,90*dir,{dir:-dir,range:0,uniform:true,zone})});
+    const spots=[1,.9,.8,.7,.6,.5].flatMap(f=>[...Array(25)].map((_,k)=>[end-dir*(1.14*figure+k*.1),f*Math.min(.77,band*.075)]));
+    // Sin sitio en línea, cada una donde quepa.
+    if(!spots.some(q=>halves(...q)))for(const side of [-1,1])inner.label(side===-dir?'AM':'PM',end-dir*1.28,mid+side*band*.34,Math.min(.77,band*.075),90*dir,{dir:-dir,range:4,zone});
     const site=siteFor(p,face),location=(site.place||'').toLocaleUpperCase('es'),sz=Math.min(1.4,band*.145);
     const clearWidth=fixed?w:(w-g.span)/2-.25;
     const legendY=fixed?mid:dual&&dir===1?clearWidth/2:w-clearWidth/2;
-    let offset=fixed?9.25:dual?2:3.2;
+    // Aire entre los nombres de los meses y la ciudad.
+    let offset=Math.max(fixed?4:dual?2:3.2,far+Math.min(sz,clearWidth*1.28/Math.max(1,location.length))*.56+(dual?.55:.8));
     for(const [label,limit] of [[location,sz],[coord(site.lat,'N','S'),sz*.80],[coord(site.lon,'E',gx('oeste')),sz*.68],['SunRing',sz*.95]]){
       const size=Math.min(limit,clearWidth*1.28/Math.max(1,label.length));
       inner.label(label,end-dir*offset,legendY,size,90*dir,{dir:-dir,range:dual?3:8,zone});
@@ -135,29 +209,33 @@ function ringEngravings(p,calculate,angle){
     if(p.flourish)inner.label('Filigrana',end-dir*(offset+.45),legendY,Math.min(clearWidth*.26,sz),90*dir,{dir:-dir,range:dual?4:10,zone,ornament:true});
   }
   // Interrupt each guide at reserved lettering and at the aperture.
-  if(fixed)for(const {x,y,rx} of Object.values(calendarLabels)){
-    if(!rx)continue;
-    let left=x+rx+.1;
-    const stop=Math.min(inner.length-.2,Math.max(...marks.map(m=>boreArc(m.angle,g.inner))));
-    for(const [a,b,c,d] of inner.boxes.slice().sort((a,b)=>a[0]-b[0])){
+  for(const {y,dir,from,face} of guides){
+    const reach=marks.filter(m=>m.face===face).map(m=>dir*boreArc(m.angle,g.inner));
+    const stop=Math.min(dir>0?inner.length-.2:-.2,Math.max(...reach));
+    let left=from;
+    // En tramos cortos: line() une dos puntos por el lado corto del anillo.
+    const rule=to=>{while(left<to-.1){const next=Math.min(to,left+inner.length*.3);inner.line(dir*left,y,dir*next,y,.032);left=next}};
+    for(const [a,b,c,d] of inner.boxes.map(q=>dir>0?q:[-q[2],q[1],-q[0],q[3]]).sort((a,b)=>a[0]-b[0])){
       if(b>y+.06||d<y-.06||c<left||a>stop)continue;
-      if(a-left>.35)inner.line(left,y,a-.06,y,.032);
+      if(a-left>.35)rule(a-.06);
       left=Math.max(left,c+.06);
     }
-    for(;left<stop-.1;left+=inner.length*.4)inner.line(left,y,Math.min(stop,left+inner.length*.4),y,.032);
+    rule(stop);
   }
   const slots=[];
   // Con los meses a los dos lados, cada collar tiene medio año a cada lado, como el móvil simple.
   // Los dos calendarios comparten ese aro: suelen ocupar arcos distintos y, si se cruzan, se reparten el ancho.
   // Con los collares juntos, el medio año del otro lado va en el aro opuesto y se lee por encima del otro collar.
-  const split=dual&&g.bothSides&&g.separator>0,across=dual&&g.bothSides&&!split,A=sunringWindow(p),B=sunringWindow(p,'B');
+  // «En los extremos» hace lo mismo con aro central, y unas líneas lo cruzan para llevar cada mes al otro lado.
+  const split=dual&&g.bothSides&&g.separator>0&&!g.apart,across=dual&&g.bothSides&&!split,A=sunringWindow(p),B=sunringWindow(p,'B');
   const clear=Math.abs(((A.lo+A.hi-B.lo-B.hi)/2%360+540)%360-180)>(A.hi-A.lo+B.hi-B.lo)/2+12;
   const packed=dual&&!split&&(!across||!clear);
   if(!fixed)for(const [i,face] of faces.entries()){
     for(const side of [-1,1]){
-      const dir=dual&&!g.bothSides?(i?1:-1):side,second=across?dir===(i?-1:1):side>0,middle=split&&dir===(i?-1:1);
+      const dir=dual&&!g.bothSides?(i?1:-1):side,second=across?dir===(i?-1:1):side>0;
       const edge=w/2+(split?(i?1:-1)*g.center+dir*(g.span-g.separator)/4:dir*g.span/2);
-      const depth=(middle?g.separator:(w-g.span)/2)*(middle&&!clear?.5:1);
+      // El calendario es simétrico respecto al collar: a los dos lados, manda el aro con menos sitio.
+      const end=(w-g.span)/2,depth=split?Math.min(end,g.separator*(clear?1:.5)):end;
       const lane=packed?(second?.77:.32):.625;
       const first=side>0?1:7;
       for(let m=first;m<first+6;m++){
@@ -171,6 +249,11 @@ function ringEngravings(p,calculate,angle){
           // Longer twin graduation at the approximate solstice.
           const x=at(21),base=packed&&second?.5:0;
           for(const dx of [-.055,.055])outer.line(x+dx,edge+dir*(depth*base+.095),x+dx,edge+dir*(depth*(base+(packed?.155:.345))+.095),.045);
+        }
+        if(g.apart&&second){
+          // Si los dos calendarios se cruzan, las líneas de B van a trazos.
+          const x=at(1),from=(w-g.separator)/2+.095,long=g.separator-.19,dashes=i&&!clear?4:1,step=long/(dashes*1.5-.5);
+          for(let n=0;n<dashes;n++)outer.line(x,from+n*step*1.5,x,from+n*step*1.5+step,.105);
         }
         slots.push({m,face,x:at(15),y:edge+dir*depth*lane,edge,dir,depth});
       }
@@ -190,7 +273,7 @@ function ringEngravings(p,calculate,angle){
     return sheet.svg(tx("abanico-del-collar",[face]),'collar'+face);
   });
   return {marks,calendarLabels,innerBoxes:inner.boxes,outerBoxes:outer.boxes,
-    missing:[...inner.missing,...outer.missing],svg:inner.svg(tx("escala-horaria-interior"),'interior'),
+    moved,missing:[...inner.missing,...outer.missing],svg:inner.svg(tx("escala-horaria-interior"),'interior'),
     calendarSvg:outer.svg(fixed?tx("gnomon-fijo"):tx("calendario-exterior"),'exterior'),bandSvg};
 }
 

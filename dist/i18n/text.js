@@ -7,7 +7,7 @@
   // Lo que se graba puede ir en otro idioma que la página: se cargan los dos.
   engraving(lang,list){engraved[lang]=list},
   // El navegador lee el archivo del idioma antes de seguir con la página.
-  load(area){for(const lang of area==="grabado"?["es","en"]:[SunLang.lang])document.write('<script src="i18n/'+lang+'/'+area+'.js?v=0320"><\/script>')},
+  load(area){for(const lang of area==="grabado"?["es","en"]:[SunLang.lang])document.write('<script src="i18n/'+lang+'/'+area+'.js?v=0330"><\/script>')},
   // Rellena los elementos con data-tx (contenido) y data-tx-label, -title, -placeholder y -alt (atributos).
   fill(root=document){
    for(const e of root.querySelectorAll("[data-tx]"))e.innerHTML=tx(e.dataset.tx);

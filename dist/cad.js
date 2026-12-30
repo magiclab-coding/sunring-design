@@ -54,7 +54,7 @@ boca=apertura/2+(diafragma=="plano" ? 0 : anillo*tan(60));
 alargo=forma=="ranura" ? 0.7*apertura : 0;
 justo=2*(boca+alargo+0.225+juego_axial);
 acero=(w-2*justo)/3;
-minimo=3.8/escala;
+minimo=2/escala;
 tope=w-2*justo-6; // ${tx("cad-14")}
 separador=!doble || collares=="juntos" ? 0 : // ${tx("cad-15")}
   collares=="medida" ? (tope>=minimo ? max(minimo,min(tope,central)) : 0) : acero>=3.8 ? acero : 0;
@@ -67,7 +67,7 @@ ancho_col=zona-2*juego_axial;
 achatado=movil && boca>apertura/2 ? max(0,min(1,(ancho_col/2-0.12-alargo-apertura/2)/(boca-apertura/2))) : 1;
 assert(Ri>0 && t>0 && g>0 && w>0 && apertura>0,"${tx("cad-dimen")}");
 assert(!movil || ancho_col>0,"${tx("cad-anchu")}");
-function posicion(B) = B ? posiciones_B[mes-1]+${number(p.trimB)} : posiciones[mes-1]+${number(p.trimA)};
+function posicion(B) = B ? posiciones_B[mes-1] : posiciones[mes-1];
 function zopt(B) = doble ? (B ? -1 : 1)*(zona+separador)/2 : 0;
 function axial(B) = zopt(B);
 function ventana_z()=ancho_col-0.20;
@@ -114,14 +114,20 @@ function perfil(e) = let(q=apertura/2+e,v=apertura/2+achatado*e)
 module perforacion(r,tpared,a,z) {
   esp=min(g,tpared);
   largo=max(0,tpared-esp);
-  entrada=diafragma=="plano" ? 0 : esp*tan(60);
+  // ${tx("cad-29")}
+  // ${tx("cad-30")}
+  final=r+tpared+0.2;
+  fondo=diafragma=="plano" ? (largo>eps ? largo+0.2 : 0)*tan(60) : (tpared+0.2)*tan(60);
+  u=min(1,max(0,((apertura/2+fondo)/(r+tpared)-0.4)/0.3)); redonda=1-u*u*(3-2*u);
+  function curva(s,y)=s-redonda*(s-sqrt(max(0,s*s-y*y)));
   // One watertight cutter, with a single vertex per profile station.
-  estaciones=concat([[r-max(0.25,apertura*apertura/r),0]],
-    diafragma=="plano" ? [] : [[r,0]],
-    largo>eps ? [[r+esp,entrada]] : [],
-    [[r+tpared+0.2,entrada+(largo>eps || diafragma!="plano" ? largo+0.2 : 0)*tan(60)]]);
+  // ${tx("cad-31")}
+  arranque=diafragma=="plano" ? r+esp : r;
+  estaciones=concat([[r-max(0.25,apertura*apertura/r),0,true]],
+    fondo>0 ? [for(i=[0:8]) [arranque+(final-arranque)*i/8,fondo*i/8,false]] : [],
+    [[final+0.2,fondo,true]]);
   n=len(perfil(0)); m=len(estaciones);
-  puntos=[for(s=estaciones) for(q=perfil(s[1])) [s[0],q[0],q[1]]];
+  puntos=[for(s=estaciones) for(q=perfil(s[1])) [s[2] ? s[0] : curva(s[0],q[0]),q[0],q[1]]];
   tapas=[[for(i=[0:n-1]) i],[for(i=[n-1:-1:0]) (m-1)*n+i]];
   lados=[for(j=[0:m-2]) for(i=[0:n-1]) let(v=j*n+i,u=j*n+(i+1)%n)
     each [[v,v+n,u+n],[v,u+n,u]]];

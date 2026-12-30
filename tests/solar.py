@@ -22,8 +22,50 @@ with sync_playwright() as pw:
     page.fill('#annual','171')
     page.wait_for_function('p.month===6&&p.day===20')
     page.wait_for_timeout(200)
-    page.eval_on_selector('#vertical',"(e)=>{e.value=0;e.dispatchEvent(new Event('input',{bubbles:true}))}")
-    page.wait_for_function('Math.abs(s.yaw)<1')
+    assert page.evaluate("$('month').value==='6'&&$('day').value==='20'")
+    page.select_option('#month','9')
+    page.wait_for_function("$('annual').value==='263'")
+    # Cambiar la fecha no mueve la cámara, con el deslizador, el mes o el día, en los tres modelos.
+    page.evaluate("(()=>{const draw=window.drawRose;window.drawRose=(p,s,orbit,pitch,on)=>{window.eye=[orbit-(s.turn||0)*Math.PI/180,pitch];draw(p,s,orbit,pitch,on)}})()")
+    for mode in ('fijo','movil2','movil1'):
+        choose_mode(page,mode)
+        box=page.locator('#stage canvas').bounding_box()
+        page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2);page.mouse.down()
+        page.mouse.move(box['x']+box['width']/2+90,box['y']+box['height']/2+20,steps=4);page.mouse.up()
+        page.wait_for_timeout(900)
+        eye=page.evaluate('window.eye')
+        for change in (lambda:page.fill('#annual','352'),lambda:page.select_option('#month','6'),lambda:page.select_option('#day','3')):
+            change();page.wait_for_timeout(400)
+            now=page.evaluate('window.eye')
+            assert max(abs(a-b) for a,b in zip(eye,now))<1e-6,(mode,eye,now)
+    # Y el anillo gira poco a poco, sin saltos de un día a otro, tenga o no lectura.
+    jump=page.evaluate("""()=>{let worst=0;for(const mode of ['fijo','movil1','movil2'])for(const order of ['seguidos','doblados'])for(const hour of [7,9.47,12,15.5]){
+      const q={...defaults,mode,order,w:18,hour,angle:mode==='fijo'?36:15};let last=null;
+      for(let n=1;n<=365;n++){const {turn}=dayRay(q,n);if(last!==null)worst=Math.max(worst,Math.abs(turn-last));last=turn}}return worst}""")
+    print('salto',jump)
+    # Solo se acerca a 10° en el fijo de ida y vuelta, a mediodía de junio, donde deja de haber lectura.
+    assert jump<12
+    # El anillo y los collares se colocan solos: en cada fecha con lectura, el rayo sale por el orificio,
+    # girado lo que dice s.turn, y cae en la fila del día.
+    off=page.evaluate("""()=>{let worst=0,seen=0,turns={};
+      for(const mode of ['fijo','movil1','movil2'])for(const face of mode==='movil2'?['A','B']:['A']){
+        const q={...defaults,mode,w:18,angle:mode==='fijo'?36:15,face},all=[];
+        for(let n=1;n<=365;n+=4)for(const hour of [9,12,15]){
+          const r=dayRay({...q,hour},n);if(!r.valid)continue;seen++;all.push(r.angle);
+          worst=Math.max(worst,Math.abs(landing(q,r)-r.targetZ));
+        }
+        turns[mode+face]=Math.max(...all)-Math.min(...all);
+      }
+      function landing(q,r){
+        const g=ringGeometry(q),a=r.angle*Math.PI/180,h=r.hit*Math.PI/180,alt=r.alt*Math.PI/180;
+        // Recorrido entre el orificio y el punto de luz en el plano del anillo; el resto del rayo va a lo largo del eje.
+        const x=r.rg*Math.cos(a)-g.inner*Math.cos(h),y=r.rg*Math.sin(a)-g.inner*Math.sin(h),down=y/Math.sin(alt);
+        const axial=Math.sqrt(Math.max(0,down*down-x*x-y*y)),z=r.z;
+        return [z+axial,z-axial].reduce((b,v)=>Math.abs(v-r.targetZ)<Math.abs(b-r.targetZ)?v:b);
+      }
+      return [worst,seen,turns]}""")
+    print(off)
+    assert off[0]<.02 and off[1]>900 and off[2]['fijoA']<.001 and min(off[2][k] for k in ('movil1A','movil2A','movil2B'))>10
     choose_mode(page,'movil2')
     page.click('#location summary')
     page.fill('#placeB','Madrid')

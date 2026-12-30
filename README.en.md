@@ -1,6 +1,6 @@
 [Español](README.md) · **English**
 
-# SunRing Design · 0.20.0
+# SunRing Design · 0.21.0
 
 Drag to rotate, use Ctrl + wheel (⌘ + wheel on Mac) to zoom, and the middle button or the hand to pan. The wheel alone scrolls the page. On touch screens, swipe vertically to scroll the page, start horizontally or press and hold to rotate, and use two fingers to pan and zoom. A double tap restores the initial view.
 
@@ -20,13 +20,28 @@ The dimensions of the fixed and single moving models come from the [Helios II](h
 
 Rest the chain in the two notches of the edges. The single moving model reserves 32 % of the width for the track. The months from January to June and from July to December are engraved on opposite shoulders. The AM/PM curves are read on the inside. The place and the latitude are engraved in degrees and minutes. The fixed model keeps the yearly scale by months.
 
+The mouth of the countersink is round on the curved surface. A conical drill would leave it oval, so it needs CNC milling or printing. In very thick walls it gradually turns into the straight cone.
+
+### Base angle
+
+“Automatic” calculates the height of the hole for the latitude of the place: half of the greatest altitude of the Sun on the fixed model and 21 % on the moving ones. The double model uses city A. Typing an angle by hand unticks it. Earlier designs keep theirs.
+
+### Inner scale
+
+- **Month order:** “January to December” gives each day its own row. “Back and forth” runs from one solstice to the other and returns, with two dates per row. “Automatic” uses the first one when the twelve names fit, from about 17 mm wide on the fixed and single moving models.
+- **Month lines:** they mark the 15th. They can carry every name that fits, only some or none, and they can also be removed.
+- **Width:** the chart takes all the space left by the hour figures, without losing readings or entering the notches.
+- **Pieces already made:** since 0.21.0 the scale sits in a different place. Keep the files each ring was made with.
+
+The outer calendar always runs back and forth, because the collar turns until June and returns until December.
+
 ### Double moving model
 
 - **Collars:** from a width of about 17.3 mm, each collar is as wide as the countersink of its hole requires, 2.76 mm with the 0.4 mm aperture. A larger aperture widens them.
-- **Two positions:** in “Solar simulation” you choose calendar A or B, each with its own city. The camera, the ray, the reading and the fine adjustment become those of that collar.
+- **Two positions:** in “Solar simulation” you choose calendar A or B, each with its own city. The camera, the ray and the reading become those of that collar.
 - **Steel rings:** the rest of the width is shared by three equal rings, at least 3.8 mm each. They also have the same thickness and all three can be removed.
-- **Custom central ring:** in “Optics and adjustment”, “Central ring thickness” sets its width, from 3.8 mm. The two end rings share the rest and keep at least 3 mm. It then fits from a width of about 15.4 mm.
-- **Calendar:** the “Months” option places them on both sides of each collar or on one side only. On both sides, July to December goes on one and January to June on the other, with an index notch on each edge. On one side, all twelve go on the end ring.
+- **Custom central ring:** in “Dimensions and finish”, “Central ring thickness” sets its width, from 2 mm. The two end rings share the rest and keep at least 3 mm. It then fits from a width of about 13.6 mm. With months on both sides of the collar, the lettering is the same size on both and the narrowest ring sets it: with 2 mm it is about 0.5 mm high.
+- **Calendar:** the “Months” option places them on both sides of each collar or on one side only. On both sides, July to December goes on one and January to June on the other, with an index notch on each edge. On one side, all twelve go on the end ring. “On the end rings” moves the months to the two outer rings, with letters up to 1.2 mm high, and engraves one line per month across the central ring. The lines of A and B are solid if they do not cross; if they cross, those of B are dashed.
 - **Collars together:** the “Collars” option removes the central ring. With the months on both sides, the second half of the year goes on the opposite ring and is read over the other collar.
 - **Key:** a single one, from one circular face to the other, at the bottom and opposite the pendant. It fits into the body and the three steel rings, and is only visible from outside on the two faces. It is recessed under the collars so that they can turn.
 - **Assembly:** slide the central ring, collar A and its retainer on from +Z. Collar B and its retainer go in from −Z. Turn the inner slot of the collars to the bottom, insert the key from one face and turn the collars to their date.
@@ -35,9 +50,9 @@ Rest the chain in the two notches of the edges. The single moving model reserves
 
 The minimum width is 10 mm and the minimum **total** radial wall is 1 mm, including the collar. In the single moving model, insert the collar from the open end. Line up the notches and fix the retainer on its seat. The design proposes 0.10 mm of radial clearance per side and 0.06 mm of radial clearance at the seat for adhesive. At a width of 10 mm, the nominal axial clearance at each end of the collar is 0.06 mm. Check tolerances, coating, fit and strength on a sample of the chosen material.
 
-The compass rose in the corner of the viewer shows which way the ring faces when it tells the time. It turns with the camera, the date and the time, and in the double model it uses the city of the chosen face.
+The compass rose in the corner of the viewer shows which way the ring faces when it tells the time. The golden dot is the Sun and the notch is the hole. The golden wedge and “Turn” show how far the hole sits from the Sun so that the ray lands on its date. At night the Sun is hollow. It turns with the camera, the date and the time, and in the double model it uses the city of the chosen face.
 
-Choose the part in the selector next to the sliders and drag on the viewer. The angular controls allow a fine adjustment relative to the selected month. Turn on “Exploded view” to identify the components. In OpenSCAD select `pieza`, render with F6 and export each solid separately.
+Choose the date in “Solar simulation” with Month, Day or the “Date” slider. The ring and the collars place themselves on that date. Turn on “Exploded view” to identify the components. In OpenSCAD select `pieza`, render with F6 and export each solid separately.
 
 In the pattern, the X axis measures the arc from +Y, clockwise on the inside and counterclockwise on the outside, seen from +Z. The Y axis is measured from the +Z edge. The reference plan includes rulers outside the useful area.
 

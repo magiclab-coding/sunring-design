@@ -39,26 +39,8 @@ function station(id){
  $('location').append(box);
 }
 
-let trackKey,track;
 function syncYear(){
- const year=$('annual'),yaw=$('vertical');if(!year)return;
- year.value=dayNumber(p);year.previousElementSibling.value=p.day+' '+tx("meses-cortos").split(' ')[p.month-1];
- const sig=JSON.stringify([signature(p),p.face,p.hour,p.trimA,p.trimB]);
- if(trackKey!==sig&&!playing){
-   trackKey=sig;track=Array.from({length:365},(_,i)=>({...dayRay(p,i+1),n:i+1})).filter(r=>r.valid);
-   yaw.disabled=!track.length;
-   // Con todos los decimales, el valor del solsticio cae fuera por redondeo y el navegador lo marca como error.
-   yaw.min=Math.floor(100*Math.min(0,...track.map(r=>r.yaw)))/100;yaw.max=Math.ceil(100*Math.max(0,...track.map(r=>r.yaw)))/100;
- }
- yaw.disabled=playing||!track?.length;yaw.value=s.yaw||0;yaw.previousElementSibling.value=s.valid?s.yaw.toFixed(2)+'°':'—';
-}
-function setAnnual(n){
- Object.assign(p,dayParts(n));$('month').value=p.month;days();setDate();
-}
-function closestYaw(value){
- const now=dayNumber(p);
- const score=r=>Math.abs(value-r.yaw)+.0001*Math.min(Math.abs(now-r.n),365-Math.abs(now-r.n));
- if(track.length)setAnnual(track.reduce((a,b)=>score(a)<score(b)?a:b).n);
+ const year=$('annual');year.value=dayNumber(p);year.ariaValueText=p.day+' '+tx("meses-cortos").split(' ')[p.month-1];
 }
 // Cuántas de las horas con sol se pueden leer a lo largo del año, de 0 a 1.
 // Una pared gruesa o un anillo muy ancho para su diámetro cortan el paso del rayo.
@@ -68,7 +50,7 @@ function readable(){
  if(key===readKey)return readShare;
  let seen=0,sun=0;readKey=key;
  for(const face of p.mode==='movil2'?['A','B']:['A'])for(let day=11;day<365;day+=23)for(let hour=6;hour<=18;hour++){
-   const r=dayRay({...p,face,hour,trimA:0,trimB:0},day);
+   const r=dayRay({...p,face,hour},day);
    if(r.alt>5){sun++;if(r.valid)seen++}
  }
  return readShare=sun?seen/sun:1;
