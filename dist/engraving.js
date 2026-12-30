@@ -61,10 +61,13 @@ function engravedSheet(radius,width){
     [art,boxes,missing].forEach((list,i)=>{list.length=before[i]});
     return false;
   }
+  // Bloques ya compuestos: comprueban y reservan su rectángulo entero.
+  const free=([x0,y0,x1,y1])=>![boxes,segments].some(list=>list.some(q=>x0<q[2]&&x1>q[0]&&y0<q[3]&&y1>q[1]));
+  function ink(parts,box){art.push(...parts);boxes.push(box)}
   function svg(title,key){
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(length)}mm" height="${width}mm" data-sunring="${key}" viewBox="0 0 ${n(length)} ${width}"><title>${`SunRing · ${title}`}</title><g fill="none" stroke="#181d1e" stroke-linecap="round">${art.join('')}</g></svg>`;
   }
-  return {length,line,label,block,attempt,svg,boxes,missing};
+  return {length,line,label,block,attempt,free,ink,svg,boxes,missing};
 }
 
 function ringEngravings(p,calculate,angle){
@@ -329,13 +332,14 @@ function ringEngravings(p,calculate,angle){
   }};
   if(![1,.93,.86,.79,.72].some(factor=>outer.attempt(()=>months(factor))))months(1);
   const outside=p.cities==='no'?null:dual?citiesOutside():fixed?cityOutside():null;
+  const plates=p.official||p.world?ringPlates(p,g,outer):null;
   const bandR=g.optical+g.bandWall;
   const bandSvg=faces.map(face=>{
     const sheet=engravedSheet(bandR,w);
     return sheet.svg(tx("abanico-del-collar",[face]),'collar'+face);
   });
   return {marks,calendarLabels,innerBoxes:inner.boxes,outerBoxes:outer.boxes,
-    moved,outside,missing:[...inner.missing,...outer.missing],svg:inner.svg(tx("escala-horaria-interior"),'interior'),
+    moved,outside,plates,missing:[...inner.missing,...outer.missing],svg:inner.svg(tx("escala-horaria-interior"),'interior'),
     calendarSvg:outer.svg(fixed?tx("gnomon-fijo"):tx("calendario-exterior"),'exterior'),bandSvg};
 }
 

@@ -18,6 +18,7 @@
   window.sunringDays=monthDays;
   const dateIndex=(m,d)=>m+(d-15)/monthDays(d<15?(m===1?12:m-1):m);
   window.sunringDate=dateIndex;
+  window.sunDeclination=day=>season(day-15).dec/rad;
   function ordinal(m){
     m=1+mod(m-1,12);
     const i=Math.floor(m)-1;
@@ -214,7 +215,7 @@
   };
   let lastKey='',lastPattern;
   window.solar = function(p) {
-    const key=JSON.stringify([p.d,p.w,p.t,p.mode,p.angle,p.offset,p.lat,p.lon,p.place,p.latB,p.lonB,p.placeB,p.shape,p.g,p.clearance,p.gnomon,p.ap,p.hook,p.flourish,p.months,p.cities,p.order,p.guides,p.collars,p.middle,p.scale,SunLang.engraving||SunLang.lang]);
+    const key=JSON.stringify([p.d,p.w,p.t,p.mode,p.angle,p.offset,p.lat,p.lon,p.place,p.latB,p.lonB,p.placeB,p.shape,p.g,p.clearance,p.gnomon,p.ap,p.hook,p.flourish,p.months,p.cities,p.order,p.guides,p.collars,p.middle,p.scale,p.official,p.world,p.zone,p.zoneB,p.official||p.world?p.towns:0,SunLang.engraving||SunLang.lang]);
     if(key!==lastKey){lastPattern=ringEngravings(p,ray,angle);lastKey=key;}
     const date=dateIndex(p.month,p.day||15),season=seasonAt(date),spot=ray(p,date,p.hour,p.face,true);
     const preview=ringDatePreview(p,spot,lastPattern);
