@@ -25,7 +25,8 @@
       st.magnify=1;st.panX=st.panY=0;
     }
     if(options.dateFocus!==st.options.dateFocus){[st.yaw,st.pitch]=options.explode?[1.43,.12]:s.orbit;st.frontal=false}
-    Object.assign(st,{p,s,options:{...options}});
+    // Copia de p: el taller lo cambia al momento y el dibujo siguiente aún llega con la solución anterior.
+    Object.assign(st,{p:{...p},s,options:{...options}});
     tick(st);
   };
   const cached=new Map();

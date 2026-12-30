@@ -331,7 +331,7 @@ function studio(canvas){
  solarCamera(canvas,controls,queue,{pan:true,home:()=>document.getElementById("reset").click(),low:-1.55,high:1.55});
  return (p,s,o)=>{if(prevView!==o.view||prevReset!==o.reset){controls.cancelCamera();[yaw,pitch]=o.view==='front'?onPedestal(p)?pedestalFront(p):[0,0]:[.93,.55];zoom=1;frontal=o.view==='front';controls.panX=controls.panY=0;prevView=o.view;prevReset=o.reset}
    if(prevFocus!==o.dateFocus){[yaw,pitch]=o.explode&&!onPedestal(p)?[1.43,.12]:s.orbit;frontal=false;prevFocus=o.dateFocus}
-   params=[p,s,o];maps[0](s.previewInner);maps[1](s.previewOuter);if(s.bandSvg[0])maps[2](s.bandSvg[0]);maps[3](onPedestal(p)?pedestalCompass(p):s.bandSvg[1]||s.bandSvg[0]);queue()};
+   params=[{...p},s,o];maps[0](s.previewInner);maps[1](s.previewOuter);if(s.bandSvg[0])maps[2](s.bandSvg[0]);maps[3](onPedestal(p)?pedestalCompass(p):s.bandSvg[1]||s.bandSvg[0]);queue()};
 }
 window.drawRing=(canvas,p,s,o)=>{
  if(render===undefined){try{render=studio(canvas)}catch(err){console.error(err);render=null}}
