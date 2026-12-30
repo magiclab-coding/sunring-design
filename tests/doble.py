@@ -50,12 +50,26 @@ with sync_playwright() as pw:
       const q={...defaults,mode:'movil2',w,lat,latB,place,placeB};q.angle=suitedAngle(q);const r=solar(q),end=(w-ringGeometry(q).span)/2;
       const box=new DOMParser().parseFromString(r.calendarSvg,'image/svg+xml'),L=box.documentElement.viewBox.baseVal.width;
       const find=t=>{const e=[...box.querySelectorAll('text')].find(e=>e.textContent===t.toUpperCase());if(!e)return null;const [x,y,a]=e.getAttribute('transform').match(/-?[\\d.]+/g).map(Number);return {u:x-L/2,y,a,h:+e.getAttribute('font-size')}};
-      out.push({w,end,outside:r.outside,coords:(r.calendarSvg.match(/°/g)||[]).length,A:find(place),B:find(placeB),none:/[A-Z]{4}/.test(solar({...q,cities:false}).calendarSvg.replace(/<title>.*?<\\/title>/,'')),missing:r.missing.filter(t=>t.length>3)})}return out}""")
+      out.push({w,end,outside:r.outside,coords:(r.calendarSvg.match(/°/g)||[]).length,A:find(place),B:find(placeB),none:/[A-Z]{4}/.test(solar({...q,cities:'no'}).calendarSvg.replace(/<title>.*?<\\/title>/,'')),missing:r.missing.filter(t=>t.length>3)})}return out}""")
     for c in cities:
         a, b = c["A"], c["B"]
         assert a and b and c["outside"] and not c["none"] and not c["missing"], c
-        assert abs(a["u"]+b["u"]) < .01 and abs(a["y"]+b["y"]-c["w"]) < .01 and a["h"] == b["h"] >= .6 and (a["a"], b["a"]) == (0, 180), c
+        assert abs(a["u"]+b["u"]) < .01 and abs(a["y"]+b["y"]-c["w"]) < .01 and a["h"] == b["h"] >= .6 and (a["a"], b["a"]) in ((0, 180), (90, -90)), c
         assert a["y"] < c["end"] and b["y"] > c["w"]-c["end"], c
+    # Arriba queda en el cuarto superior de la circunferencia. En el fijo, en horizontal y sin pisar el Sol grabado.
+    top = page.evaluate("""()=>[['movil2',18,24],['movil2',24,24],['movil2',30,40],['fijo',14,23]].flatMap(([mode,w,d])=>['arriba','abajo'].map(cities=>{
+      const q={...defaults,mode,w,d,cities};q.angle=suitedAngle(q);const r=solar(q),L=Math.PI*d,sun=ringArc(q.angle,d/2);
+      const m=r.calendarSvg.match(/translate\\(([\\d.]+) [\\d.]+\\) rotate\\((-?\\d+)\\)[^>]*font-size="([\\d.]+)[^>]*>ZARAGOZA/);
+      return {mode,cities,outside:r.outside,fromTop:Math.min(+m[1],L-m[1])/L,turn:+m[2],clear:Math.abs(m[1]-sun)-.56*m[3]-.4*w,size:+m[3]}}))""")
+    for c in top:
+        assert c["outside"] == c["cities"] and (c["fromTop"] < .125) == (c["cities"] == "arriba") and c["size"] >= .65, c
+        if c["mode"] == "fijo": assert c["turn"] == 90 and c["clear"] > 0, c
+    page.evaluate("changeMode('fijo',true);document.querySelector('#geometry').open=true")
+    page.wait_for_function("p.mode==='fijo'&&/ZARAGOZA/.test(s.calendarSvg)&&/<circle/.test(s.calendarSvg)")
+    page.select_option("[data-key=cities]", "no")
+    page.wait_for_function("!/ZARAGOZA/.test(s.calendarSvg)")
+    page.evaluate("changeMode('movil2',true)")
+    page.wait_for_function("p.mode==='movil2'")
     assert all(c["coords"] == 4 for c in cities[::3]), cities
     # Los tres aros tienen el mismo grosor, y en el despiece queda el mismo hueco entre todas las piezas.
     for w in (14, 18, 28):

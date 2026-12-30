@@ -72,6 +72,7 @@ function warnings(){
  if(blur>p.w*(p.mode==='movil2'?.1:.2))out.push(tx("la-mancha-del-sol-mide",[real(p,blur).toFixed(0)]));
  const share=playing?1:readable();
  if(share<.6)out.push(tx("con-estas-medidas-solo-se",[Math.round(100*share)]));
+ if(p.cities==='arriba'&&s.outside!=='arriba'&&s.outside)out.push(tx("la-ciudad-no-cabe-arriba"));
  if(s.missing.length)out.push(tx("sin-espacio-de-grabado-para",[[...new Set(s.missing)].join(', ')]));
  if(options.explode)out.unshift([...(p.mode==='movil2'?[tx("aro-a"),tx("collar-a"),g.separator?tx("aro-central"):'',tx("cuerpo"),tx("collar-b"),tx("aro-b"),tx("chaveta")]:[tx("cuerpo"),tx("collar-a"),tx("retenedor")]),p.hook==='muescas'?'':tx("asa-superior")].filter(Boolean).join('  ·  '));
  if(p.hook!=='muescas'){

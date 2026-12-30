@@ -124,7 +124,7 @@ function composeSheet(p,key,raw,edit){
  const a=settings(p,key);
  const turn=(solar&&!edit?0:a.turn)+(edit&&collar?angle-(edit.angle??0):0);
  const dx=roundMM((turn%360)*w/360);
- let body=edit?insideSvg(edit.svg):solar?ornament(p,key,w):insideSvg(raw);
+ let body=edit?insideSvg(edit.svg):solar?ornament(p,key,w)+(collar?'':insideSvg(raw)):insideSvg(raw);
  if(dx&&body){
    const id='sr-wrap-'+(body.match(/<clipPath/g)||[]).length;
    const content=[dx,dx-Math.sign(dx)*w].map(d=>`<g transform="translate(${d} 0)">${body}</g>`).join('');
