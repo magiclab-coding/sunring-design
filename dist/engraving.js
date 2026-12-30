@@ -157,7 +157,7 @@ function ringEngravings(p,calculate,angle){
     for(const side of [-1,1]){
       const dir=dual&&!g.bothSides?(i?1:-1):side,second=across?dir===(i?-1:1):side>0,middle=split&&dir===(i?-1:1);
       const edge=w/2+(split?(i?1:-1)*g.center+dir*(g.span-g.separator)/4:dir*g.span/2);
-      const depth=(w-g.span)/2*(middle&&!clear?.5:1);
+      const depth=(middle?g.separator:(w-g.span)/2)*(middle&&!clear?.5:1);
       const lane=packed?(second?.77:.32):.625;
       const first=side>0?1:7;
       for(let m=first;m<first+6;m++){

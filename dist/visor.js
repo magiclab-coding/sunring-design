@@ -1,4 +1,4 @@
-/* Orthographic instrument viewer. Coordinates and lengths follow the CAD model. */
+/* Instrument viewer, orthographic or in perspective. Coordinates and lengths follow the CAD model. */
 (() => {
   const states = new WeakMap();
   const TAU = Math.PI * 2, DEG = Math.PI / 180;
@@ -34,7 +34,7 @@
     const img=new Image();cached.set(svg,null);
     const [,w,h]=svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)/);
     img.onload=()=>{cached.set(svg,img);refresh()};
-    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace(/width="[^"]+" height="[^"]+"/,'width="2048" height="'+Math.ceil(2048*h/w)+'"'));
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace(/width="[^"]+" height="[^"]+"/,(wide=>'width="'+wide+'" height="'+Math.ceil(wide*h/w)+'"')(Math.min(2048,Math.floor(4096*w/h)))));
     return null;
   }
   function render(st){
@@ -45,11 +45,14 @@
     const g=ringGeometry(p),dual=p.mode==='movil2',mobile=p.mode!=='fijo',half=p.w/2;
     const gap=mobile&&options.explode?(dual?ringSpread(p).gap:Math.max(p.d*.68,p.w*.85)):0;
     const out=dual&&gap?ringSpread(p):{middle:0,collarA:0,ringA:0,collarB:0,ringB:0,length:p.w,shift:0};
-    const span=p.d*1.37+p.w*(p.hook==="muescas"?.24:.48)+(dual?out.length-p.w:gap*2.45);
-    const scale=H/solarFrame(W,H,span,dual&&gap?span-out.length+p.w+(p.hook==='muescas'?0:2*gap):span,1.07)*st.magnify*(options.zoom||1);
-    const cy=Math.cos(st.yaw+(options.spinAngle||0)+(gap?0:(s.yaw||0)*DEG)),sy=Math.sin(st.yaw+(options.spinAngle||0)+(gap?0:(s.yaw||0)*DEG)),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch);
+    const frame=ringView(p,gap,options.perspective),scale=H/solarFrame(W,H,frame.wide,frame.tall,1.07)*st.magnify*(options.zoom||1);
+    const orbit=st.yaw+(options.spinAngle||0)+(gap?0:(s.turn||0)*DEG);drawRose(p,s,orbit,st.pitch,!gap);
+    const cy=Math.cos(orbit),sy=Math.sin(orbit),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch);
     const eye=[cp*sy,sp,cp*cy],vx=[cy,0,-sy],vy=[-sp*sy,cp,-sp*cy];
-    function proj(x,y,z){const q=[x,y,z+(dual?-out.shift:1.5*gap)];return [W/2+st.panX+scale*dot(q,vx),H*.51+st.panY-scale*dot(q,vy),dot(q,eye)]}
+    const lens=options.perspective?frame.distance:0,shiftZ=dual?-out.shift:1.5*gap;
+    function proj(x,y,z){const q=[x,y,z+shiftZ],near=dot(q,eye),f=lens?scale*lens/(lens-near):scale;return [W/2+st.panX+f*dot(q,vx),H*.51+st.panY-f*dot(q,vy),near]}
+    // En perspectiva una cara se ve si mira hacia la cámara desde donde está, no según su dirección.
+    const faces=(n,x,y,z)=>lens?n[0]*(eye[0]*lens-x)+n[1]*(eye[1]*lens-y)+n[2]*(eye[2]*lens-z-shiftZ)>0:dot(n,eye)>0;
     const pt=(r,a,z)=>proj(r*Math.cos(a),r*Math.sin(a),z);
     const back=ctx.createRadialGradient(W*.5,H*.43,0,W*.5,H*.5,W*.75);back.addColorStop(0,'#556168');back.addColorStop(1,'#152126');ctx.fillStyle=back;ctx.fillRect(0,0,W,H);
     const parts=[],img=svg=>texture(svg,()=>tick(st)),ext=img(s.previewOuter),interior=img(boreTexture(s.previewInner));
@@ -69,15 +72,15 @@
         if(opening&&Math.cos(m-opening.center)>opening.cosSweep)continue;
         const [l,h]=ends(a),[L,J]=ends(b);
         for(const [r,sign] of [[ro,1],[ri,-1]]){
-          const n=normal.map(v=>v*sign);if(dot(n,eye)<=0)continue;
+          const n=normal.map(v=>v*sign);if(!faces(n,r*normal[0],r*normal[1],(l+h)/2+shift))continue;
           const v=[pt(r,a,h+shift),pt(r,b,J+shift),pt(r,b,L+shift),pt(r,a,l+shift)];
           const tex=sign===1?map:(body&&Math.abs(ri-g.inner)<.001?interior:null);
           face(v,shade(n,metal),tex,[j/N,(half-h)/p.w,(j+1)/N,(half-l)/p.w]);
         }
-        for(const [z,Z,sign] of [[l,L,-1],[h,J,1]])if(eye[2]*sign>0)face([pt(ro,a,z+shift),pt(ro,b,Z+shift),pt(ri,b,Z+shift),pt(ri,a,z+shift)],shade([0,0,sign],metal));
+        for(const [z,Z,sign] of [[l,L,-1],[h,J,1]])if(faces([0,0,sign],ro*normal[0],ro*normal[1],z+shift))face([pt(ro,a,z+shift),pt(ro,b,Z+shift),pt(ri,b,Z+shift),pt(ri,a,z+shift)],shade([0,0,sign],metal));
       }
       if(!bore)return;
-      const [a,z]=bore,n=[Math.cos(a),Math.sin(a),0];if(dot(n,eye)<.08)return;
+      const [a,z]=bore,n=[Math.cos(a),Math.sin(a),0];if(lens?!faces(n,ro*n[0],ro*n[1],z+shift):dot(n,eye)<.08)return;
       const {mouth,mouthZ}=sunlightEngraving(p);
       for(let j=0;j<40;j++){
         const point=(r,t,rad,tall=rad)=>pt(r,a+rad*Math.cos(t)/r,z+shift+tall*Math.sin(t));
@@ -100,7 +103,7 @@
           for(const [z0,z1,r1,r2] of [[-half,half,g.track-k.deep,step],...teeth.map(([l,h])=>[l,h,step,g.track+k.high])]){
             const at=(x,y,c)=>proj(x*b,-drop-(y>0?r1:r2),c>0?z1:z0);
             for(const [n,q] of [[[1,0,0],[[1,-1,-1],[1,1,-1],[1,1,1],[1,-1,1]]],[[0,1,0],[[-1,1,-1],[1,1,-1],[1,1,1],[-1,1,1]]],[[0,0,1],[[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]]]])
-              for(const sign of [1,-1])if(dot(n,eye)*sign>0)face(q.map(v=>at(...v.map((c,i)=>n[i]?c*sign:c))),shade(n.map(c=>c*sign),p.band));
+              for(const sign of [1,-1])if(faces(n.map(c=>c*sign),n[0]*sign*b,-drop-(n[1]*sign>0?r1:r2),n[2]*sign>0?z1:z0))face(q.map(v=>at(...v.map((c,i)=>n[i]?c*sign:c))),shade(n.map(c=>c*sign),p.band));
           }
         }
       }else sleeve(g.inner,g.outer,g.span/2,half,0,p.metal,ext,0,null,true);

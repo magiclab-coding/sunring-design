@@ -340,8 +340,10 @@ html body :is(#stage .toolbar,#tools3d,#lens){gap:6px}
 html body :is(#stage .toolbar,#tools3d,#lens) button{width:40px;min-width:40px;height:40px;min-height:40px;padding:0;border-radius:10px;border:1px solid var(--line);background:var(--panel)!important;color:var(--ink)!important;font:18px/1 system-ui;display:grid;place-items:center}
 html body :is(#stage .toolbar,#tools3d,#lens) button svg{color:inherit}
 html body :is(#stage .toolbar,#tools3d,#lens) button[aria-pressed=true]{background:#edc489!important;color:#221e15!important}
+html[data-theme] body #perspective:disabled{opacity:.38;filter:grayscale(1);cursor:default;box-shadow:none!important}
+#perspective svg{display:block}
 /* Vistas y acciones: columna de iconos en el borde izquierdo del visor, frente a los mandos de la cámara. */
-html[data-theme] body .dock{position:absolute;z-index:4;left:10px;top:50%;transform:translateY(-50%);box-sizing:border-box;display:flex;flex-direction:column;flex-wrap:nowrap;gap:2px;width:auto;max-height:calc(100% - 16px);margin:0;padding:4px;overflow:hidden auto;scrollbar-width:none;border:1px solid var(--line);border-radius:13px;background:color-mix(in srgb,var(--panel) 94%,transparent)}
+html[data-theme] body .dock{position:absolute;z-index:4;left:10px;top:calc(50% + 15px);transform:translateY(-50%);box-sizing:border-box;display:flex;flex-direction:column;flex-wrap:nowrap;gap:2px;width:auto;max-height:calc(100% - 42px);margin:0;padding:4px;overflow:hidden auto;scrollbar-width:none;border:1px solid var(--line);border-radius:13px;background:color-mix(in srgb,var(--panel) 94%,transparent)}
 html[data-theme] body .dock[hidden],html[data-theme] body .dock button[hidden]{display:none}
 html[data-theme] body .dock button{box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;gap:0;width:36px;min-width:36px;height:36px;min-height:36px;margin:0;padding:0;border:0!important;border-radius:9px;background:transparent!important;color:var(--ink)!important;font-size:0;box-shadow:none!important}
 html[data-theme] body .dock button:hover{background:var(--paper)!important}
@@ -350,22 +352,58 @@ html[data-theme] body .dock button:not(:focus-visible){outline:0!important}
 html body .dock button::before{content:"";flex:none;width:21px;height:21px;background:currentColor;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
 .dockTip{position:absolute;z-index:5;left:62px;transform:translateY(-50%);padding:6px 10px;border-radius:8px;background:#0d1a1ef2;color:#fff4db;font:500 13px/1.2 system-ui;white-space:nowrap;pointer-events:none}
 .dockTip[hidden]{display:none}
+/* Datos del visor: arriba a la izquierda lo que cambia; el resto, en una ficha que abre la (i). */
+.corner{position:absolute;z-index:3;top:10px;left:10px;box-sizing:border-box;max-width:calc(100% - 72px);margin:0;padding:4px 10px;border-radius:9px;background:#0d1a1e8c;color:#f2eadd;font:400 13px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none}
+.corner::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:#ecbc62;box-shadow:0 0 12px #ecbc62}
+.corner[hidden],.cornerPanel[hidden]{display:none}
+html[data-theme] body .cornerInfo{position:absolute;z-index:6;top:10px;right:20px;box-sizing:border-box;display:block;width:28px;min-width:28px;height:27px;min-height:27px;margin:0;padding:0;border:0!important;border-radius:9px;background:#0d1a1e8c!important;color:#f2eadd!important;font:400 14px/27px system-ui,sans-serif;text-align:center;box-shadow:none!important}
+/* La letra es pequeña, pero se pulsa en 44 px. */
+.cornerInfo::after{content:"";position:absolute;inset:-9px -8px}
+html[data-theme] body .cornerInfo:is(:hover,[aria-expanded=true]){background:#0d1a1ed0!important}
+.cornerPanel{position:absolute;z-index:5;top:10px;right:62px;box-sizing:border-box;width:222px;max-height:calc(100% - 20px);overflow:hidden auto;scrollbar-width:thin;padding:7px 12px 9px;border-radius:9px;background:#0d1a1eb8;backdrop-filter:blur(5px);color:#f2eadd;font:400 13px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:left}
+.cornerPanel.cornerPanel b{display:block;margin:7px 0 1px;color:inherit;font-weight:400;opacity:.62}.cornerPanel.cornerPanel b:first-child{margin-top:0}
+.cornerPanel p{display:flex;justify-content:space-between;gap:12px;margin:0;padding:1px 0;font:inherit;color:inherit}
+.cornerPanel p span+span{text-align:right}
+@media(max-width:480px){.corner{top:6px;left:6px;max-width:calc(100% - 58px);padding:3px 8px;font-size:11px}html[data-theme] body .cornerInfo{top:6px;right:10px;width:26px;min-width:26px;height:22px;min-height:22px;font-size:12px;line-height:22px}.cornerPanel{top:34px;right:48px;width:190px;max-height:calc(100% - 40px);padding:5px 9px 6px;font-size:11px}.cornerPanel.cornerPanel b{margin-top:4px}}
 @media(max-width:480px){html[data-theme] body .dock{left:6px;padding:3px}.dockTip{left:54px}}
-/* Visor con las esquinas redondeadas en todos los talleres. En modo museo ocupa la pantalla entera. */
-html body:not(.museum) :is(#viewport,#stage .view),html body .visual #stage{margin:0;border-radius:12px;overflow:hidden}
+/* Visor con las esquinas redondeadas en todos los talleres. */
+html:root body :is(#viewport,#stage .view),html body .visual #stage{margin:0;border-radius:12px;overflow:hidden}
 /* La vista 3D va en su propia tarjeta y los mandos en otra, igual en los cinco talleres. */
-html[data-theme] body:not(.museum) .splitCards.splitCards{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none;overflow:visible!important}
+html:root[data-theme] body .splitCards.splitCards{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none;overflow:visible!important}
 html[data-theme] body article:has(>.splitCards){background:transparent!important}
-html[data-theme] body:not(.museum) :is(.visorCard,.underCard){box-sizing:border-box;border:1px solid var(--line);border-radius:16px;background:var(--panel)!important}
-html[data-theme] body:not(.museum) .visorCard{margin:0 0 12px;padding:7px}
-html[data-theme] body:not(.museum) .underCard{overflow:hidden}
+html:root[data-theme] body :is(.visorCard,.underCard){box-sizing:border-box;border:1px solid var(--line);border-radius:16px;background:var(--panel)!important}
+html:root[data-theme] body .visorCard{margin:0 0 12px;padding:7px}
+html:root[data-theme] body .underCard{overflow:hidden}
 html body .underCard>:first-child{border-top:0}
+html.pageHeld{overflow:hidden!important;padding-right:var(--bar,0px)}
+.wheelTip{position:absolute;z-index:20;display:flex;align-items:center;gap:7px;padding:6px 11px 6px 9px;border-radius:9px;background:rgba(13,26,30,.82);color:#f2eadd;font:500 13px/1.4 system-ui;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s}
+.wheelTip.on{opacity:1}.wheelTip svg{width:17px;height:17px;flex:none;color:#ecbc62}
+@media(prefers-reduced-motion:reduce){.wheelTip{transition:none}}
 html body .visorCard .visorHint{margin:2px 0;padding:0 8px;color:var(--muted);font-size:13px;line-height:19px}
 html body .visorCard:has(#scene[hidden]) .visorHint{visibility:hidden}
 html body .visorCard:has(>#stage[hidden]),html body .underCard:not(:has(>:not([hidden],:empty))){display:none}
-html body.museum :is(.visorCard,.underCard){display:contents}html body.museum .visorHint{display:none}
-@media(max-width:600px){html[data-theme] body:not(.museum) .visorCard{padding:4px}html body .visorCard .visorHint{font-size:12px;padding:0 6px}}
+@media(max-width:600px){html:root[data-theme] body .visorCard{padding:4px}html body .visorCard .visorHint{font-size:12px;padding:0 6px}}
 html body #stage .toolbar{background:transparent!important}
+/* Vista maximizada: el visor llena la ventana y la simulación completa queda debajo. */
+html.maxed,html.maxed body{overflow:hidden!important}html.maxed [inert]{visibility:hidden!important}
+html:root[data-theme] body .maxBox.maxBox{position:fixed!important;inset:0!important;z-index:1000;box-sizing:border-box;display:flex!important;flex-direction:column;gap:10px;width:100%!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))!important;border-radius:0!important;background:var(--paper)!important;overflow:hidden auto!important;overscroll-behavior:contain}
+html body .maxBox>.splitCards{display:contents!important}
+html:root[data-theme] body .maxBox .visorCard.visorCard{flex:1 0 0;min-height:max(47dvh,min(300px,100dvh - 100px));position:sticky;top:0;z-index:2;box-shadow:0 0 0 10px var(--paper);display:flex;flex-direction:column;margin:0;padding:5px}
+/* El visor llena lo que sobra. Si no cabe todo, queda fijo arriba con sitio para sus mandos y se desplaza lo de abajo. */
+/* La altura elegida con el tirador va en línea y con !important: en el visor la anula flex-basis y en el lienzo, los límites. */
+html body .maxBox .visorCard>.maxView.maxView{flex:1 1 0;min-height:0!important;max-height:none;width:100%}
+html body .maxBox .maxView>canvas:first-of-type{position:absolute;inset:0;width:100%!important;min-height:100%!important;max-height:100%!important}
+html body .maxBox :is(.sizer,.visorHint,#history,aside.zone){display:none!important}
+html:root[data-theme] body .maxBox :is(.underCard,.underCard~*,.splitCards~*,.visorCard~section){flex:none;margin:0!important}
+/* En pantallas anchas la gráfica del día va al lado de los mandos, y todo cabe sin desplazarse. */
+@media(min-width:1100px){html body .maxBox .pad:has(>#quality){display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:26px;align-items:start}html body .maxBox .pad>*{grid-column:1;min-width:0}html body .maxBox .pad>#quality{grid-column:2;grid-row:1/span 7;margin:0;padding:0;border:0}}
+/* Con poca altura, como en un móvil apaisado, los mandos se juntan para que quepan todos. */
+@media(max-height:480px){html body .maxBox :is(#stage .toolbar,#tools3d,#lens,#stage .row){gap:3px}html body .maxBox :is(#stage .toolbar,#tools3d,#lens,#stage .row) button{height:36px;min-height:36px}}
+/* SunRing tiene siete mandos: en un visor bajo se estrechan para no tapar la (i). */
+@media(max-height:480px),(max-width:600px) and (max-height:740px){html body #stage .toolbar:has(>:nth-child(7)){gap:2px!important}html body #stage .toolbar:has(>:nth-child(7)) button{height:32px!important;min-height:32px!important}}
+@media(max-height:480px){html body .maxBox #stage:not(.flat) .toolbar:has(>:nth-child(7)){margin-top:17px}}
+#maximize svg{width:20px;height:20px;display:block}
+@media(prefers-reduced-motion:no-preference){.maxBox{animation:maxIn .2s ease-out}@keyframes maxIn{from{opacity:.3}}}
 /* Las horas usan la letra de la interfaz y cifras del mismo ancho, para que no bailen al simular. */
 html body output{font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums}
 html body output.readout{font:500 clamp(24px,2.3vw,32px)/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
@@ -396,16 +434,51 @@ const icons={
  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
  aim:'<circle cx="12" cy="17" r="4"/><circle cx="12" cy="17" r=".8"/><path d="M20 3l-6.5 10M13 9.5v4l4-1"/>',
  source:'<path d="M9 18h6M10 21h4M8.5 15a6 6 0 1 1 7 0v1.5h-7z"/>',
- orbit:'<ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-25 12 12)"/><circle cx="12" cy="12" r="2.5"/>',
- museum:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'
+ orbit:'<ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-25 12 12)"/><circle cx="12" cy="12" r="2.5"/>'
 };
+// Con ⌘ en Mac, porque allí Ctrl + ruleta puede ser el zoom del sistema.
+const zoomKey=/Mac/.test(navigator.platform)?'⌘':'Ctrl';
+// La ruleta sola desplaza la página; sobre un visor se recuerda un momento cómo ampliar.
+let wheelTip,wheelTimer;
+document.addEventListener('solarwheel',e=>{
+ if(!wheelTip){
+  wheelTip=document.createElement('div');wheelTip.className='wheelTip';wheelTip.setAttribute('aria-hidden','true');
+  wheelTip.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 21.5 20h-19zM12 10v4.5M12 17.2v.1"/></svg>';
+  wheelTip.append('Usa '+zoomKey+' + ruleta para ampliar');
+ }
+ // Se cuelga de la caja del visor para que se desplace con él y no tape lo de abajo.
+ const home=e.target.offsetParent||document.body,r=e.target.getBoundingClientRect(),o=home.getBoundingClientRect();
+ if(wheelTip.parentElement!==home)home.append(wheelTip);
+ // Esquina inferior derecha de lo que se ve: el visor puede estar a medio desplazar.
+ const pane=e.target.closest('article,dialog')?.getBoundingClientRect().bottom??innerHeight;
+ const w=wheelTip.offsetWidth,h=wheelTip.offsetHeight,top=Math.min(r.bottom,pane,innerHeight)-h-12;
+ let left=r.right-w-12;
+ // Si allí hay botones, se queda a su izquierda.
+ for(const b of home.querySelectorAll('button')){
+  const q=b.getBoundingClientRect();
+  if(q.width&&q.left>r.left+r.width/2&&q.bottom>top-6&&q.top<top+h+6)left=Math.min(left,q.left-w-12);
+ }
+ wheelTip.style.left=Math.max(left,r.left+6)-o.left+home.scrollLeft+'px';wheelTip.style.top=top-o.top+home.scrollTop+'px';
+ wheelTip.classList.add('on');clearTimeout(wheelTimer);wheelTimer=setTimeout(()=>wheelTip.classList.remove('on'),1400);
+});
+// Con un modal abierto la página de detrás no se mueve. Se mide antes la barra de
+// desplazamiento y se guarda su hueco para que nada cambie de anchura.
+function holdPage(){
+ const root=document.documentElement,open=!!document.querySelector('dialog:modal');
+ if(open===root.classList.contains('pageHeld'))return;
+ if(open)root.style.setProperty('--bar',Math.max(0,innerWidth-root.clientWidth)+'px');
+ root.classList.toggle('pageHeld',open);
+}
+new MutationObserver(holdPage).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['open']});
+const zoomHint='Arrastra para girar. Pellizca o usa '+zoomKey+' + ruleta para ampliar.';
 // Dos tarjetas: arriba el visor con su tirador y la ayuda, debajo lo demás.
 // SunDial ya las trae en su página, y allí solo hay que reconocer la primera.
 function separate(box){
- if(box.closest('.visorCard'))return;
+ const own=box.closest('.visorCard');
+ if(own){const text=own.querySelector('.visorHint');if(text)text.textContent=zoomHint;return}
  const outer=box.parentElement,card=document.createElement('div'),under=document.createElement('div'),hint=document.createElement('p');
  card.className='visorCard';under.className='underCard';hint.className='visorHint';
- hint.textContent='Arrastra para girar. Pellizca o usa la rueda para ampliar.';
+ hint.textContent=zoomHint;
  let next=box.nextElementSibling;box.before(card);card.append(box);
  // El tirador puede llegar antes o después; si llega después, se pone tras el visor.
  while(next){const e=next;next=e.nextElementSibling;(e.matches('.sizer')?card:under).append(e)}
@@ -431,11 +504,116 @@ SunIdentity.dock=function(bar,box){
   b.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hide()});
   b.addEventListener('focus',()=>{if(b.matches(':focus-visible'))show(b)});
   b.addEventListener('blur',hide);
-  // Después de la acción, por si cambia el nombre del botón (Museo y Salir).
+  // Después de la acción, por si cambia el nombre del botón.
   b.addEventListener('click',()=>setTimeout(()=>show(b,1400)));
  }
- box.append(bar,tip);separate(box);
+ box.append(bar,tip);separate(box);depth(box);maximize(box);snug(box);
 };
+// En un visor bajo, los mandos de la derecha bajan y se estrechan lo justo para no tapar la (i).
+function snug(box){
+ const column=box.querySelector('#maximize').parentElement,free=42;
+ const put=(e,k,v)=>v===null?e.style.removeProperty(k):e.style.setProperty(k,v,'important');
+ const fit=()=>{
+  const keys=[...column.children],high=box.clientHeight;
+  const lay=(top,gap,size)=>{
+   for(const [k,v] of [['top',top],['transform',top&&'none'],['margin',top&&'0'],['gap',gap]])put(column,k,v);
+   for(const b of keys){put(b,'height',size);put(b,'min-height',size)}
+  };
+  lay(null,null,null);
+  const seen=keys.filter(b=>b.offsetHeight),n=seen.length,tall=column.offsetHeight;
+  if(!high||n<2||seen[1].offsetTop<=seen[0].offsetTop||(column.offsetParent===box&&column.getBoundingClientRect().top-box.getBoundingClientRect().top>=free))return;
+  const room=high-free-6;
+  if(tall<=room)lay(free+'px',null,null);
+  else lay(free+'px','2px',Math.min(40,Math.floor((room-2*(n-1))/n))+'px');
+ };
+ const watch=new ResizeObserver(()=>requestAnimationFrame(fit));
+ watch.observe(box);watch.observe(column);
+}
+// Último mando de la columna derecha: el visor ocupa la ventana, con la simulación debajo.
+// No se mueve ningún elemento de sitio, así que se conservan la hora, la cámara y lo que esté animándose.
+const corners={max:'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',min:'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5'};
+function maximize(box){
+ const column=box.querySelector('#lens,#tools3d,.toolbar,.row'),b=document.createElement('button'),root=document.documentElement;
+ let back=null;
+ b.id='maximize';b.type='button';box.classList.add('maxView');column.append(b);
+ const paint=()=>{
+  const name=back?'Salir de la vista maximizada':'Maximizar la vista 3D';
+  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+corners[back?'min':'max']+'"/></svg>';
+  b.title=name;b.setAttribute('aria-label',name);b.setAttribute('aria-pressed',!!back);
+ };
+ const enter=()=>{
+  const card=box.closest('.visorCard'),host=card.closest('.left')||card.parentElement,still=[],scrolls=[];
+  // Lo que queda tapado no debe recibir el foco. Los diálogos y el aviso de cálculo sí se usan aquí.
+  for(let e=host;e!==document.body;e=e.parentElement){
+   scrolls.push([e.parentElement,e.parentElement.scrollTop]);
+   for(const other of e.parentElement.children)if(other!==e&&!other.inert&&!other.matches('dialog,script,style,#working')){other.inert=true;still.push(other)}
+  }
+  scrolls.push([root,root.scrollTop]);
+  host.classList.add('maxBox');root.classList.add('maxed');
+  // Sin página que desplazar, la ruleta sola amplía el visor.
+  root.dataset.wheel='zoom';
+  back=()=>{host.classList.remove('maxBox');root.classList.remove('maxed');delete root.dataset.wheel;for(const e of still)e.inert=false;for(const [e,y] of scrolls)e.scrollTop=y};
+ };
+ b.onclick=()=>{if(back){back();back=null}else enter();paint()};
+ // Con un diálogo abierto, Escape cierra solo el diálogo.
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&back&&!e.defaultPrevented&&!document.querySelector('dialog[open]')){b.click();b.focus({preventScroll:true})}});
+ paint();
+}
+// Perspectiva de los visores: un solo mando y la misma intensidad en los cinco talleres.
+// La cámara se aleja 3,2 veces el radio que envuelve lo que se ve: lo más cercano se ve
+// como mucho 1,9 veces mayor que lo más lejano. Cada visor se repinta con el evento "perspective".
+const lens='solar.viewer.perspective';let near=true;
+try{near=(localStorage.getItem(lens)??localStorage.getItem('sunring.perspective'))!=='no'}catch{}
+SunIdentity.perspective={
+ get on(){return near},
+ distance:radius=>near?3.2*radius:0,
+ // Algunas vistas son paralelas por definición, como la que se toma desde el Sol.
+ lock(on){const b=document.getElementById('perspective');if(b)b.disabled=on}
+};
+function depth(box){
+ const b=document.createElement('button');b.id='perspective';b.type='button';b.title='Perspectiva';
+ b.setAttribute('aria-label','Perspectiva');b.setAttribute('aria-pressed',near);
+ b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.5h18v17H3ZM9 9h6v6H9ZM3 3.5 9 9M21 3.5 15 9M21 20.5 15 15M3 20.5 9 15"/></svg>';
+ b.onclick=()=>{
+  near=!near;b.setAttribute('aria-pressed',near);
+  try{localStorage.setItem(lens,near?'sí':'no')}catch{}
+  dispatchEvent(new Event('perspective'));
+ };
+ box.querySelector('#lens,#tools3d,.toolbar,.row').append(b);
+}
+// Datos del visor, iguales en los cinco talleres. Devuelve una función:
+// {state:[textos], reading:[[nombre,valor]], setup:[[nombre,valor]]}. La ficha recuerda si estaba abierta.
+SunIdentity.corners=function(box){
+ const make=(tag,name)=>{const e=document.createElement(tag);e.className=name;return e},key='solar.viewer.info';
+ const state=make('p','corner cornerState'),button=make('button','cornerInfo'),panel=make('div','cornerPanel');
+ button.type='button';button.setAttribute('aria-label','Datos del instrumento');button.title='Datos del instrumento';
+ button.textContent='i';
+ panel.setAttribute('role','region');panel.setAttribute('aria-label','Datos del instrumento');
+ box.append(state,button,panel);
+ const open=(on,save=true)=>{panel.hidden=!on;button.setAttribute('aria-expanded',on);if(save)try{localStorage.setItem(key,on?'1':'')}catch{}};
+ let start='';try{start=localStorage.getItem(key)}catch{}
+ // En un móvil la ficha tapa medio reloj: allí empieza cerrada.
+ open(!!start&&innerWidth>700,false);
+ button.onclick=()=>open(panel.hidden);
+ // Que arrastrar o usar la rueda sobre la ficha no mueva el reloj.
+ for(const type of ['pointerdown','wheel','touchstart','dblclick'])for(const e of [button,panel])e.addEventListener(type,v=>v.stopPropagation(),{passive:true});
+ box.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.stopPropagation();open(false);button.focus()}});
+ let last;
+ return d=>{
+  const text=d.state.filter(Boolean).join(' · ');if(state.textContent!==text)state.textContent=text;
+  const groups=[['Lectura',d.reading],['Diseño',d.setup]].map(([t,l])=>[t,(l||[]).filter(Boolean)]).filter(g=>g[1].length);
+  const now=JSON.stringify(groups);if(now===last)return;last=now;
+  panel.replaceChildren(...groups.flatMap(([title,list])=>{
+   const head=make('b','');head.textContent=title;
+   return [head,...list.map(row=>{const p=make('p','');p.append(...row.map(t=>{const e=make('span','');e.textContent=t;return e}));return p})];
+  }));
+ };
+};
+// Cifra con coma, sin decimales inútiles. La precisión baja a segundos cuando no llega al minuto.
+SunIdentity.figure=(n,d=1)=>String(+(+n).toFixed(d)).replace('.',',').replace('-','−');
+SunIdentity.margin=m=>m===null||!Number.isFinite(m)?'sin luz':m<.95?'±'+Math.round(m*60)+' s':'±'+SunIdentity.figure(m,m<10?1:0)+' min';
+SunIdentity.latitude=v=>SunIdentity.figure(Math.abs(v))+'° '+(v<0?'S':'N');
+SunIdentity.day=(day,month)=>+day+' '+'ENE FEB MAR ABR MAY JUN JUL AGO SEP OCT NOV DIC'.split(' ')[month-1];
 const glyph=k=>'<svg aria-hidden="true" viewBox="0 0 60 44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+modes[k][1]+'"/></svg>';
 SunIdentity.glyph=glyph;SunIdentity.about=k=>modes[k]?.[0]||'';
 // Ayuda: {title, art, lead, rows:[[control, texto]], link:[texto, dirección]}.

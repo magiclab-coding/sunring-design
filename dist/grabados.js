@@ -4,7 +4,7 @@
 let laserReady;
 const laserTool=()=>laserReady??=new Promise((ok,no)=>{
  const e=document.createElement('script');
- e.src='laser.js?v=0240';
+ e.src='laser.js?v=0310';
  e.onload=()=>ok(globalThis.sunLaserZip);
  e.onerror=()=>{laserReady=null;no(Error('Archivos para láser no disponibles'))};
  document.head.append(e);
@@ -31,13 +31,16 @@ function laserBands(p,key){
 function laserSheets(p,s){
  return Object.keys(s.art).map(key=>{
    const svg=s.art[key],[w,h]=dimensions(svg),{radius,collar}=mount(p,key),bands=laserBands(p,key);
-   const [top,end]=[bands[0][0],bands.at(-1)[1]],tall=roundMM(end-top),size='Ø '+(2*radius).toFixed(2).replace('.',',')+' mm';
+   const [top,end]=[bands[0][0],bands.at(-1)[1]],tall=roundMM(end-top),size='Ø '+real(p,2*radius).toFixed(2).replace('.',',')+' mm';
    const edges=bands.map(([a,b])=>`<rect y="${a}" width="${w}" height="${b-a}"/>`).join('');
    // El cierre repite los trazos que lo cruzan: se recorta para no grabarlos dos veces.
-   const sheet=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${tall}mm" viewBox="0 ${top} ${w} ${tall}">`+
+   // Un anillo grande se amplía aquí a su medida: el convertidor toma el viewBox como milímetros.
+   const f=p.scale||1,grow=f!==1,W=roundMM(w*f),H=roundMM(tall*f);
+   const sheet=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${H}mm" viewBox="0 ${grow?0:top} ${W} ${H}">`+
+     (grow?`<g transform="scale(${f}) translate(0 ${-top})">`:'')+
      `<clipPath id="lamina"><rect y="${top}" width="${w}" height="${tall}"/></clipPath><g clip-path="url(#lamina)">`+
      `<g fill="none" stroke="#0000ff" stroke-width=".05" data-capa="referencia">${edges}${tooling(p,key,w,h).holes}</g>`+
-     insideSvg(plainStyles(svg))+'</g></svg>';
+     insideSvg(plainStyles(svg))+'</g>'+(grow?'</g>':'')+'</svg>';
    const note=key==='interior'?'Cara interior de '+size+', vista desde dentro. Necesita un láser que alcance el interior del anillo.':
      collar?'Exterior del collar, de '+size+'. Sirve con eje rotatorio. El agujero sale donde queda en la fecha elegida: haz coincidir con él el del collar.':
      'Exterior de un cilindro de '+size+'. Sirve con eje rotatorio, con el giro en horizontal.'+(bands.length>1?' Graba los aros montados, o por separado con el borde azul de cada uno.':'');

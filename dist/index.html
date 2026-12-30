@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#111719">
   <link rel="icon" href="sun.svg"><title>SunRing · Taller solar</title>
-  <link rel="stylesheet" href="style.css?v=0240">
+  <link rel="stylesheet" href="style.css?v=0310">
 </head>
 <body>
 
-<header><a id="brand" href="/sunmagic/">SunMagic</a><div class="actions"><a id="help" href="guia.html">Manual</a><button class="primary" id="export">Exportar</button></div></header><nav></nav><h1></h1><script src="identity.js?v=0240"></script><script>SunIdentity.mount("ring")</script>
+<header><a id="brand" href="/sunmagic/">SunMagic</a><div class="actions"><a id="help" href="guia.html">Manual</a><button class="primary" id="export">Exportar</button></div></header><nav></nav><h1></h1><script src="identity.js?v=0310"></script><script>SunIdentity.mount("ring")</script>
 <main>
   <div class="workspace">
     <div class="left">
@@ -18,7 +18,7 @@
         <div id="stage">
           <canvas id="canvas" aria-label="Anillo solar. Arrastra para girar y pellizca para ampliar."></canvas>
           <div class="proof"><div class="sheet"><div id="patternview"></div></div><div id="detail" aria-label="Detalle vertical"></div></div>
-          <div class="topline"><span id="badge"></span><span id="dim"></span></div>
+          <svg id="rose" viewBox="-36 -36 72 72" fill="none" role="img" aria-label="Rosa de los vientos: orientación del anillo"></svg>
           <div class="toolbar">
             <button id="plus" aria-label="Acercar">+</button><button id="minus" aria-label="Alejar">−</button>
             <button id="reset" aria-label="Restablecer vista" title="Restablecer vista">↺</button>
@@ -28,7 +28,7 @@
         </div>
         <div id="motion"></div>
         <section id="patterns" hidden>
-          <div class="patternhead"><h2>Grabado</h2><label><input id="flourish" type="checkbox"> Florituras</label><label><input id="guides" type="checkbox" checked> Mecanizados</label><label><input id="grid" type="checkbox"> Retícula 5 mm</label></div>
+          <div class="patternhead"><h2>Grabado</h2><label><input id="flourish" type="checkbox"> Florituras</label><label><input id="guides" type="checkbox" checked> Mecanizados</label><label><input id="grid" type="checkbox"> <span id="gridLabel">Retícula 5 mm</span></label></div>
           <div id="faces"></div>
           <div class="alignment">
             <button id="grip" aria-pressed="false">✥ Arrastrar grabado</button>
@@ -53,6 +53,7 @@
       </section>
       <section class="panel simulation">
         <div class="simtitle"><h2>Simulación solar</h2><label><input type="checkbox" id="rays" checked> <span id="lightLabel">Mostrar rayo</span></label></div>
+        <div id="calendars" role="group" aria-label="Posición simulada" hidden><button data-face="A"></button><button data-face="B"></button></div>
         <div class="date">
           <label>Mes<select id="month"></select></label><label>Día<select id="day"></select></label>
           <label class="clock">Hora solar <output id="time" class="readout"></output><input id="hour" type="range" min="0" max="1439" step="1"></label>
@@ -65,7 +66,7 @@
   </div>
 </main>
 <dialog id="dialog"><form method="dialog"><button class="close" aria-label="Cerrar">×</button></form><h2>Exportar diseño</h2><div id="outputs"></div></dialog>
-<script src="geometry.js?v=0233"></script><script src="engraving.js?v=0233"></script><script src="solar.js?v=0233"></script>
-<script src="cad.js?v=0233"></script><script src="camera.js?v=090"></script><script src="visor.js?v=0233"></script><script src="metal.js?v=0233"></script>
-<script src="layout.js?v=0233"></script><script src="artwork.js?v=0233"></script><script src="grabados.js?v=0240"></script><script src="editor.js?v=0240"></script><script src="atlas.js"></script><script src="station.js?v=0233"></script><script src="ui.js?v=0233"></script>
-<script src="/sunmagic/tools.js?v=0240"></script></body></html>
+<script src="geometry.js?v=0310"></script><script src="engraving.js?v=0310"></script><script src="solar.js?v=0310"></script>
+<script src="cad.js?v=0310"></script><script src="camera.js?v=0310"></script><script src="rose.js?v=0310"></script><script src="visor.js?v=0310"></script><script src="metal.js?v=0310"></script>
+<script src="layout.js?v=0310"></script><script src="artwork.js?v=0310"></script><script src="grabados.js?v=0310"></script><script src="editor.js?v=0310"></script><script src="atlas.js"></script><script src="station.js?v=0310"></script><script src="ui.js?v=0310"></script>
+<script src="/sunmagic/tools.js?v=0310"></script></body></html>

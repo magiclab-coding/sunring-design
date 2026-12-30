@@ -1,7 +1,8 @@
 'use strict';
 const surfaces={interior:'Interior',exterior:'Exterior',collarA:'Collar A',collarB:'Collar B'};
 const dimensions=svg=>svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)/).slice(1).map(Number);
-function validatedSvg(source,base,key){
+// ratio: milímetros reales por cada milímetro del dibujo. Solo cuenta en un archivo que llega de fuera.
+function validatedSvg(source,base,key,ratio=1){
  const fail=msg=>{throw Error(msg)};
  if(/<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(source))fail('El SVG contiene referencias externas.');
  const doc=new DOMParser().parseFromString(source,'image/svg+xml'),root=doc.documentElement;
@@ -13,9 +14,9 @@ function validatedSvg(source,base,key){
  const pageW=layered?w+8:w,pageH=layered?h+9:h;
  function mm(attr){
    const m=(root.getAttribute(attr)||'').match(/^([\d.]+)(mm|px|cm|in|pt)?$/);
-   return m?Number(m[1])*({mm:1,cm:10,in:25.4,pt:25.4/72}[m[2]]||25.4/96):NaN;
+   return m?Number(m[1])*({mm:1,cm:10,in:25.4,pt:25.4/72}[m[2]]||25.4/96)/ratio:NaN;
  }
- if(!(W>0&&H>0&&Math.abs(W/H*pageH-pageW)<.03&&Math.abs(mm('width')-pageW)<.03&&Math.abs(mm('height')-pageH)<.03))fail('Conserva la página de '+w+' × '+h+' mm y su viewBox.');
+ if(!(W>0&&H>0&&Math.abs(W/H*pageH-pageW)<.03&&Math.abs(mm('width')-pageW)<.03&&Math.abs(mm('height')-pageH)<.03))fail('Conserva la página de '+[w,h].map(v=>+(v*ratio).toFixed(2)).join(' × ')+' mm y su viewBox.');
  root.querySelectorAll('metadata,title,desc,namedview').forEach(n=>n.remove());
  const allow=new Set('g path line polyline polygon rect circle ellipse text tspan defs clipPath'.split(' '));
  const attr=new Set('transform d points x y dx dy x1 x2 y1 y2 r cx cy rx ry width height fill fill-rule fill-opacity stroke stroke-width stroke-linecap stroke-linejoin stroke-dasharray stroke-dashoffset stroke-miterlimit stroke-opacity opacity font-family font-weight font-style font-size text-anchor textLength lengthAdjust dominant-baseline letter-spacing word-spacing style display visibility vector-effect paint-order'.split(' '));
@@ -38,7 +39,8 @@ function validatedSvg(source,base,key){
 const edits={};
 function signature(p){return JSON.stringify([p.mode,p.w,p.d,p.t,p.angle,p.lat,p.lon,p.place,...(p.mode==='movil2'?[p.latB,p.lonB,p.placeB]:[]),p.hook,p.shape,p.ap,p.g,p.clearance,p.gnomon,
  // Un dibujo guardado antes de los tres aros registraba los collares en otro sitio.
- ...(p.mode==='movil2'&&ringGeometry(p).separator?['tres-aros',...(ringGeometry(p).bothSides?[]:['un-lado'])]:p.mode==='movil2'&&ringGeometry(p).bothSides?['dos-lados']:[])])}
+ ...(p.mode==='movil2'&&ringGeometry(p).separator?['tres-aros',...(ringGeometry(p).bothSides?[]:['un-lado'])]:p.mode==='movil2'&&ringGeometry(p).bothSides?['dos-lados']:[]),
+ ...(p.mode==='movil2'&&p.collars==='medida'?[ringGeometry(p).separator]:[])])}
 function artKey(p,k){return 'sunring-art-1-'+p.mode+'-'+k}
 function edit(p,k){
  const id=artKey(p,k);
@@ -66,8 +68,9 @@ function sheetPreview(p,s,k,grid,rays){
  let img=`<image width="${w}" height="${h}" href="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}"/>`;
  if(grid){
    let path='';
-   for(let x=5;x<w;x+=5)path+=`M${x} 0v${h}`;
-   for(let y=5;y<h;y+=5)path+=`M0 ${y}h${w}`;
+   const step=5*ruleStep(p)/(p.scale||1);
+   for(let x=step;x<w;x+=step)path+=`M${x} 0v${h}`;
+   for(let y=step;y<h;y+=step)path+=`M0 ${y}h${w}`;
    img=`<path stroke="#b7c9cb" stroke-width=".046" d="${path}"/>`+img;
  }
  if(k===(fixed?'interior':'exterior'))img+=s.mark;
@@ -97,7 +100,7 @@ function gestures(view){
    const r=view.getBoundingClientRect(),next=Math.max(1,Math.min(18,z*f)),a=X-r.left-r.width/2,b=Y-r.top-r.height/2;
    x=a+(x-a)*next/z;y=b+(y-b)*next/z;z=next;if(z===1)x=y=0;apply();
  }
- view.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.0018),e.clientX,e.clientY)};
+ view.onwheel=e=>{if(!solarWheel(e))return;e.preventDefault();scale(Math.exp(-e.deltaY*.0018),e.clientX,e.clientY)};
  view.onpointerdown=e=>{pts.set(e.pointerId,e);view.setPointerCapture(e.pointerId);
    if(pts.size===1&&Date.now()-last<290)scale(z===1?3:1/z,e.clientX,e.clientY);last=pts.size===1?Date.now():0};
  view.onpointermove=e=>{const prev=pts.get(e.pointerId);if(!prev)return;
