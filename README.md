@@ -1,6 +1,6 @@
 **Español** · [English](README.en.md)
 
-# SunRing Design · 0.21.0
+# SunRing Design · 0.22.0
 
 Arrastra para girar, usa Ctrl + ruleta (⌘ + ruleta en Mac) para ampliar y el botón central o la mano para desplazar. La ruleta sola desplaza la página. En pantallas táctiles, desliza en vertical para recorrer la página, empieza en horizontal o mantén pulsado para girar, y usa dos dedos para desplazar y ampliar. El doble toque recupera la vista inicial.
 

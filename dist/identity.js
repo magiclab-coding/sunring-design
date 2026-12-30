@@ -36,7 +36,6 @@ SunLang.words=(all=>(k,v)=>(all[SunLang.lang][k]??all.es[k]).replace(/\{(\d+)\}/
 "fijo":"Fijo",
 "movil":"Móvil",
 "doble":"Doble",
-"pedestal":"Pedestal",
 "automatico":"Automático",
 "claro":"Claro",
 "oscuro":"Oscuro",
@@ -71,7 +70,6 @@ SunLang.words=(all=>(k,v)=>(all[SunLang.lang][k]??all.es[k]).replace(/\{(\d+)\}/
 "horas-y-estaciones-sobre-una":"Horas y estaciones sobre una pared.",
 "un-rayo-refractado-cruza-un":"Un rayo refractado cruza un bloque transparente.",
 "tu-propia-sombra-da-la":"Tu propia sombra da la hora en el suelo.",
-"anillo-inclinado-sobre-una-base":"Anillo grande sobre una base fija, con escalas de mañana y tarde y hasta siete ciudades.",
 "dos-caras-de-lectura-para":"Dos caras de lectura para dos ubicaciones. Elige la cara que corresponde.",
 "ctrl":"Ctrl",
 "usa-ruleta-para-ampliar":"Usa {0} + ruleta para ampliar",
@@ -118,11 +116,12 @@ SunLang.words=(all=>(k,v)=>(all[SunLang.lang][k]??all.es[k]).replace(/\{(\d+)\}/
 "cerrar-aviso":"Cerrar aviso",
 "el-enlace-no-contiene-un":"El enlace no contiene un diseño válido. Se conserva el tuyo.",
 "elige-modalidad":"{0} · Elige modalidad",
-"modo":"Modo · {0}"},"en":{"personalizado":"Custom",
+"modo":"Modo · {0}",
+"pedestal":"Pedestal",
+"anillo-inclinado-sobre-una-base":"Anillo grande sobre una base fija o giratoria, con escalas de mañana y tarde y hasta siete ciudades."},"en":{"personalizado":"Custom",
 "fijo":"Fixed",
 "movil":"Moving",
 "doble":"Double",
-"pedestal":"Pedestal",
 "automatico":"Automatic",
 "claro":"Light",
 "oscuro":"Dark",
@@ -157,7 +156,6 @@ SunLang.words=(all=>(k,v)=>(all[SunLang.lang][k]??all.es[k]).replace(/\{(\d+)\}/
 "horas-y-estaciones-sobre-una":"Hours and seasons on a wall.",
 "un-rayo-refractado-cruza-un":"A refracted ray crosses a transparent block.",
 "tu-propia-sombra-da-la":"Your own shadow tells the time on the ground.",
-"anillo-inclinado-sobre-una-base":"Large ring on a fixed base, with morning and afternoon scales and up to seven cities.",
 "dos-caras-de-lectura-para":"Two reading faces for two locations. Choose the matching face.",
 "ctrl":"Ctrl",
 "usa-ruleta-para-ampliar":"Use {0} + wheel to zoom",
@@ -204,7 +202,9 @@ SunLang.words=(all=>(k,v)=>(all[SunLang.lang][k]??all.es[k]).replace(/\{(\d+)\}/
 "cerrar-aviso":"Close notice",
 "el-enlace-no-contiene-un":"The link does not contain a valid design. Yours is kept.",
 "elige-modalidad":"{0} · Choose a mode",
-"modo":"Mode · {0}"}});
+"modo":"Mode · {0}",
+"pedestal":"Pedestal",
+"anillo-inclinado-sobre-una-base":"Large ring on a fixed or rotating base, with morning and afternoon scales and up to seven cities."}});
 // Fin de los textos.
 (()=>{
 const tx=SunLang.words;
