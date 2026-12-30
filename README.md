@@ -22,6 +22,10 @@ Apoyar la cadena en las dos muescas de los cantos. El móvil simple reserva el 3
 
 La boca del avellanado es redonda sobre la superficie curva. Una broca cónica la dejaría ovalada, así que pide fresado CNC o impresión. En paredes muy gruesas pasa poco a poco al cono recto.
 
+### Ángulo base
+
+«Automático» calcula la altura del orificio para la latitud del lugar: la mitad de la mayor altura del Sol en el fijo y un 21 % en los móviles. En el doble usa la ciudad A. Escribir un ángulo a mano lo desmarca. Los diseños anteriores conservan el suyo.
+
 ### Escala interior
 
 - **Orden de los meses:** «De enero a diciembre» da una fila a cada día. «Ida y vuelta» va de un solsticio al otro y vuelve, con dos fechas por fila. «Automático» usa la primera cuando caben los doce nombres, desde unos 17 mm de ancho en el fijo y el móvil simple.

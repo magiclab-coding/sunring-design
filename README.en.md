@@ -22,6 +22,10 @@ Rest the chain in the two notches of the edges. The single moving model reserves
 
 The mouth of the countersink is round on the curved surface. A conical drill would leave it oval, so it needs CNC milling or printing. In very thick walls it gradually turns into the straight cone.
 
+### Base angle
+
+“Automatic” calculates the height of the hole for the latitude of the place: half of the greatest altitude of the Sun on the fixed model and 21 % on the moving ones. The double model uses city A. Typing an angle by hand unticks it. Earlier designs keep theirs.
+
 ### Inner scale
 
 - **Month order:** “January to December” gives each day its own row. “Back and forth” runs from one solstice to the other and returns, with two dates per row. “Automatic” uses the first one when the twelve names fit, from about 17 mm wide on the fixed and single moving models.

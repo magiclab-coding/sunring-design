@@ -47,7 +47,7 @@ SunText.add(
  "en-los-extremos": "On the end rings",
  "a-un-lado-del-collar": "On one side of the collar",
  "lugar-de-uso": "Place of use",
- "calcular-angulo-para-esta-latitud": "Calculate angle for this latitude",
+ "se-calcula-para-la-latitud": "Calculated for the latitude of the place. On the double model, for city A.",
  "mapa-y-ciudades-de-geonames": "Map and cities from GeoNames and Natural Earth. After selecting a point, enter its elevation. The latitude determines the curves. The longitude is used to convert to UTC. The elevation is recorded as site data; the calculation uses a geometric horizon.",
  "impacto-a": "Light spot at {0}°",
  "sin-lectura-util": "No usable reading",

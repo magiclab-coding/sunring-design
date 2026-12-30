@@ -60,6 +60,7 @@ label select,label input:not([type=checkbox],[type=range]){display:block;width:1
 #rose text{fill:#d5dccb;font:500 11px system-ui;text-anchor:middle;dominant-baseline:central}#rose .north{fill:#f0c674;font-weight:700}
 #calendars{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:13px}#calendars[hidden]{display:none}
 #calendars button{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fields>.tick{display:flex;align-items:center;gap:6px;height:42px}
 /* Dos mitades iguales: la fecha y la hora, cada una con su deslizador debajo. */
 .date{display:grid;grid-template-columns:1fr 1fr;gap:14px 40px}
 .half{display:grid;grid-row:span 2;grid-template-rows:subgrid;min-width:0}.half input[type=range]{display:block;width:100%;margin:0}.half>label{font-size:0;line-height:0}
