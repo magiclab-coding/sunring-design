@@ -28,6 +28,9 @@ with sync_playwright() as pw:
         page.wait_for_function("v=>[p.d,p.w,p.t].every((x,i)=>Math.abs(real(p,x)-v[i])<.01)", arg=[d, w, t])
         page.wait_for_timeout(120)
 
+    # Se puede escribir una medida tras otra sin esperar al dibujo.
+    assert page.evaluate("""()=>{const put=(k,v)=>{const el=document.querySelector(`[data-key=${k}]`);el.value=v;for(const t of ['input','change'])el.dispatchEvent(new Event(t,{bubbles:true}))};
+      put('d',1000);put('w',2000);put('t',300);return [p.d,p.w,p.t].map(v=>real(p,v)).join()}""") == "1000,2000,300"
     # Los tamaños de siempre se calculan igual que antes: escala 1.
     for d, w, t in ((20, 10, 1), (24, 14, 2), (120, 40, 5)):
         size(d, w, t)

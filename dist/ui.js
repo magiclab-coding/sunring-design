@@ -38,6 +38,8 @@ function syncLengths(){
 function setLength(key,value){
  if(key in ringLimits)resizeRing(p,key,value);
  else{p[key]=+(value/(p.scale||1)).toFixed(6);if(key==='middle')p.collars='medida'}
+ // Los topes de las demás casillas cambian ya, sin esperar al dibujo: la siguiente se puede escribir enseguida.
+ syncLengths();
 }
 function num(key,label,min,max,step=1){if(key in lengths)[min,max]=span(key);return '<label>'+label+'<input data-key="'+key+'" type="number" min="'+min+'" max="'+max+'" step="'+step+'" value="'+(key in lengths?shown(key):p[key])+'" required></label>'}
 function select(key,label,choices){return '<label>'+label+'<select data-key="'+key+'">'+Object.entries(choices).map(([v,n])=>'<option value="'+v+'" '+(p[key]===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'}
