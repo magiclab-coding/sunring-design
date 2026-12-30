@@ -89,6 +89,15 @@ globalThis.solarFrame = function (width, height, boxWidth, boxHeight, margin = 1
   return Math.max(1, boxHeight, boxWidth * height / Math.max(1, width)) * margin;
 };
 
+// Decide si un giro de rueda amplía el modelo o desplaza la página. Con
+// data-wheel="zoom" en <html> no hay página que desplazar y basta la rueda sola.
+// Cuando no amplía, avisa con «solarwheel» para que la interfaz explique la tecla.
+globalThis.solarWheel = function (e) {
+  if(e.ctrlKey||e.metaKey||document.documentElement?.dataset.wheel==="zoom")return true;
+  if(e.deltaY)e.currentTarget.dispatchEvent(new CustomEvent("solarwheel",{bubbles:true}));
+  return false;
+};
+
 globalThis.solarCamera = function (canvas, state, render, {
   min=.32, max=8, low=-1.5, high=1.5, joint, home, begin, drag, finish,
   interrupt, pan=true, anchor, direction=1
@@ -210,6 +219,9 @@ globalThis.solarCamera = function (canvas, state, render, {
     render();
   }
   canvas.addEventListener("wheel",e=>{
+    // Sin Ctrl (o ⌘) la rueda es de la página: capturarla aquí dejaba atrapado el
+    // desplazamiento. El pellizco del panel táctil ya llega con ctrlKey activo.
+    if(!solarWheel(e))return;
     e.preventDefault();
     if(fingers.size)return;
     interrupt?.();
