@@ -360,6 +360,9 @@ html:root[data-theme] body .maxBox :is(.underCard,.underCard~*,.splitCards~*,.vi
 @media(min-width:1100px){html body .maxBox .pad:has(>#quality){display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:26px;align-items:start}html body .maxBox .pad>*{grid-column:1;min-width:0}html body .maxBox .pad>#quality{grid-column:2;grid-row:1/span 7;margin:0;padding:0;border:0}}
 /* Con poca altura, como en un móvil apaisado, los mandos se juntan para que quepan todos. */
 @media(max-height:480px){html body .maxBox :is(#stage .toolbar,#tools3d,#lens,#stage .row){gap:3px}html body .maxBox :is(#stage .toolbar,#tools3d,#lens,#stage .row) button{height:36px;min-height:36px}}
+/* SunRing tiene siete mandos: en un visor bajo se estrechan para no tapar la (i). */
+@media(max-height:480px),(max-width:600px) and (max-height:740px){html body #stage .toolbar:has(>:nth-child(7)){gap:2px!important}html body #stage .toolbar:has(>:nth-child(7)) button{height:32px!important;min-height:32px!important}}
+@media(max-height:480px){html body .maxBox #stage:not(.flat) .toolbar:has(>:nth-child(7)){margin-top:17px}}
 #maximize svg{width:20px;height:20px;display:block}
 @media(prefers-reduced-motion:no-preference){.maxBox{animation:maxIn .2s ease-out}@keyframes maxIn{from{opacity:.3}}}
 /* Las horas usan la letra de la interfaz y cifras del mismo ancho, para que no bailen al simular. */
