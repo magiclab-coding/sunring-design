@@ -468,8 +468,28 @@ SunIdentity.dock=function(bar,box){
   // Después de la acción, por si cambia el nombre del botón.
   b.addEventListener('click',()=>setTimeout(()=>show(b,1400)));
  }
- box.append(bar,tip);separate(box);depth(box);maximize(box);
+ box.append(bar,tip);separate(box);depth(box);maximize(box);snug(box);
 };
+// En un visor bajo, los mandos de la derecha bajan y se estrechan lo justo para no tapar la (i).
+function snug(box){
+ const column=box.querySelector('#maximize').parentElement,free=42;
+ const put=(e,k,v)=>v===null?e.style.removeProperty(k):e.style.setProperty(k,v,'important');
+ const fit=()=>{
+  const keys=[...column.children],high=box.clientHeight;
+  const lay=(top,gap,size)=>{
+   for(const [k,v] of [['top',top],['transform',top&&'none'],['margin',top&&'0'],['gap',gap]])put(column,k,v);
+   for(const b of keys){put(b,'height',size);put(b,'min-height',size)}
+  };
+  lay(null,null,null);
+  const seen=keys.filter(b=>b.offsetHeight),n=seen.length,tall=column.offsetHeight;
+  if(!high||n<2||seen[1].offsetTop<=seen[0].offsetTop||(column.offsetParent===box&&column.getBoundingClientRect().top-box.getBoundingClientRect().top>=free))return;
+  const room=high-free-6;
+  if(tall<=room)lay(free+'px',null,null);
+  else lay(free+'px','2px',Math.min(40,Math.floor((room-2*(n-1))/n))+'px');
+ };
+ const watch=new ResizeObserver(()=>requestAnimationFrame(fit));
+ watch.observe(box);watch.observe(column);
+}
 // Último mando de la columna derecha: el visor ocupa la ventana, con la simulación debajo.
 // No se mueve ningún elemento de sitio, así que se conservan la hora, la cámara y lo que esté animándose.
 const corners={max:'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',min:'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5'};
