@@ -38,6 +38,8 @@ function validatedSvg(source,base,key,ratio=1){
 }
 const edits={};
 function signature(p){return JSON.stringify([p.mode,p.w,p.d,p.t,p.angle,p.lat,p.lon,p.place,...(p.mode==='movil2'?[p.latB,p.lonB,p.placeB]:[]),p.hook,p.shape,p.ap,p.g,p.clearance,p.gnomon,
+ // La gráfica interior cambia de sitio con el orden de los meses y con su ancho.
+ sunringRows(p),
  // Un dibujo guardado antes de los tres aros registraba los collares en otro sitio.
  ...(p.mode==='movil2'&&ringGeometry(p).separator?['tres-aros',...(ringGeometry(p).apart?['extremos']:ringGeometry(p).bothSides?[]:['un-lado'])]:p.mode==='movil2'&&ringGeometry(p).bothSides?['dos-lados']:[]),
  ...(p.mode==='movil2'&&p.collars==='medida'?[ringGeometry(p).separator]:[])])}

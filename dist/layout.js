@@ -185,8 +185,8 @@ function tooling(p,key,w,h){
    for(const face of dual?['A','B']:['A']){
      for(let m=1;m<=12;m++){
        const y=h/2-dayRay({...p,face},dayNumber({month:m,day:15})).targetZ;
-       const start=m>6?w*.5:0;
-       refs+=line(start,y,start+w*.5,y);
+       const straight=sunringRows(p).straight,start=!straight&&m>6?w*.5:0;
+       refs+=line(start,y,straight?w:start+w*.5,y);
      }
    }
  }

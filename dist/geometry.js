@@ -89,6 +89,12 @@ function sunlightEngraving(p){
   return {mouth,flat,mouthZ:base+flat*(mouth-base),start:mouth+.15,end:Math.max(mouth+.28,p.mode==='fijo'?.40*p.w:g.halfBand-.10)};
 }
 
+// Gráfica interior. Cada cara lee en su mitad del doble y en todo el ancho de los demás.
+// La cifra de cada hora va en los extremos de su línea: el resto del ancho es para la gráfica.
+function readingBand(p){
+  const dual=p.mode==='movil2',band=dual?p.w/2:p.w,digit=Math.min(1.38,band*(dual?.095:.08));
+  return {center:dual?p.w/4:0,band,digit,most:band/2-1.66*digit-.2,least:p.mode==='fijo'?.32*p.w:dual?.125*p.w:.25*p.w};
+}
 // Encuadre: radio que envuelve lo que se ve y distancia de la cámara en perspectiva.
 // A 3,2 radios, lo más cercano se ve como mucho 1,9 veces mayor que lo más lejano.
 function ringView(p,gap,near){

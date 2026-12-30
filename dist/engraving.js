@@ -72,7 +72,7 @@ function ringEngravings(p,calculate,angle){
   const inner=engravedSheet(g.inner,w),outer=engravedSheet(g.outer,w);
   const calendarLabels={},marks=[],legends=[],hours=[];
   const coord=(v,pos,neg)=>{const a=Math.round(Math.abs(v)*60);return Math.floor(a/60)+'°'+String(a%60).padStart(2,'0')+'′'+(v<0?neg:pos)};
-  const {mouth}=sunlightEngraving(p);
+  const {mouth}=sunlightEngraving(p),{straight}=sunringRows(p),{digit}=readingBand(p);
   for(const sheet of [inner,outer])for(const y of [0,w]){
     if(p.hook==='muescas')sheet.block(0,y,g.notch+.16,1.42*g.notch+.16);
     else sheet.block(0,y===0?(w-g.span)/4:w-(w-g.span)/4,suspension(p).r+.2,suspension(p).r+.2);
@@ -85,28 +85,35 @@ function ringEngravings(p,calculate,angle){
     const {center:a,half}=sunringWindow(p,face),z=dual?(face==='B'?-1:1)*g.center:0;
     inner.block(boreArc(a,g.inner),w/2-z,g.inner*half*Math.PI/180+.08,g.windowHalf+.1);
   }
+  // Las líneas de las horas se cortan en los mecanizados.
+  const holes=inner.boxes.slice(),free=(x,y)=>!holes.some(b=>x>b[0]&&x<b[2]&&y>b[1]&&y<b[3]);
   for(const [i,face] of faces.entries()){
     const mid=(i+.5)*band,dir=face==='B'?-1:1,zone=[i*band,(i+1)*band];
     let noon;
     for(let halfHour=8;halfHour<=24;halfHour++){
       const h=halfHour/2,whole=halfHour%2===0,valid=[];
-      const start=fixed?1:sunringDate(12,21),count=fixed?144:90;
-      const span=fixed?12:12+sunringDate(6,21)-start;
+      const start=straight?sunringDate(1,1):fixed?1:sunringDate(12,21),count=straight||fixed?144:90;
+      const span=straight?sunringDate(12,31)-start:fixed?12:12+sunringDate(6,21)-start;
       let prev=null;
       for(let j=0;j<=count;j++){
         const m=start+span*j/count,r=calculate(p,m,h,face);
         if(!r.valid){prev=null;continue}
         const x=boreArc(r.hit,g.inner),y=w/2-r.targetZ;
+        if(!free(x,y)){prev=null;continue}
         if(prev&&Math.abs(prev.x-x)<g.inner*.10&&Math.abs(prev.y-y)<w*.05)inner.line(prev.x,prev.y,x,y,whole?.12:.051);
         if(whole)marks.push({angle:r.hit,z:r.targetZ,hour:h,month:m,face});
         prev={x,y};valid.push(prev);
       }
       if(!whole||!valid.length)continue;
       valid.sort((a,b)=>a.y-b.y);
-      const size=Math.min(1.38,band*.102);
+      const size=digit;
       if(h===12){
         noon=valid.reduce((best,q)=>dir*q.x<dir*best.x?q:best);
-        hours.unshift({value:12,x:noon.x-dir*size*1.14,y:mid,size,dir,zone});
+        // Con ida y vuelta en el fijo, el 12 va en el extremo de junio, como las demás horas. Si no, junto a su línea.
+        if(fixed&&!straight){
+          const side=noon===valid[0]||noon.y<mid?-1:1;
+          hours.unshift({value:12,x:noon.x-dir*size*.75,y:noon.y+side*size,size,dir,zone});
+        }else hours.unshift({value:12,x:noon.x-dir*size*1.14,y:straight&&fixed?noon.y:mid,size,dir,zone});
       }else for(const [pt,side] of [[valid[0],-1],[valid[valid.length-1],1]]){
         const value=side===-dir?h:24-h;
         const y=pt.y+side*(String(value).length*.34+.32)*size;
@@ -114,19 +121,34 @@ function ringEngravings(p,calculate,angle){
       }
     }
     const end=noon?noon.x:boreArc(face==='B'?290:250,g.inner);
-    legends.push({face,mid,dir,end,zone});
+    legends.push({face,mid,dir,end,zone,noon:!!noon});
   }
   for(const a of hours)inner.label(a.value,a.x,a.y,a.size,90*a.dir,{dir:-a.dir,zone:a.zone,range:band*.2});
+  const wanted=p.guides==='no'||p.guides==='solas'?[]:p.guides==='algunos'?[[3,6,9,12]]:
+    straight?[[1,2,3,4,5,6,7,8,9,10,11,12],[1,3,5,7,9,11],[3,6,9,12]]:[[1,2,3,4,5,6,7,8,9,10,11,12]];
+  const monthName=m=>[].concat(typeof ringMonthNames==='function'?ringMonthNames():ringMonthNames)[m-1];
+  const guides=[];
   for(const {face,mid,dir,end,zone} of legends){
-    if(fixed)for(let m=1;m<=12;m++){
-      const x=end-dir*(m>6?6.55:4.15),y=w/2-calculate(p,m,12,face).targetZ;
-      calendarLabels[m]=inner.label(ringMonthNames[m-1],x,y,Math.min(.84,w*.064),0,{dir:-dir,range:0,uniform:true,zone})||{x,y};
+    // Nombres de los meses al principio de su línea. Con ida y vuelta, en dos columnas: un semestre en cada una.
+    const row=m=>w/2-calculate(p,m,12,face).targetZ,put={};
+    const pitch=sunringRows(p).half*(straight?56/365:1/3),size=Math.max(.56,Math.min(.84,w*.064,(pitch-.24)/1.12));
+    const name=m=>put[m]=inner.label(monthName(m),end-dir*((fixed&&!straight?3.2:4.15)+(!straight&&m>6?2.86*size:0)),row(m),size,0,{dir:-dir,range:0,uniform:true,zone});
+    if(!wanted.some(list=>inner.attempt(()=>list.forEach(name)))&&wanted.length){
+      // Si no caben todos, los solsticios y equinoccios primero y después los que quepan.
+      for(const m of p.guides==='algunos'?[6,12,3,9]:[6,12,3,9,4,10,2,8,5,11,1,7])if(!inner.attempt(()=>name(m)))put[m]=null;
     }
-    for(const side of [-1,1])inner.label(side===-dir?'AM':'PM',end-dir*1.28,mid+side*band*.34,Math.min(.77,band*.075),90*dir,{dir:-dir,range:2,zone});
+    const shown=Object.values(put).filter(Boolean),edge=shown.length?Math.max(...shown.map(q=>dir*q.x+q.rx)):dir*end;
+    for(let m=1;m<=12;m++){
+      const y=row(m),label=put[m];
+      if(fixed)calendarLabels[m]=label||{x:dir*edge+dir,y,rx:1,ry:.3};
+      if(p.guides!=='no')guides.push({y,dir,from:label?dir*label.x+label.rx+.1:edge+.1,face});
+    }
+    const far=shown.length?Math.max(...shown.map(q=>dir*end-dir*q.x+q.rx)):1.9;
+    for(const side of [-1,1])inner.label(side===-dir?'AM':'PM',end-dir*1.28,fixed&&!straight?mid+side*(sunringRows(p).half+digit*.95):mid+side*band*.34,Math.min(.77,band*.075),90*dir,{dir:-dir,range:2,zone});
     const site=siteFor(p,face),location=(site.place||'').toLocaleUpperCase('es'),sz=Math.min(1.4,band*.145);
     const clearWidth=fixed?w:(w-g.span)/2-.25;
     const legendY=fixed?mid:dual&&dir===1?clearWidth/2:w-clearWidth/2;
-    let offset=fixed?9.25:dual?2:3.2;
+    let offset=Math.max(fixed?4:dual?2:3.2,far+.95);
     for(const [label,limit] of [[location,sz],[coord(site.lat,'N','S'),sz*.80],[coord(site.lon,'E','O'),sz*.68],['SunRing',sz*.95]]){
       const size=Math.min(limit,clearWidth*1.28/Math.max(1,label.length));
       inner.label(label,end-dir*offset,legendY,size,90*dir,{dir:-dir,range:dual?3:8,zone});
@@ -135,16 +157,18 @@ function ringEngravings(p,calculate,angle){
     if(p.flourish)inner.label('Filigrana',end-dir*(offset+.45),legendY,Math.min(clearWidth*.26,sz),90*dir,{dir:-dir,range:dual?4:10,zone,ornament:true});
   }
   // Interrupt each guide at reserved lettering and at the aperture.
-  if(fixed)for(const {x,y,rx} of Object.values(calendarLabels)){
-    if(!rx)continue;
-    let left=x+rx+.1;
-    const stop=Math.min(inner.length-.2,Math.max(...marks.map(m=>boreArc(m.angle,g.inner))));
-    for(const [a,b,c,d] of inner.boxes.slice().sort((a,b)=>a[0]-b[0])){
+  for(const {y,dir,from,face} of guides){
+    const reach=marks.filter(m=>m.face===face).map(m=>dir*boreArc(m.angle,g.inner));
+    const stop=Math.min(dir>0?inner.length-.2:-.2,Math.max(...reach));
+    let left=from;
+    // En tramos cortos: line() une dos puntos por el lado corto del anillo.
+    const rule=to=>{while(left<to-.1){const next=Math.min(to,left+inner.length*.3);inner.line(dir*left,y,dir*next,y,.032);left=next}};
+    for(const [a,b,c,d] of inner.boxes.map(q=>dir>0?q:[-q[2],q[1],-q[0],q[3]]).sort((a,b)=>a[0]-b[0])){
       if(b>y+.06||d<y-.06||c<left||a>stop)continue;
-      if(a-left>.35)inner.line(left,y,a-.06,y,.032);
+      if(a-left>.35)rule(a-.06);
       left=Math.max(left,c+.06);
     }
-    for(;left<stop-.1;left+=inner.length*.4)inner.line(left,y,Math.min(stop,left+inner.length*.4),y,.032);
+    rule(stop);
   }
   const slots=[];
   // Con los meses a los dos lados, cada collar tiene medio año a cada lado, como el móvil simple.
