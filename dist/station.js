@@ -40,7 +40,7 @@ function station(id){
 }
 
 function syncYear(){
- const year=$('annual');year.value=dayNumber(p);$('dateout').textContent=p.day+' '+tx("meses-cortos").split(' ')[p.month-1];
+ const year=$('annual');year.value=dayNumber(p);year.ariaValueText=p.day+' '+tx("meses-cortos").split(' ')[p.month-1];
 }
 // Cuántas de las horas con sol se pueden leer a lo largo del año, de 0 a 1.
 // Una pared gruesa o un anillo muy ancho para su diámetro cortan el paso del rayo.

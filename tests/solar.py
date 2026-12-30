@@ -22,7 +22,7 @@ with sync_playwright() as pw:
     page.fill('#annual','171')
     page.wait_for_function('p.month===6&&p.day===20')
     page.wait_for_timeout(200)
-    assert page.evaluate("$('month').value==='6'&&$('day').value==='20'&&$('dateout').textContent==='20 JUN'")
+    assert page.evaluate("$('month').value==='6'&&$('day').value==='20'")
     page.select_option('#month','9')
     page.wait_for_function("$('annual').value==='263'")
     # Cambiar la fecha no mueve la cámara, con el deslizador, el mes o el día, en los tres modelos.

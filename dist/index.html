@@ -54,10 +54,14 @@
         <div class="simtitle"><h2 data-tx="simulacion-solar"></h2><label><input type="checkbox" id="rays" checked> <span id="lightLabel" data-tx="mostrar-rayo"></span></label></div>
         <div id="calendars" role="group" data-tx-label="posicion-simulada" hidden><button data-face="A"></button><button data-face="B"></button></div>
         <div class="date">
-          <label><span data-tx="mes"></span><select id="month"></select></label><label><span data-tx="dia"></span><select id="day"></select></label>
-          <label class="year"><span data-tx="fecha"></span> <output id="dateout" class="readout"></output><input id="annual" data-joint="annual" type="range" min="1" max="365"></label>
-          <label class="clock"><span data-tx="hora-solar"></span> <output id="time" class="readout"></output><input id="hour" type="range" min="0" max="1439" step="1"></label>
-          <button id="play" class="primary" data-tx-label="animar-hora-solar" data-tx="simular"></button>
+          <div class="half">
+            <div class="pick"><label><span data-tx="mes"></span><select id="month"></select></label><label><span data-tx="dia"></span><select id="day"></select></label></div>
+            <label><input id="annual" data-joint="annual" type="range" min="1" max="365" data-tx-label="fecha"></label>
+          </div>
+          <div class="half">
+            <div class="pick now"><label for="hour"><span data-tx="hora-solar"></span><output id="time" class="readout"></output></label><button id="play" class="primary" data-tx-label="animar-hora-solar" data-tx="simular"></button></div>
+            <input id="hour" type="range" min="0" max="1439" step="1">
+          </div>
         </div>
         <div id="warnings" role="status"></div><div id="result"></div>
       </section>
