@@ -1,4 +1,4 @@
-# SunRing Design · 0.14.0
+# SunRing Design · 0.15.0
 
 Arrastra para girar, usa Ctrl + ruleta (⌘ + ruleta en Mac) para ampliar y el botón central o la mano para desplazar. La ruleta sola desplaza la página. En pantallas táctiles, desliza en vertical para recorrer la página, empieza en horizontal o mantén pulsado para girar, y usa dos dedos para desplazar y ampliar. El doble toque recupera la vista inicial.
 
@@ -21,7 +21,9 @@ Apoyar la cadena en las dos muescas de los cantos. El móvil simple reserva el 3
 ### Móvil doble
 
 - **Collares:** desde unos 17,3 mm de ancho, cada collar mide lo que pide el avellanado de su agujero, 2,76 mm con la abertura de 0,4 mm. Una abertura mayor los ensancha.
+- **Dos posiciones:** en «Simulación solar» se elige el calendario A o B, cada uno con su ciudad. La cámara, el rayo, la lectura y el ajuste fino pasan a ser los de ese collar.
 - **Aros de acero:** el resto del ancho se reparte en tres aros iguales, de 3,8 mm como mínimo. Tienen también el mismo grosor y los tres se desmontan.
+- **Aro central a medida:** en «Óptica y ajuste», «Grosor del aro central» fija su ancho, desde 3,8 mm. Los dos aros extremos se reparten el resto y conservan al menos 3 mm. Así cabe desde unos 15,4 mm de ancho.
 - **Calendario:** la opción «Meses» los pone a los dos lados de cada collar o a uno solo. A los dos lados, julio a diciembre queda en uno y enero a junio en el otro, con una muesca de índice en cada borde. A un lado, los doce van en el aro del extremo.
 - **Collares juntos:** la opción «Collares» quita el aro central. Con los meses a los dos lados, el segundo medio año va en el aro opuesto y se lee por encima del otro collar.
 - **Chaveta:** una sola, de una cara circular a la otra, abajo y frente al colgante. Encaja en el cuerpo y en los tres aros de acero, y no se ve por fuera salvo en las dos caras. Bajo los collares va rebajada para que giren.
@@ -29,11 +31,29 @@ Apoyar la cadena en las dos muescas de los cantos. El móvil simple reserva el 3
 - **Desmontaje:** con los collares en su fecha, la chaveta no puede salir. Los dos retenedores se fijan con apriete o con un adhesivo reversible.
 - **Anillos estrechos:** si el avellanado no cabe en el collar, se achata a lo ancho y deja 0,12 mm de borde. A lo largo conserva los 60°.
 
-El ancho admite 10 mm y la pared radial **total** admite 1 mm, incluido el collar. En el móvil simple, introducir el collar desde el extremo abierto. Alinear las muescas y fijar el retenedor sobre su asiento. El diseño propone 0,10 mm de juego radial por lado y 0,06 mm radial en el asiento para adhesivo. A 10 mm de ancho, el juego axial nominal en cada extremo del collar es 0,06 mm. Comprobar tolerancias, recubrimiento, ajuste y resistencia en una muestra del material elegido.
+El ancho mínimo es 10 mm y la pared radial **total** mínima es 1 mm, incluido el collar. En el móvil simple, introducir el collar desde el extremo abierto. Alinear las muescas y fijar el retenedor sobre su asiento. El diseño propone 0,10 mm de juego radial por lado y 0,06 mm radial en el asiento para adhesivo. A 10 mm de ancho, el juego axial nominal en cada extremo del collar es 0,06 mm. Comprobar tolerancias, recubrimiento, ajuste y resistencia en una muestra del material elegido.
+
+La rosa de los vientos de la esquina del visor enseña hacia dónde mira el anillo cuando da la hora. Gira con la cámara, la fecha y la hora, y en el doble usa la ciudad de la cara elegida.
 
 Elegir la pieza en «Al arrastrar» y arrastrar sobre el visor. Los controles angulares permiten un ajuste fino relativo al mes seleccionado. Activar «Despiece» para identificar los componentes. En OpenSCAD seleccionar `pieza`, renderizar con F6 y exportar cada sólido individualmente.
 
 En el patrón el eje X mide el arco desde +Y, horario en el interior y antihorario en el exterior visto desde +Z. El eje Y mide desde el borde +Z. El plano de referencia incorpora reglas fuera del área útil.
+
+El botón **Perspectiva**, a la derecha del visor, alterna entre la perspectiva y la vista en paralelo, donde las medidas no se deforman. La elección se recuerda.
+
+## Tamaños
+
+| Medida | Mínimo | Máximo |
+| --- | --- | --- |
+| Diámetro exterior | 20 mm | 1000 mm |
+| Ancho | 10 mm | 2000 mm, y no más de dos diámetros |
+| Pared total | 1 mm | 300 mm, y no más del 35 % del diámetro |
+
+- **Escala.** Hasta 120 × 40 × 5 mm nada cambia. Por encima, el anillo se calcula reducido y se amplía al exportar. Letras, trazos, muescas, chaveta y holguras crecen a la vez.
+- **Abertura, espesor óptico y juego radial.** Siguen a la escala. Después se pueden ajustar a mano.
+- **Archivos.** Los SVG y DXF salen a tamaño real. En OpenSCAD, `escala` multiplica todas las cotas del archivo.
+- **Avisos.** El taller avisa si la pared o el ancho tapan demasiadas horas de sol, o si la mancha del Sol queda grande para el ancho elegido.
+- **Sin probar** con piezas reales. En un anillo de 1 m, comprueba el peso, la suspensión y las tolerancias con quien lo fabrique.
 
 ## Grabado editable
 
@@ -58,11 +78,11 @@ sh tools/laser.sh ../sunengine
 
 En **Grabado**, selecciona el collar o el exterior del fijo para editar el motivo solar. El registro de cada superficie se mide desde el enganche, de 0° a 360°. El giro se aplica solo al dibujo. «SVG por capas» conserva el ángulo de montaje, las seis capas de Inkscape y los márgenes de las reglas. Para láser usa «SVG láser» y verifica el recorte de los trazos al cruzar el cierre.
 
-El análisis de interferencias usa una máscara rasterizada de hasta 36 píxeles/mm. La guía describe las limitaciones y el flujo de Inkscape. Pruebas de navegador en tests/taller.py, tests/registro.py, tests/doble.py y tests/laser.py con Playwright y Chromium.
+El análisis de interferencias usa una máscara rasterizada de hasta 36 píxeles/mm. La guía describe las limitaciones y el flujo de Inkscape. Pruebas de navegador en tests/taller.py, tests/registro.py, tests/doble.py, tests/laser.py, tests/rosa.py y tests/tamano.py con Playwright y Chromium.
 
 El visor WebGL reduce resolución y omite el rebote secundario durante los gestos. Si WebGL no está disponible utiliza Canvas 2D. La guía incluye el montaje y las limitaciones de calibración.
 
-El flujo de GitHub Actions ejecuta `tests/solar.py`, `tests/taller.py`, `tests/registro.py`, `tests/doble.py` y `tests/laser.py` en `develop`, en `main` y en cada pull request. Solo publica el contenido de `dist` al integrar en `main`, y únicamente si las cinco pruebas pasan.
+El flujo de GitHub Actions ejecuta `tests/solar.py`, `tests/taller.py`, `tests/registro.py`, `tests/doble.py`, `tests/laser.py`, `tests/rosa.py` y `tests/tamano.py` en `develop`, en `main` y en cada pull request. Solo publica el contenido de `dist` al integrar en `main`, y únicamente si todas las pruebas pasan.
 
 
 En SunMagic 0.8.0 la barra incluye [SunShadow](https://magiclab-coding.github.io/sunmagic/shadow/). El enlace abre el taller en la ventana principal incluso desde el anillo integrado.

@@ -14,6 +14,8 @@
 // Eje Z axial, +Y arriba. Ángulo desde +X en sentido antihorario.
 // Diámetro exterior acabado. La cadena apoya en las muescas de los cantos.
 // El SVG del proyecto se graba en la pared interior antes del montaje final.
+// Un anillo grande se dibuja reducido y se amplía al final: cada cota de este archivo se multiplica por escala.
+escala = ${number(p.scale||1)}; // conjunto acabado: Ø ${number(real(p,p.d))} × ${number(real(p,p.w))} mm, pared ${number(real(p,p.t))} mm
 d = ${number(p.d)};
 w = ${number(p.w)};
 t = ${number(p.t)};
@@ -29,13 +31,14 @@ recorrido = ${number(p.offset)};
 posiciones = ${JSON.stringify(months)};
 posiciones_B = ${JSON.stringify(months.map((_,i)=>number(sunringAngle(p,i+1,"B"))))};
 mes = ${number(p.month)}; // [1:12]
-collares = ${literal(p.collars==='juntos'?'juntos':'separados')}; // [separados,juntos] con o sin aro central
+collares = ${literal(['juntos','medida'].includes(p.collars)?p.collars:'separados')}; // [separados,medida,juntos] tres aros iguales, aro central a medida o sin él
+central = ${number(p.middle||3.8)}; // ancho del aro central con collares="medida"
 meses = ${literal(geo.bothSides?'dos':'uno')}; // [dos,uno] lados del collar con meses
 pieza = "montaje"; // [montaje,cuerpo,collar_A,collar_B,anillo_central,retenedor,retenedor_A,retenedor_B,chaveta,colgante]
 // Holguras radiales (por lado) y axiales, adaptables al proceso.
 juego_radial = ${number(geo.gap)};
 juego_axial = ${number(geo.axialGap)};
-juego_encolado = 0.06;
+juego_encolado = 0.06/sqrt(escala);
 $fn = 180;
 eps = 0.025;
 R = d/2;
@@ -51,7 +54,10 @@ boca=apertura/2+(diafragma=="plano" ? 0 : anillo*tan(60));
 alargo=forma=="ranura" ? 0.7*apertura : 0;
 justo=2*(boca+alargo+0.225+juego_axial);
 acero=(w-2*justo)/3;
-separador=doble && collares=="separados" && acero>=3.8 ? acero : 0; // aro central, desmontable
+minimo=3.8/escala;
+tope=w-2*justo-6; // deja 3 mm a cada aro extremo
+separador=!doble || collares=="juntos" ? 0 : // aro central, desmontable
+  collares=="medida" ? (tope>=minimo ? max(minimo,min(tope,central)) : 0) : acero>=3.8 ? acero : 0;
 zona=doble ? (separador>0 ? justo : w*0.20) : w*0.32;
 span=doble ? 2*zona+separador : zona;
 labio=(w-span)/2;
@@ -98,7 +104,6 @@ module colgante(){
     translate([0,0,-w])cylinder(r=R,h=2*w);
   }
 }
-if(enganche!="muescas" && (pieza=="montaje" || pieza=="colgante"))colgante();
 // Local extrusion axis X, local profile axes tangential Y and axial Z.
 // A slot is a capsule elongated axially; apertura is always tangential width.
 function perfil(e) = let(q=apertura/2+e,v=apertura/2+achatado*e)
@@ -180,6 +185,8 @@ module collar(B) {
 // En el doble, deslizar el aro central, los collares y los retenedores. Con todas las ranuras abajo, meter la chaveta por una cara.
 // Después girar los collares a su fecha y fijar los dos retenedores.
 // En el simple todo entra por -Z y se fija solo el retenedor sobre su asiento.
+scale(escala){
+if (enganche!="muescas" && (pieza=="montaje" || pieza=="colgante")) colgante();
 if (pieza=="montaje" || pieza=="cuerpo") color(${literal(p.metal==='bronce'?'#B98753':'#BFC6C9')}) cuerpo();
 if (movil && (pieza=="montaje" || pieza=="collar_A")) color(${literal(p.band==='acero'?'#C4CCCE':'#DAB56D')}) collar(false);
 if (doble && (pieza=="montaje" || pieza=="collar_B")) color(${literal(p.band==='acero'?'#C4CCCE':'#DAB56D')}) collar(true);
@@ -187,6 +194,7 @@ if (separador>0 && (pieza=="montaje" || pieza=="anillo_central")) color(${litera
 if (doble && (pieza=="montaje" || pieza=="chaveta")) color("#DAB56D") chaveta();
 if (doble && (pieza=="montaje" || pieza=="retenedor_A")) color(${literal(p.metal==='bronce'?'#B98753':'#BFC6C9')}) retenedor(true);
 if (movil && (pieza=="montaje" || pieza=="retenedor" || pieza=="retenedor_B")) color(${literal(p.metal==='bronce'?'#B98753':'#BFC6C9')}) retenedor();
+}
 `;
   };
 }());
