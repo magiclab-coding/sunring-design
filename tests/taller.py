@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"),args=["--disable-webgl"])
-    page = browser.new_page(viewport={"width":360,"height":640}, has_touch=True)
+    page = browser.new_page(locale="es-ES", viewport={"width":360,"height":640}, has_touch=True)
     errors = []
     page.on("pageerror",lambda e: errors.append(str(e)))
     page.goto((Path(__file__).resolve().parents[1]/"dist/index.html").as_uri())

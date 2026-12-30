@@ -1,13 +1,13 @@
 'use strict';
-const surfaces={interior:'Interior',exterior:'Exterior',collarA:'Collar A',collarB:'Collar B'};
+const surfaces={interior:tx("interior"),exterior:tx("exterior"),collarA:tx("collar-a"),collarB:tx("collar-b")};
 const dimensions=svg=>svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)/).slice(1).map(Number);
 // ratio: milímetros reales por cada milímetro del dibujo. Solo cuenta en un archivo que llega de fuera.
 function validatedSvg(source,base,key,ratio=1){
  const fail=msg=>{throw Error(msg)};
- if(/<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(source))fail('El SVG contiene referencias externas.');
+ if(/<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(source))fail(tx("el-svg-contiene-referencias-externas"));
  const doc=new DOMParser().parseFromString(source,'image/svg+xml'),root=doc.documentElement;
- if(root.localName!=='svg'||doc.querySelector('parsererror')||root.namespaceURI!=='http://www.w3.org/2000/svg')fail('SVG no válido.');
- if(root.dataset.sunring&&root.dataset.sunring!==key)fail('Este archivo corresponde a otra superficie.');
+ if(root.localName!=='svg'||doc.querySelector('parsererror')||root.namespaceURI!=='http://www.w3.org/2000/svg')fail(tx("svg-no-valido"));
+ if(root.dataset.sunring&&root.dataset.sunring!==key)fail(tx("este-archivo-corresponde-a-otra"));
  const [w,h]=dimensions(base),[x,y,W,H]=(root.getAttribute('viewBox')||'').trim().split(/[\s,]+/).map(Number);
  const layered=root.hasAttribute('data-plan')||!!root.querySelector('[id="sr-escalas"]');
  if(layered)readPlan(root,base);
@@ -16,16 +16,16 @@ function validatedSvg(source,base,key,ratio=1){
    const m=(root.getAttribute(attr)||'').match(/^([\d.]+)(mm|px|cm|in|pt)?$/);
    return m?Number(m[1])*({mm:1,cm:10,in:25.4,pt:25.4/72}[m[2]]||25.4/96)/ratio:NaN;
  }
- if(!(W>0&&H>0&&Math.abs(W/H*pageH-pageW)<.03&&Math.abs(mm('width')-pageW)<.03&&Math.abs(mm('height')-pageH)<.03))fail('Conserva la página de '+[w,h].map(v=>+(v*ratio).toFixed(2)).join(' × ')+' mm y su viewBox.');
+ if(!(W>0&&H>0&&Math.abs(W/H*pageH-pageW)<.03&&Math.abs(mm('width')-pageW)<.03&&Math.abs(mm('height')-pageH)<.03))fail(tx("conserva-la-pagina-de-mm",[[w,h].map(v=>+(v*ratio).toFixed(2)).join(' × ')]));
  root.querySelectorAll('metadata,title,desc,namedview').forEach(n=>n.remove());
  const allow=new Set('g path line polyline polygon rect circle ellipse text tspan defs clipPath'.split(' '));
  const attr=new Set('transform d points x y dx dy x1 x2 y1 y2 r cx cy rx ry width height fill fill-rule fill-opacity stroke stroke-width stroke-linecap stroke-linejoin stroke-dasharray stroke-dashoffset stroke-miterlimit stroke-opacity opacity font-family font-weight font-style font-size text-anchor textLength lengthAdjust dominant-baseline letter-spacing word-spacing style display visibility vector-effect paint-order'.split(' '));
  for(const node of [root,...root.querySelectorAll('*')]){
-   if(node!==root&&(!allow.has(node.localName)||node.namespaceURI!==root.namespaceURI))fail('Usa solo vectores y texto. Convierte símbolos, imágenes y efectos a trazados.');
+   if(node!==root&&(!allow.has(node.localName)||node.namespaceURI!==root.namespaceURI))fail(tx("usa-solo-vectores-y-texto"));
    for(const a of [...node.attributes]){
      if(a.name==='id'&&node.localName==='clipPath'&&/^sr-wrap-\d+$/.test(a.value))continue;
      if(a.name==='clip-path'&&/^url\(#sr-wrap-\d+\)$/.test(a.value))continue;
-     if(/^on|href/i.test(a.name)||/url\s*\(|@|\\|javascript:|\/\*/i.test(a.value))fail('El SVG contiene enlaces o código no permitido.');
+     if(/^on|href/i.test(a.name)||/url\s*\(|@|\\|javascript:|\/\*/i.test(a.value))fail(tx("el-svg-contiene-enlaces-o"));
      if(!attr.has(a.name)||node===root&&['width','height','x','y'].includes(a.name))node.removeAttributeNode(a);
    }
  }
@@ -91,7 +91,7 @@ function sheetPreview(p,s,k,grid,rays){
  const min=xs.length?Math.min(...xs)-(k==='interior'?(fixed?19:11):2):cx-h*.7;
  const max=xs.length?Math.max(...xs)+2:cx+h*.7;
  const span=Math.max(h,max-min);
- $('detail').innerHTML=`<svg viewBox="-1 ${-max} ${h+2} ${span}" aria-label="Ampliación del grabado"><g transform="rotate(-90)">${img}</g></svg>`;
+ $('detail').innerHTML=`<svg viewBox="-1 ${-max} ${h+2} ${span}" aria-label="${tx("ampliacion-del-grabado")}"><g transform="rotate(-90)">${img}</g></svg>`;
  return plan(p,k,svg,img);
 }
 function gestures(view){

@@ -4,60 +4,60 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#111719">
-  <link rel="icon" href="sun.svg"><title>SunRing · Taller solar</title>
-  <link rel="stylesheet" href="style.css?v=0320">
+  <link rel="icon" href="sun.svg"><title data-tx="sunring-taller-solar"></title>
+  <link rel="stylesheet" href="style.css?v=0330">
 </head>
 <body>
 
-<header><a id="brand" href="/sunmagic/">SunMagic</a><div class="actions"><a id="help" href="guia.html">Manual</a><button class="primary" id="export">Exportar</button></div></header><nav></nav><h1></h1><script src="identity.js?v=0320"></script><script>SunIdentity.mount("ring")</script>
+<header><a id="brand" href="/sunmagic/">SunMagic</a><div class="actions"><a id="help" href="guia.html" data-tx="manual"></a><button class="primary" id="export" data-tx="exportar"></button></div></header><nav></nav><h1></h1><script src="identity.js?v=0330"></script><script src="i18n/text.js?v=0330"></script><script>SunText.load("ring");SunText.load("grabado")</script><script>SunText.fill();SunIdentity.mount("ring")</script>
 <main>
   <div class="workspace">
     <div class="left">
       <section class="panel visual">
-        <div class="viewbar"><button data-view="scene" data-tab="model" aria-pressed="true">Diseño</button><button data-view="flat" data-tab="pattern" aria-pressed="false">Grabado</button><button id="turn">Girar</button><button id="aim">Ver impacto</button><button id="explode">Despiece</button></div>
+        <div class="viewbar"><button data-view="scene" data-tab="model" aria-pressed="true" data-tx="diseno"></button><button data-view="flat" data-tab="pattern" aria-pressed="false" data-tx="grabado"></button><button id="turn" data-tx="girar"></button><button id="aim" data-tx="ver-impacto"></button><button id="explode" data-tx="despiece"></button></div>
         <div id="stage">
-          <canvas id="canvas" aria-label="Anillo solar. Arrastra para girar y pellizca para ampliar."></canvas>
-          <div class="proof"><div class="sheet"><div id="patternview"></div></div><div id="detail" aria-label="Detalle vertical"></div></div>
-          <svg id="rose" viewBox="-36 -36 72 72" fill="none" role="img" aria-label="Rosa de los vientos: orientación del anillo"></svg>
+          <canvas id="canvas" data-tx-label="anillo-solar-arrastra-para-girar"></canvas>
+          <div class="proof"><div class="sheet"><div id="patternview"></div></div><div id="detail" data-tx-label="detalle-vertical"></div></div>
+          <svg id="rose" viewBox="-36 -36 72 72" fill="none" role="img" data-tx-label="rosa-de-los-vientos-orientacion"></svg>
           <div class="toolbar">
-            <button id="plus" aria-label="Acercar">+</button><button id="minus" aria-label="Alejar">−</button>
-            <button id="reset" aria-label="Restablecer vista" title="Restablecer vista">↺</button>
-            <button id="front" aria-label="Vista frontal" title="Vista frontal">◎</button>
+            <button id="plus" data-tx-label="acercar">+</button><button id="minus" data-tx-label="alejar">−</button>
+            <button id="reset" data-tx-label="restablecer-vista" data-tx-title="restablecer-vista">↺</button>
+            <button id="front" data-tx-label="vista-frontal" data-tx-title="vista-frontal">◎</button>
           </div>
           <span id="vunit" hidden></span>
         </div>
         <div id="motion"></div>
         <section id="patterns" hidden>
-          <div class="patternhead"><h2>Grabado</h2><label><input id="flourish" type="checkbox"> Florituras</label><label><input id="guides" type="checkbox" checked> Mecanizados</label><label><input id="grid" type="checkbox"> <span id="gridLabel">Retícula 5 mm</span></label></div>
+          <div class="patternhead"><h2 data-tx="grabado"></h2><label><input id="flourish" type="checkbox"> <span data-tx="florituras"></span></label><label><input id="guides" type="checkbox" checked> <span data-tx="mecanizados"></span></label><label><input id="grid" type="checkbox"> <span id="gridLabel" data-tx="reticula-5-mm"></span></label></div>
           <div id="faces"></div>
           <div class="alignment">
-            <button id="grip" aria-pressed="false">✥ Arrastrar grabado</button>
-            <label>Giro <input id="degrees" type="number" step=".1" min="-360" max="360"> °</label>
-            <button id="zero">Volver a 0°</button>
+            <button id="grip" aria-pressed="false" data-tx="arrastrar-grabado"></button>
+            <label><span data-tx="giro"></span> <input id="degrees" type="number" step=".1" min="-360" max="360"> °</label>
+            <button id="zero" data-tx="volver-a-0"></button>
             <span id="overlap" role="status"></span>
           </div>
-          <details id="orn"><summary>Sol y aro central</summary>
+          <details id="orn"><summary data-tx="sol-y-aro-central"></summary>
             <div class="radial">
-              <label>Motivo<select id="kind" data-art="style"><option value="alternos">Alternos</option><option value="rectos">Rectos</option><option value="curvos">Curvos</option><option value="svg">SVG propio</option><option value="ninguno">Sin motivo</option></select></label>
-              <label>Rayos<input type="number" data-art="count" min="3" max="144" step="1"></label>
-              <label>Trazo · mm<input type="number" data-art="weight" min=".01" max=".6" step=".01"></label>
-              <label>Ø aro · mm<input type="number" data-art="diameter" min="0" max="40" step="any"></label>
-              <label id="lengthTitle"><span>Radio final · mm</span><input type="number" data-art="length" min="0" max="180" step="any"></label>
-              <label>Orientación · °<input type="number" data-art="phase" min="-360" max="360" step="any"></label>
+              <label><span data-tx="motivo"></span><select id="kind" data-art="style"><option value="alternos" data-tx="alternos"></option><option value="rectos" data-tx="rectos"></option><option value="curvos" data-tx="curvos"></option><option value="svg" data-tx="svg-propio"></option><option value="ninguno" data-tx="sin-motivo"></option></select></label>
+              <label><span data-tx="rayos"></span><input type="number" data-art="count" min="3" max="144" step="1"></label>
+              <label><span data-tx="trazo-mm"></span><input type="number" data-art="weight" min=".01" max=".6" step=".01"></label>
+              <label><span data-tx="o-aro-mm"></span><input type="number" data-art="diameter" min="0" max="40" step="any"></label>
+              <label id="lengthTitle"><span data-tx="radio-final-mm"></span><input type="number" data-art="length" min="0" max="180" step="any"></label>
+              <label><span data-tx="orientacion"></span><input type="number" data-art="phase" min="-360" max="360" step="any"></label>
             </div>
-            <div class="actions"><button id="custom">↑ Cargar motivo SVG</button><input id="motif" type="file" accept=".svg,image/svg+xml" hidden><button id="standard">Restablecer sol</button><small id="hint"></small></div>
+            <div class="actions"><button id="custom" data-tx="cargar-motivo-svg"></button><input id="motif" type="file" accept=".svg,image/svg+xml" hidden><button id="standard" data-tx="restablecer-sol"></button><small id="hint"></small></div>
           </details>
-          <div class="actions"><button id="down">↓ SVG láser</button><button id="layered">↓ SVG por capas</button><button id="load">↑ Importar SVG</button><button id="restore">Recuperar original</button><input id="file" type="file" accept=".svg,image/svg+xml" hidden></div>
+          <div class="actions"><button id="down" data-tx="svg-laser"></button><button id="layered" data-tx="svg-por-capas"></button><button id="load" data-tx="importar-svg"></button><button id="restore" data-tx="recuperar-original"></button><input id="file" type="file" accept=".svg,image/svg+xml" hidden></div>
           <div id="notice" role="status"></div>
         </section>
       </section>
       <section class="panel simulation">
-        <div class="simtitle"><h2>Simulación solar</h2><label><input type="checkbox" id="rays" checked> <span id="lightLabel">Mostrar rayo</span></label></div>
-        <div id="calendars" role="group" aria-label="Posición simulada" hidden><button data-face="A"></button><button data-face="B"></button></div>
+        <div class="simtitle"><h2 data-tx="simulacion-solar"></h2><label><input type="checkbox" id="rays" checked> <span id="lightLabel" data-tx="mostrar-rayo"></span></label></div>
+        <div id="calendars" role="group" data-tx-label="posicion-simulada" hidden><button data-face="A"></button><button data-face="B"></button></div>
         <div class="date">
-          <label>Mes<select id="month"></select></label><label>Día<select id="day"></select></label>
-          <label class="clock">Hora solar <output id="time" class="readout"></output><input id="hour" type="range" min="0" max="1439" step="1"></label>
-          <button id="play" class="primary" aria-label="Animar hora solar">▶ Simular</button>
+          <label><span data-tx="mes"></span><select id="month"></select></label><label><span data-tx="dia"></span><select id="day"></select></label>
+          <label class="clock"><span data-tx="hora-solar"></span> <output id="time" class="readout"></output><input id="hour" type="range" min="0" max="1439" step="1"></label>
+          <button id="play" class="primary" data-tx-label="animar-hora-solar" data-tx="simular"></button>
         </div>
         <div id="warnings" role="status"></div><div id="result"></div>
       </section>
@@ -65,8 +65,9 @@
     <aside class="panel settings"><div id="forms"></div></aside>
   </div>
 </main>
-<dialog id="dialog"><form method="dialog"><button class="close" aria-label="Cerrar">×</button></form><h2>Exportar diseño</h2><div id="outputs"></div></dialog>
-<script src="geometry.js?v=0320"></script><script src="engraving.js?v=0320"></script><script src="solar.js?v=0320"></script>
-<script src="cad.js?v=0320"></script><script src="camera.js?v=0320"></script><script src="rose.js?v=0320"></script><script src="visor.js?v=0320"></script><script src="metal.js?v=0320"></script>
-<script src="layout.js?v=0320"></script><script src="artwork.js?v=0320"></script><script src="grabados.js?v=0320"></script><script src="editor.js?v=0320"></script><script src="atlas.js"></script><script src="station.js?v=0320"></script><script src="ui.js?v=0320"></script>
-<script src="/sunmagic/tools.js?v=0320"></script></body></html>
+<dialog id="dialog"><form method="dialog"><button class="close" data-tx-label="cerrar">×</button></form><h2 data-tx="exportar-diseno"></h2><div id="outputs"></div></dialog>
+<script>SunText.fill(document.querySelector("main"));SunText.fill(document.getElementById("dialog"))</script>
+<script src="geometry.js?v=0330"></script><script src="engraving.js?v=0330"></script><script src="solar.js?v=0330"></script>
+<script src="cad.js?v=0330"></script><script src="camera.js?v=0330"></script><script src="rose.js?v=0330"></script><script src="visor.js?v=0330"></script><script src="metal.js?v=0330"></script>
+<script src="layout.js?v=0330"></script><script src="artwork.js?v=0330"></script><script src="grabados.js?v=0330"></script><script src="editor.js?v=0330"></script><script src="atlas.js"></script><script src="station.js?v=0330"></script><script src="ui.js?v=0330"></script>
+<script src="/sunmagic/tools.js?v=0330"></script></body></html>

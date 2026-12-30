@@ -17,7 +17,7 @@ CASE = """([mode,w,order,guides,lat])=>{
     span:Math.max(...ys)-Math.min(...ys),falls:ys.every((z,i)=>!i||z<ys[i-1]),centre:Math.abs(r.x??0)}}"""
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"), args=["--disable-webgl"])
-    page = browser.new_page(viewport={"width": 1220, "height": 860})
+    page = browser.new_page(locale="es-ES", viewport={"width": 1220, "height": 860})
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto((root/"dist/index.html").as_uri())

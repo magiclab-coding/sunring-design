@@ -1,4 +1,6 @@
-# SunRing Design · 0.20.0
+**Español** · [English](README.en.md)
+
+# SunRing Design · 0.21.0
 
 Arrastra para girar, usa Ctrl + ruleta (⌘ + ruleta en Mac) para ampliar y el botón central o la mano para desplazar. La ruleta sola desplaza la página. En pantallas táctiles, desliza en vertical para recorrer la página, empieza en horizontal o mantén pulsado para girar, y usa dos dedos para desplazar y ampliar. El doble toque recupera la vista inicial.
 
@@ -19,6 +21,15 @@ Las dimensiones del fijo y del móvil simple proceden de las fichas [Helios II](
 Apoyar la cadena en las dos muescas de los cantos. El móvil simple reserva el 32 % de la anchura para la pista. Los meses de enero a junio y de julio a diciembre se graban en hombros opuestos. En el interior se leen las curvas AM/PM. La localidad y la latitud se graban en grados y minutos. El fijo conserva la escala anual por meses.
 
 La boca del avellanado es redonda sobre la superficie curva. Una broca cónica la dejaría ovalada, así que pide fresado CNC o impresión. En paredes muy gruesas pasa poco a poco al cono recto.
+
+### Escala interior
+
+- **Orden de los meses:** «De enero a diciembre» da una fila a cada día. «Ida y vuelta» va de un solsticio al otro y vuelve, con dos fechas por fila. «Automático» usa la primera cuando caben los doce nombres, desde unos 17 mm de ancho en el fijo y el móvil simple.
+- **Líneas de meses:** marcan el día 15. Pueden llevar todos los nombres que quepan, solo algunos o ninguno, y también se pueden quitar.
+- **Ancho:** la gráfica ocupa todo el que dejan las cifras de las horas, sin perder lecturas ni entrar en las muescas.
+- **Piezas ya hechas:** desde la 0.21.0 la escala cambia de sitio. Conserva los archivos con los que se fabricó cada anillo.
+
+El calendario exterior va siempre de ida y vuelta, porque el collar gira hasta junio y vuelve hasta diciembre.
 
 ### Móvil doble
 
@@ -61,6 +72,8 @@ El botón **Perspectiva**, a la derecha del visor, alterna entre la perspectiva 
 
 En **Grabado** descarga cada superficie por separado. Conserva el tamaño de página en milímetros y el viewBox. Vuelve a importar un SVG simple de hasta 1,5 MB en la misma superficie. Se admiten grupos, texto y geometría vectorial básica con estilo en cada elemento. Convierte las fuentes a trazados para el láser. El punto solar y las ayudas de lectura quedan fuera del archivo. Cada edición se conserva localmente por modelo y superficie y se suspende si cambia la configuración geométrica o geográfica. Revisa manualmente los dibujos externos y guarda una copia antes de recuperar el original.
 
+**Idioma del grabado**, en «Medidas y acabado», decide en qué idioma se graban los meses y las letras de los puntos cardinales. Empieza en el de la página y se guarda con el proyecto.
+
 ## Archivos para láser
 
 **Exportar**, y después **Todo para láser · ZIP**, descarga el interior, el exterior y los collares en SVG y en DXF. Los archivos van en milímetros, por capas y con las letras como contornos.
@@ -75,6 +88,10 @@ En **Grabado** descarga cada superficie por separado. Conserva el tamaño de pá
 ```bash
 sh tools/laser.sh ../sunengine
 ```
+
+## Textos en dos idiomas
+
+Los textos de la página están en `dist/i18n/es` y `dist/i18n/en`, un archivo por zona. `python3 tests/idiomas.py` falla si falta alguno en uno de los dos idiomas.
 
 ## Registro de mecanizados
 

@@ -1,5 +1,210 @@
+// Idioma de la suite: español o inglés. Lo comparten los cinco talleres.
+// Manda ?lang= en la dirección, después lo elegido en la cabecera y, si no hay nada, el navegador.
 (()=>{
-const names={dial:'Dial',shadow:'Shadow',planar:'Planar',custom:'Personalizado',digital:'Digital',video:'Video',poem:'Poem',picture:'Picture',calendar:'Calendar',ring:'Ring'};
+ if(globalThis.SunLang)return;
+ const known=["es","en"],valid=v=>known.includes(v)?v:null;
+ // Fuera de una página (pruebas o cálculos en segundo plano) se usa el español.
+ const page=typeof document!=="undefined";
+ const read=(store,k)=>{try{return valid(globalThis[store].getItem(k))}catch{return null}};
+ let lang="es";
+ if(page){
+  const asked=valid(new URLSearchParams(location.search).get("lang"));
+  // El idioma de un enlace vale para esta visita y no cambia la preferencia guardada.
+  if(asked)try{sessionStorage.setItem("solar.lang",asked)}catch{}
+  lang=asked||read("sessionStorage","solar.lang")||read("localStorage","solar.lang")||(/^es\b/i.test(navigator.language||"es")?"es":"en");
+  document.documentElement.lang=lang;
+ }
+ globalThis.SunLang={
+  lang,known,
+  // Idioma de lo que se graba en las piezas. Lo guarda cada proyecto y, si no se elige, es el de la página.
+  engraving:null,
+  get decimal(){return this.lang==="en"?".":","},
+  // Número ya redondeado, con el signo decimal del idioma.
+  number(v){return String(v).replace(".",this.decimal)},
+  // Se vuelve a cargar la página: así cambian también los dibujos y los textos ya creados.
+  set(v){
+   if(!valid(v)||v===lang)return;
+   try{localStorage.setItem("solar.lang",v);sessionStorage.removeItem("solar.lang")}catch{}
+   const url=new URL(location.href);url.searchParams.delete("lang");
+   // Asignar una dirección que solo cambia tras la almohadilla no recarga.
+   history.replaceState(null,"",url);location.reload();
+  }
+ };
+})();
+// Textos: los escribe i18n/embed.js.
+SunLang.words=(all=>(k,v)=>(all[SunLang.lang][k]??all.es[k]).replace(/\{(\d+)\}/g,(_,i)=>v[i]))({"es":{"personalizado":"Personalizado",
+"fijo":"Fijo",
+"movil":"Móvil",
+"doble":"Doble",
+"automatico":"Automático",
+"claro":"Claro",
+"oscuro":"Oscuro",
+"tema-cambiar":"Tema · {0} · Cambiar",
+"idioma-language":"Idioma · Language",
+"taller":"Taller",
+"manual":"Manual",
+"instrumentos":"Instrumentos",
+"sunplanar":"SunPlanar ·",
+"manual-2":"{0}Manual · {1}{2}",
+"modo-de":"Modo de {0}",
+"versiones-e-historial-de-sunmagic":"Versiones e historial de SunMagic",
+"una-luz-reune-las-sombras":"Una luz reúne las sombras de las piezas en una figura.",
+"alinea-los-fragmentos-para-ver":"Alinea los fragmentos para ver la imagen desde el foco puntual.",
+"de-dos-a-cuatro-luces":"De dos a cuatro luces alternas proyectan figuras distintas con las mismas piezas.",
+"gira-cada-pieza-sobre-su":"Gira cada pieza sobre su centro y observa cómo cambia la sombra.",
+"recupera-la-figura-girando-los":"Recupera la figura girando los fragmentos. Solución restablece la orientación.",
+"elige-latitud-fecha-y-hora":"Elige latitud, fecha y hora solar para proyectar sobre el plano.",
+"proyecta-las-horas-mediante-canales":"Proyecta las horas mediante canales orientados hacia el Sol.",
+"convierte-el-movimiento-de-un":"Convierte el movimiento de un vídeo en fotogramas solares.",
+"alterna-imagenes-de-alto-contraste":"Alterna imágenes de alto contraste a distintas horas.",
+"asigna-un-verso-a-cada":"Asigna un verso a cada posición del Sol.",
+"usa-la-declinacion-solar-para":"Usa la declinación solar para distinguir estaciones.",
+"dibuja-o-importa-matrices-para":"Dibuja o importa matrices para definir tu secuencia.",
+"orificio-fijo-y-escalas-interiores":"Orificio fijo y escalas interiores para leer cada mes.",
+"gira-el-collar-hasta-la":"Gira el collar hasta la fecha de uso para leer la hora.",
+"centra-la-rendija-e-iguala":"Centra la rendija e iguala la luz de dos ventanas.",
+"aros-cruzados-y-una-esfera":"Aros cruzados y una esfera que señala la fecha.",
+"escala-uniforme-en-un-semicilindro":"Escala uniforme en un semicilindro.",
+"un-espejo-proyecta-el-sol":"Un espejo proyecta el Sol sobre una cúpula.",
+"disco-ecuatorial-con-un-mapa":"Disco ecuatorial con un mapa en cada cara.",
+"horas-y-estaciones-sobre-una":"Horas y estaciones sobre una pared.",
+"un-rayo-refractado-cruza-un":"Un rayo refractado cruza un bloque transparente.",
+"tu-propia-sombra-da-la":"Tu propia sombra da la hora en el suelo.",
+"dos-caras-de-lectura-para":"Dos caras de lectura para dos ubicaciones. Elige la cara que corresponde.",
+"ctrl":"Ctrl",
+"usa-ruleta-para-ampliar":"Usa {0} + ruleta para ampliar",
+"arrastra-para-girar-pellizca-o":"Arrastra para girar. Pellizca o usa {0} + ruleta para ampliar.",
+"falta-el-icono-de":"Falta el icono de {0}",
+"salir-de-la-vista-maximizada":"Salir de la vista maximizada",
+"maximizar-la-vista-3d":"Maximizar la vista 3D",
+"perspectiva":"Perspectiva",
+"datos-del-instrumento":"Datos del instrumento",
+"lectura":"Lectura",
+"diseno":"Diseño",
+"sin-luz":"sin luz",
+"ene-feb-mar-abr-may":"ENE FEB MAR ABR MAY JUN JUL AGO SEP OCT NOV DIC",
+"cerrar":"Cerrar",
+"informacion":"Información · {0}",
+"tamano":"tamaño",
+"proyecto":"Proyecto",
+"este-navegador-recuerda-tu-ultimo":"Este navegador recuerda tu último diseño. El archivo sirve para conservar varios o llevarlos a otro dispositivo.",
+"guardar-archivo":"Guardar archivo",
+"abrir-archivo":"Abrir archivo",
+"restaurar-modelo":"Restaurar modelo",
+"copiar-enlace":"Copiar enlace",
+"archivo-de-proyecto":"Archivo de proyecto",
+"tu-diseno-cabe-en-un":"Tu diseño cabe en un archivo pequeño. Guárdalo antes de hacer pruebas y podrás volver a este punto.",
+"descarga-el-diseno-completo-sirve":"Descarga el diseño completo. Sirve para seguir otro día o en otro ordenador.",
+"recupera-un-diseno-guardado-si":"Recupera un diseño guardado. Si es de otro instrumento de SunMagic, te lleva a él.",
+"prepara-una-direccion-con-el":"Prepara una dirección con el diseño dentro, incluido el lugar. Quien la abra lo verá en su navegador. No se sube a ningún servidor.",
+"vuelve-a-las-medidas-de":"Vuelve a las medidas de partida. Guarda antes si quieres conservar lo que tienes.",
+"proyecto-guardado-en":"Proyecto guardado en {0}.",
+"no-se-pudo-guardar-el":"No se pudo guardar el proyecto.",
+"modelo-restaurado":"Modelo restaurado.",
+"proyecto-abierto":"Proyecto abierto.",
+"no-se-pudo-abrir-se":"No se pudo abrir. Se conserva el diseño que tenías.",
+"este-proyecto-es-de-sun":"Este proyecto es de Sun{0}{1}. Ábrelo desde ese taller.",
+"el-archivo-no-es-un":"El archivo no es un proyecto de SunMagic.",
+"enlace-copiado-lleva-el-diseno":"Enlace copiado. Lleva el diseño completo, incluido el lugar.",
+"este-diseno-no-cabe-en":"Este diseño no cabe en un enlace. Usa Guardar archivo y envíalo.",
+"no-se-pudo-crear-el":"No se pudo crear el enlace.",
+"enlace-del-diseno":"Enlace del diseño",
+"copia-este-enlace":"Copia este enlace:",
+"estas-viendo-un-diseno-compartido":"Estás viendo un diseño compartido.",
+"volver-al-mio":"Volver al mío",
+"quedarme-con-este-diseno":"Quedarme con este diseño",
+"cerrar-aviso":"Cerrar aviso",
+"el-enlace-no-contiene-un":"El enlace no contiene un diseño válido. Se conserva el tuyo.",
+"elige-modalidad":"{0} · Elige modalidad",
+"modo":"Modo · {0}"},"en":{"personalizado":"Custom",
+"fijo":"Fixed",
+"movil":"Moving",
+"doble":"Double",
+"automatico":"Automatic",
+"claro":"Light",
+"oscuro":"Dark",
+"tema-cambiar":"Theme · {0} · Change",
+"idioma-language":"Language · Idioma",
+"taller":"Workshop",
+"manual":"Manual",
+"instrumentos":"Instruments",
+"sunplanar":"SunPlanar ·",
+"manual-2":"{0}Manual · {1}{2}",
+"modo-de":"{0} mode",
+"versiones-e-historial-de-sunmagic":"SunMagic versions and changelog",
+"una-luz-reune-las-sombras":"One light gathers the shadows of the pieces into a figure.",
+"alinea-los-fragmentos-para-ver":"Align the fragments to see the image from the point light.",
+"de-dos-a-cuatro-luces":"Two to four alternating lights cast different figures with the same pieces.",
+"gira-cada-pieza-sobre-su":"Turn each piece about its center and watch the shadow change.",
+"recupera-la-figura-girando-los":"Recover the figure by turning the fragments. Solution restores the orientation.",
+"elige-latitud-fecha-y-hora":"Choose latitude, date and solar time to project onto the plane.",
+"proyecta-las-horas-mediante-canales":"Projects the hours through channels aimed at the Sun.",
+"convierte-el-movimiento-de-un":"Turns the movement of a video into solar frames.",
+"alterna-imagenes-de-alto-contraste":"Alternates high-contrast images at different hours.",
+"asigna-un-verso-a-cada":"Assigns a verse to each position of the Sun.",
+"usa-la-declinacion-solar-para":"Uses the solar declination to tell the seasons apart.",
+"dibuja-o-importa-matrices-para":"Draw or import matrices to define your sequence.",
+"orificio-fijo-y-escalas-interiores":"Fixed pinhole and inner scales to read each month.",
+"gira-el-collar-hasta-la":"Turn the collar to today's date to read the time.",
+"centra-la-rendija-e-iguala":"Center the slit and balance the light of two windows.",
+"aros-cruzados-y-una-esfera":"Crossed rings and a bead that marks the date.",
+"escala-uniforme-en-un-semicilindro":"Uniform scale on a half cylinder.",
+"un-espejo-proyecta-el-sol":"A mirror projects the Sun onto a dome.",
+"disco-ecuatorial-con-un-mapa":"Equatorial disc with a map on each face.",
+"horas-y-estaciones-sobre-una":"Hours and seasons on a wall.",
+"un-rayo-refractado-cruza-un":"A refracted ray crosses a transparent block.",
+"tu-propia-sombra-da-la":"Your own shadow tells the time on the ground.",
+"dos-caras-de-lectura-para":"Two reading faces for two locations. Choose the matching face.",
+"ctrl":"Ctrl",
+"usa-ruleta-para-ampliar":"Use {0} + wheel to zoom",
+"arrastra-para-girar-pellizca-o":"Drag to rotate. Pinch or use {0} + wheel to zoom.",
+"falta-el-icono-de":"Missing icon for {0}",
+"salir-de-la-vista-maximizada":"Exit maximized view",
+"maximizar-la-vista-3d":"Maximize the 3D view",
+"perspectiva":"Perspective",
+"datos-del-instrumento":"Instrument data",
+"lectura":"Reading",
+"diseno":"Design",
+"sin-luz":"no light",
+"ene-feb-mar-abr-may":"JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC",
+"cerrar":"Close",
+"informacion":"Information · {0}",
+"tamano":"size",
+"proyecto":"Project",
+"este-navegador-recuerda-tu-ultimo":"This browser remembers your latest design. Use the file to keep several designs or take them to another device.",
+"guardar-archivo":"Save file",
+"abrir-archivo":"Open file",
+"restaurar-modelo":"Reset model",
+"copiar-enlace":"Copy link",
+"archivo-de-proyecto":"Project file",
+"tu-diseno-cabe-en-un":"Your design fits in a small file. Save it before experimenting and you can come back to this point.",
+"descarga-el-diseno-completo-sirve":"Downloads the whole design. Use it to carry on another day or on another computer.",
+"recupera-un-diseno-guardado-si":"Recovers a saved design. If it belongs to another SunMagic instrument, it takes you there.",
+"prepara-una-direccion-con-el":"Prepares an address with the design inside, including the location. Whoever opens it will see it in their browser. Nothing is uploaded to a server.",
+"vuelve-a-las-medidas-de":"Goes back to the starting dimensions. Save first if you want to keep what you have.",
+"proyecto-guardado-en":"Project saved in {0}.",
+"no-se-pudo-guardar-el":"The project could not be saved.",
+"modelo-restaurado":"Model reset.",
+"proyecto-abierto":"Project opened.",
+"no-se-pudo-abrir-se":"It could not be opened. Your current design is kept.",
+"este-proyecto-es-de-sun":"This project belongs to Sun{0}{1}. Open it from that workshop.",
+"el-archivo-no-es-un":"The file is not a SunMagic project.",
+"enlace-copiado-lleva-el-diseno":"Link copied. It carries the whole design, including the location.",
+"este-diseno-no-cabe-en":"This design does not fit in a link. Use Save file and send it.",
+"no-se-pudo-crear-el":"The link could not be created.",
+"enlace-del-diseno":"Design link",
+"copia-este-enlace":"Copy this link:",
+"estas-viendo-un-diseno-compartido":"You are viewing a shared design.",
+"volver-al-mio":"Back to mine",
+"quedarme-con-este-diseno":"Keep this design",
+"cerrar-aviso":"Close notice",
+"el-enlace-no-contiene-un":"The link does not contain a valid design. Yours is kept.",
+"elige-modalidad":"{0} · Choose a mode",
+"modo":"Mode · {0}"}});
+// Fin de los textos.
+(()=>{
+const tx=SunLang.words;
+const names={dial:'Dial',shadow:'Shadow',planar:'Planar',custom:tx("personalizado"),digital:'Digital',video:'Video',poem:'Poem',picture:'Picture',calendar:'Calendar',ring:'Ring'};
 const paths={dial:'<circle cx="5" cy="5" r="2.4"/><path d="M12 18V7" stroke-width="2.4"/><path d="M12 18l8.5-3"/><ellipse cx="12" cy="18" rx="10" ry="4"/>',shadow:'<circle cx="6" cy="5" r="3"/><path d="M3 11 8 21h14L12 6M7 15l6-6 4 6-7 3z" /><path d="m8 21 9-6 5 6" fill="currentColor"/>',
 planar:'<path d="m2 8 13-5 7 4-13 5Zm0 4 7 4 13-5M2 16l7 4 13-5M7 8l7-3m-4 4 7-3"/>',
 custom:'<path d="M3 4h8M3 4v17h17v-8M7 16l1-4L18 2l4 4-10 10-5 1ZM15 5l4 4"/>',
@@ -15,7 +220,7 @@ lab:'<path d="M3 19 12 3l9 16ZM1 11h10l10 4m-10-4 11-2m-11 2 11 1"/>'
 const icon=k=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+paths[k]+'</svg>';
 const families=['digital','planar','shadow','ring','dial'];
 const programs=['digital','video','poem','picture','calendar','custom'];
-const rings={fijo:'Fijo',movil1:'Móvil',movil2:'Doble'};
+const rings={fijo:tx("fijo"),movil1:tx("movil"),movil2:tx("doble")};
 const label=k=>k==='custom'?names[k]:'Sun'+names[k];
 // La primera modalidad del taller tiene nombre propio. Su clave no cambia.
 const program=k=>k==='digital'?'SunClock':label(k);
@@ -65,6 +270,10 @@ html[data-theme] body #tools [aria-current] svg{color:#694016}
 .folio em{color:#ecc683;font:11px system-ui;letter-spacing:2px;text-transform:uppercase}
 #guide{max-width:min(780px,96vw);line-height:1.6}#guide h3{margin-top:24px}#guide .folio svg{width:44px;height:44px;vertical-align:middle}
 #bar #tone{font-size:18px!important;min-width:32px;padding:4px!important;cursor:pointer}
+#bar #lang{position:relative;gap:4px;font-size:13px;font-weight:600;padding:4px 7px}
+#bar #lang select{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;opacity:0;cursor:pointer;font-size:16px}
+#bar #lang:focus-within{outline:2px solid var(--gold);outline-offset:2px}
+@media(max-width:480px){#bar #lang svg{display:none}#bar #lang{padding:4px 5px}}
 @media(max-width:410px){#bar #brand{font-size:16px!important;gap:3px}#bar #brand svg{width:20px}#bar .actions{gap:3px!important}#bar .actions>*:not(#tone){font-size:12px!important;padding:4px!important}#bar #tone{min-width:28px}}
 @media(max-width:335px){#brand span{display:none}}
 `
@@ -76,17 +285,21 @@ function paint(){
  document.documentElement.dataset.theme=pref==="auto"?(scheme.matches?"light":"dark"):pref
  const glyph=path=>'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;pointer-events:none" aria-hidden="true">'+path+'</svg>'
  tone.innerHTML=glyph(({auto:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/>',light:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>',dark:'<path d="M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z"/>'})[pref])
- const reset=q("button#reset[aria-label*=Restablecer]")
+ const reset=q("button#reset:is([aria-label*=Restablecer],[aria-label^=Reset])")
  if(reset)reset.innerHTML=glyph('<path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/>')
- tone.title="Tema · "+({auto:"Automático",light:"Claro",dark:"Oscuro"})[pref]+" · Cambiar"
+ tone.title=tx("tema-cambiar",[({auto:tx("automatico"),light:tx("claro"),dark:tx("oscuro")})[pref]])
  tone.setAttribute("aria-label",tone.title)
 }
+// Idioma: el código a la vista y la lista del sistema encima, transparente, para que funcione igual en el móvil.
+const tongue=document.createElement("label"),tongues={es:"Español",en:"English"};tongue.id="lang";
+tongue.innerHTML=`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3q-8 9 0 18q8-9 0-18"/></svg><span aria-hidden="true">${SunLang.lang.toUpperCase()}</span><select aria-label="${tx("idioma-language")}" title="${tx("idioma-language")}">${SunLang.known.map(k=>'<option value="'+k+'" lang="'+k+'"'+(k===SunLang.lang?' selected':'')+'>'+tongues[k]+'</option>').join('')}</select>`;
+tongue.lastChild.onchange=e=>SunLang.set(e.target.value);tone.before(tongue)
 tone.onclick=()=>{pref=({auto:"light",light:"dark",dark:"auto"})[pref];try{localStorage.setItem("solar.theme",pref)}catch{}paint()}
 scheme.addListener(paint);paint();document.addEventListener('DOMContentLoaded',paint)
 addEventListener("storage",e=>{if(e.key==="solar.theme"){pref=e.newValue||"auto";paint()}})
 q('header').id='bar';q('#brand').href='/sunmagic/';q('#brand').innerHTML=icon('magic')+'<span>SunMagic</span>'
-q('#help').textContent=guide?'Taller':'Manual'
-const nav=q('nav');nav.id='tools';nav.setAttribute('aria-label','Instrumentos')
+q('#help').textContent=guide?tx("taller"):tx("manual")
+const nav=q('nav');nav.id='tools';nav.setAttribute('aria-label',tx("instrumentos"))
 
 const title=q('h1');title.className=guide?'guideTitle':'instrument';
 css.textContent+=`
@@ -128,13 +341,13 @@ function refresh(family,current,caption=''){
  }
  title.innerHTML='';
  const selected=ring?'ring':current;
- if(guide)title.innerHTML=icon(selected)+'Manual · '+(family==='planar'?'SunPlanar · ':'')+program(selected);
+ if(guide)title.innerHTML=tx("manual-2",[icon(selected),family==='planar'?`${tx("sunplanar")} `:'',program(selected)]);
  else if(family==='dial'){
   title.innerHTML='';
   const span=document.createElement('span');span.className='caption';span.textContent=caption;title.append(span);
  }else{
   const group=document.createElement('label'),select=document.createElement('select');
-  group.innerHTML=icon(selected);select.id='variant';select.setAttribute('aria-label','Modo de '+label(family));
+  group.innerHTML=icon(selected);select.id='variant';select.setAttribute('aria-label',tx("modo-de",[label(family)]));
   for(const k of ring?Object.keys(rings):programs)select.add(new Option(ring?rings[k]:program(k),k));
   select.value=current;
   select.onchange=()=>{
@@ -150,7 +363,7 @@ SunIdentity.refresh=refresh;
 const family=mode==='dial'?'dial':mode==='shadow'?'shadow':mode==='ring'?'ring':lab?'planar':'digital';
 refresh(family,mode==='ring'?'movil1':mode);
 q('#brand').href='/sunmagic/changelog.html#magic';
-q('#brand').title='Versiones e historial de SunMagic';
+q('#brand').title=tx("versiones-e-historial-de-sunmagic");
 if(guide&&embedded)q('#help').href='./';
 }
 globalThis.SunIdentity={mount,icon,route,last,hash,label,program}
@@ -159,30 +372,31 @@ globalThis.SunIdentity={mount,icon,route,last,hash,label,program}
 ;
 // Controles comunes de SunMagic. El selector nativo mantiene el estado del programa.
 (()=>{
+const tx=SunLang.words;
 const modes={
- Silueta:["Una luz reúne las sombras de las piezas en una figura.", "M5 10L45 22 5 35M32 9V35M55 6V39"],
- Anamorfosis:["Alinea los fragmentos para ver la imagen desde el foco puntual.", "M3 22L57 4M3 22L57 40M21 18V26M39 10V30M56 5V39"],
- Multisombra:["De dos a cuatro luces alternas proyectan figuras distintas con las mismas piezas.", "M3 5L54 37M3 37L54 5M30 13V31M55 4V38"],
- Articulado:["Gira cada pieza sobre su centro y observa cómo cambia la sombra.", "M8 32L29 21 51 9M24 21a5 5 0 1 0 10 0a5 5 0 1 0-10 0"],
- Puzle:["Recupera la figura girando los fragmentos. Solución restablece la orientación.", "M5 7H25V19H35V34H5ZM38 9H55V26H42"],
- Solar:["Elige latitud, fecha y hora solar para proyectar sobre el plano.", "M4 35Q30 -18 56 35M4 36H58M30 8L42 35"],
- digital:["Proyecta las horas mediante canales orientados hacia el Sol.","M8 9V34M20 9V34M32 9V34M44 9V34M6 4L54 39"],
- video:["Convierte el movimiento de un vídeo en fotogramas solares.","M14 5L47 22 14 39Z"],
- picture:["Alterna imágenes de alto contraste a distintas horas.","M4 5H55V37H4ZM5 32L21 15 34 29 44 20 55 31"],
- poem:["Asigna un verso a cada posición del Sol.","M7 9H50M7 18H39M7 27H55M7 36H30"],
- calendar:["Usa la declinación solar para distinguir estaciones.","M4 34Q30 -19 56 34M4 34Q30 5 56 34M4 34H56"],
- custom:["Dibuja o importa matrices para definir tu secuencia.","M8 6H49V37H8ZM21 6V37M35 6V37M8 21H49"],
- fijo:["Orificio fijo y escalas interiores para leer cada mes.","M29 4a18 18 0 1 0 .1 0M14 12L43 32"],
- movil1:["Gira el collar hasta la fecha de uso para leer la hora.","M30 4a18 18 0 1 0 .1 0M4 22H56"],
- libra:["Centra la rendija e iguala la luz de dos ventanas.","M8 6L27 11V34L8 29ZM33 11L52 6V29L33 34ZM13 15V25M18 16V26M22 17V27"],
- cielo:["Aros cruzados y una esfera que señala la fecha.","M30 4a18 18 0 1 0 .1 0M12 24Q30 34 48 19M20 38L40 6"],
- chronos:["Escala uniforme en un semicilindro.","M8 12Q12 38 52 30M8 20Q14 46 52 38M8 12V20M52 30V38M23 38L27 31M38 11L42 4M27 31C22 22 29 12 38 11C43 20 36 30 27 31Z"],
- subsolaris:["Un espejo proyecta el Sol sobre una cúpula.","M5 27C9 3 45 -1 56 22C42 10 19 12 5 27ZM25 31H35M30 31V40M21 40H39M50 27L30 31 25 11"],
- polaris:["Disco ecuatorial con un mapa en cada cara.","M30 8a22 13 0 1 0 .1 0M30 2V40M8 21H52M15 12L45 30M45 12L15 30"],
- vetro:["Horas y estaciones sobre una pared.","M8 5H52V39H8ZM30 11L14 34M30 11L24 35M30 11L36 35M30 11L46 34"],
- orbis:["Un rayo refractado cruza un bloque transparente.","M23 8H37L52 34H8ZM18 2L30 8 36 34"],
- patio:["Tu propia sombra da la hora en el suelo.","M30 5a3 3 0 1 0 .1 0M30 12V24M30 24L25 33M30 24L35 33M24 17H36M30 22a24 9 0 1 0 .1 0"],
- movil2:["Dos caras de lectura para dos ubicaciones. Elige la cara que corresponde.","M30 4a18 18 0 1 0 .1 0M5 16H55M5 27H55"]
+ Silueta:[tx("una-luz-reune-las-sombras"), "M5 10L45 22 5 35M32 9V35M55 6V39"],
+ Anamorfosis:[tx("alinea-los-fragmentos-para-ver"), "M3 22L57 4M3 22L57 40M21 18V26M39 10V30M56 5V39"],
+ Multisombra:[tx("de-dos-a-cuatro-luces"), "M3 5L54 37M3 37L54 5M30 13V31M55 4V38"],
+ Articulado:[tx("gira-cada-pieza-sobre-su"), "M8 32L29 21 51 9M24 21a5 5 0 1 0 10 0a5 5 0 1 0-10 0"],
+ Puzle:[tx("recupera-la-figura-girando-los"), "M5 7H25V19H35V34H5ZM38 9H55V26H42"],
+ Solar:[tx("elige-latitud-fecha-y-hora"), "M4 35Q30 -18 56 35M4 36H58M30 8L42 35"],
+ digital:[tx("proyecta-las-horas-mediante-canales"),"M8 9V34M20 9V34M32 9V34M44 9V34M6 4L54 39"],
+ video:[tx("convierte-el-movimiento-de-un"),"M14 5L47 22 14 39Z"],
+ picture:[tx("alterna-imagenes-de-alto-contraste"),"M4 5H55V37H4ZM5 32L21 15 34 29 44 20 55 31"],
+ poem:[tx("asigna-un-verso-a-cada"),"M7 9H50M7 18H39M7 27H55M7 36H30"],
+ calendar:[tx("usa-la-declinacion-solar-para"),"M4 34Q30 -19 56 34M4 34Q30 5 56 34M4 34H56"],
+ custom:[tx("dibuja-o-importa-matrices-para"),"M8 6H49V37H8ZM21 6V37M35 6V37M8 21H49"],
+ fijo:[tx("orificio-fijo-y-escalas-interiores"),"M29 4a18 18 0 1 0 .1 0M14 12L43 32"],
+ movil1:[tx("gira-el-collar-hasta-la"),"M30 4a18 18 0 1 0 .1 0M4 22H56"],
+ libra:[tx("centra-la-rendija-e-iguala"),"M8 6L27 11V34L8 29ZM33 11L52 6V29L33 34ZM13 15V25M18 16V26M22 17V27"],
+ cielo:[tx("aros-cruzados-y-una-esfera"),"M30 4a18 18 0 1 0 .1 0M12 24Q30 34 48 19M20 38L40 6"],
+ chronos:[tx("escala-uniforme-en-un-semicilindro"),"M8 12Q12 38 52 30M8 20Q14 46 52 38M8 12V20M52 30V38M23 38L27 31M38 11L42 4M27 31C22 22 29 12 38 11C43 20 36 30 27 31Z"],
+ subsolaris:[tx("un-espejo-proyecta-el-sol"),"M5 27C9 3 45 -1 56 22C42 10 19 12 5 27ZM25 31H35M30 31V40M21 40H39M50 27L30 31 25 11"],
+ polaris:[tx("disco-ecuatorial-con-un-mapa"),"M30 8a22 13 0 1 0 .1 0M30 2V40M8 21H52M15 12L45 30M45 12L15 30"],
+ vetro:[tx("horas-y-estaciones-sobre-una"),"M8 5H52V39H8ZM30 11L14 34M30 11L24 35M30 11L36 35M30 11L46 34"],
+ orbis:[tx("un-rayo-refractado-cruza-un"),"M23 8H37L52 34H8ZM18 2L30 8 36 34"],
+ patio:[tx("tu-propia-sombra-da-la"),"M30 5a3 3 0 1 0 .1 0M30 12V24M30 24L25 33M30 24L35 33M24 17H36M30 22a24 9 0 1 0 .1 0"],
+ movil2:[tx("dos-caras-de-lectura-para"),"M30 4a18 18 0 1 0 .1 0M5 16H55M5 27H55"]
 };
 const style=document.createElement('style');
 style.textContent=`
@@ -402,14 +616,14 @@ const icons={
  orbit:'<ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-25 12 12)"/><circle cx="12" cy="12" r="2.5"/>'
 };
 // Con ⌘ en Mac, porque allí Ctrl + ruleta puede ser el zoom del sistema.
-const zoomKey=/Mac/.test(navigator.platform)?'⌘':'Ctrl';
+const zoomKey=/Mac/.test(navigator.platform)?'⌘':tx("ctrl");
 // La ruleta sola desplaza la página; sobre un visor se recuerda un momento cómo ampliar.
 let wheelTip,wheelTimer;
 document.addEventListener('solarwheel',e=>{
  if(!wheelTip){
   wheelTip=document.createElement('div');wheelTip.className='wheelTip';wheelTip.setAttribute('aria-hidden','true');
   wheelTip.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 21.5 20h-19zM12 10v4.5M12 17.2v.1"/></svg>';
-  wheelTip.append('Usa '+zoomKey+' + ruleta para ampliar');
+  wheelTip.append(tx("usa-ruleta-para-ampliar",[zoomKey]));
  }
  // Se cuelga de la caja del visor para que se desplace con él y no tape lo de abajo.
  const home=e.target.offsetParent||document.body,r=e.target.getBoundingClientRect(),o=home.getBoundingClientRect();
@@ -435,7 +649,7 @@ function holdPage(){
  root.classList.toggle('pageHeld',open);
 }
 new MutationObserver(holdPage).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['open']});
-const zoomHint='Arrastra para girar. Pellizca o usa '+zoomKey+' + ruleta para ampliar.';
+const zoomHint=tx("arrastra-para-girar-pellizca-o",[zoomKey]);
 // Dos tarjetas: arriba el visor con su tirador y la ayuda, debajo lo demás.
 // SunDial ya las trae en su página, y allí solo hay que reconocer la primera.
 function separate(box){
@@ -461,7 +675,7 @@ SunIdentity.dock=function(bar,box){
   if(time)timer=setTimeout(hide,time);
  };
  for(const b of bar.querySelectorAll('button')){
-  const art=icons[b.dataset.view||b.id];if(!art)throw Error('Falta el icono de '+b.textContent);
+  const art=icons[b.dataset.view||b.id];if(!art)throw Error(tx("falta-el-icono-de",[b.textContent]));
   b.style.setProperty('--icon','url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+art+'</svg>')+'")');
   // La explicación larga queda como descripción: con title saldrían dos rótulos.
   if(b.title){b.setAttribute('aria-description',b.title);b.removeAttribute('title')}
@@ -502,7 +716,7 @@ function maximize(box){
  let back=null;
  b.id='maximize';b.type='button';box.classList.add('maxView');column.append(b);
  const paint=()=>{
-  const name=back?'Salir de la vista maximizada':'Maximizar la vista 3D';
+  const name=back?tx("salir-de-la-vista-maximizada"):tx("maximizar-la-vista-3d");
   b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+corners[back?'min':'max']+'"/></svg>';
   b.title=name;b.setAttribute('aria-label',name);b.setAttribute('aria-pressed',!!back);
  };
@@ -536,8 +750,8 @@ SunIdentity.perspective={
  lock(on){const b=document.getElementById('perspective');if(b)b.disabled=on}
 };
 function depth(box){
- const b=document.createElement('button');b.id='perspective';b.type='button';b.title='Perspectiva';
- b.setAttribute('aria-label','Perspectiva');b.setAttribute('aria-pressed',near);
+ const b=document.createElement('button');b.id='perspective';b.type='button';b.title=tx("perspectiva");
+ b.setAttribute('aria-label',tx("perspectiva"));b.setAttribute('aria-pressed',near);
  b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.5h18v17H3ZM9 9h6v6H9ZM3 3.5 9 9M21 3.5 15 9M21 20.5 15 15M3 20.5 9 15"/></svg>';
  b.onclick=()=>{
   near=!near;b.setAttribute('aria-pressed',near);
@@ -551,9 +765,9 @@ function depth(box){
 SunIdentity.corners=function(box){
  const make=(tag,name)=>{const e=document.createElement(tag);e.className=name;return e},key='solar.viewer.info';
  const state=make('p','corner cornerState'),button=make('button','cornerInfo'),panel=make('div','cornerPanel');
- button.type='button';button.setAttribute('aria-label','Datos del instrumento');button.title='Datos del instrumento';
+ button.type='button';button.setAttribute('aria-label',tx("datos-del-instrumento"));button.title=tx("datos-del-instrumento");
  button.textContent='i';
- panel.setAttribute('role','region');panel.setAttribute('aria-label','Datos del instrumento');
+ panel.setAttribute('role','region');panel.setAttribute('aria-label',tx("datos-del-instrumento"));
  box.append(state,button,panel);
  const open=(on,save=true)=>{panel.hidden=!on;button.setAttribute('aria-expanded',on);if(save)try{localStorage.setItem(key,on?'1':'')}catch{}};
  let start='';try{start=localStorage.getItem(key)}catch{}
@@ -566,7 +780,7 @@ SunIdentity.corners=function(box){
  let last;
  return d=>{
   const text=d.state.filter(Boolean).join(' · ');if(state.textContent!==text)state.textContent=text;
-  const groups=[['Lectura',d.reading],['Diseño',d.setup]].map(([t,l])=>[t,(l||[]).filter(Boolean)]).filter(g=>g[1].length);
+  const groups=[[tx("lectura"),d.reading],[tx("diseno"),d.setup]].map(([t,l])=>[t,(l||[]).filter(Boolean)]).filter(g=>g[1].length);
   const now=JSON.stringify(groups);if(now===last)return;last=now;
   panel.replaceChildren(...groups.flatMap(([title,list])=>{
    const head=make('b','');head.textContent=title;
@@ -575,10 +789,10 @@ SunIdentity.corners=function(box){
  };
 };
 // Cifra con coma, sin decimales inútiles. La precisión baja a segundos cuando no llega al minuto.
-SunIdentity.figure=(n,d=1)=>String(+(+n).toFixed(d)).replace('.',',').replace('-','−');
-SunIdentity.margin=m=>m===null||!Number.isFinite(m)?'sin luz':m<.95?'±'+Math.round(m*60)+' s':'±'+SunIdentity.figure(m,m<10?1:0)+' min';
+SunIdentity.figure=(n,d=1)=>String(+(+n).toFixed(d)).replace('.',SunLang.decimal).replace('-','−');
+SunIdentity.margin=m=>m===null||!Number.isFinite(m)?tx("sin-luz"):m<.95?'±'+Math.round(m*60)+' s':'±'+SunIdentity.figure(m,m<10?1:0)+' min';
 SunIdentity.latitude=v=>SunIdentity.figure(Math.abs(v))+'° '+(v<0?'S':'N');
-SunIdentity.day=(day,month)=>+day+' '+'ENE FEB MAR ABR MAY JUN JUL AGO SEP OCT NOV DIC'.split(' ')[month-1];
+SunIdentity.day=(day,month)=>+day+' '+tx("ene-feb-mar-abr-may").split(' ')[month-1];
 const glyph=k=>'<svg aria-hidden="true" viewBox="0 0 60 44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+modes[k][1]+'"/></svg>';
 SunIdentity.glyph=glyph;SunIdentity.about=k=>modes[k]?.[0]||'';
 // Ayuda: {title, art, lead, rows:[[control, texto]], link:[texto, dirección]}.
@@ -587,7 +801,7 @@ SunIdentity.help=function({title,art,lead,rows=[],more=[],link}){
  const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
  if(!box){box=el('dialog');box.id='helpBox';box.onclick=e=>{if(e.target===box)box.close()};document.body.append(box)}
  const bar=el('div'),close=el('button','×'),text=el('div');
- bar.className='helpBar';close.type='button';close.setAttribute('aria-label','Cerrar');close.onclick=()=>box.close();
+ bar.className='helpBar';close.type='button';close.setAttribute('aria-label',tx("cerrar"));close.onclick=()=>box.close();
  bar.append(el('h2',title),close);text.className='helpText';
  if(art){const f=el('figure');f.innerHTML='<svg aria-hidden="true" viewBox="0 0 268 100" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+art+'</svg>';text.append(f)}
  for(const p of [lead].flat().filter(Boolean))text.append(el('p',p));
@@ -598,7 +812,7 @@ SunIdentity.help=function({title,art,lead,rows=[],more=[],link}){
  box.setAttribute('aria-label',title);box.replaceChildren(bar,text);box.showModal();box.scrollTop=0;
 };
 SunIdentity.infoButton=function(title,open){
- const b=document.createElement('button');b.type='button';b.className='infoBtn';b.setAttribute('aria-label','Información · '+title);
+ const b=document.createElement('button');b.type='button';b.className='infoBtn';b.setAttribute('aria-label',tx("informacion",[title]));
  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v.5"/></svg>';
  b.onclick=e=>{e.preventDefault();e.stopPropagation();open()};
  return b;
@@ -617,7 +831,7 @@ async function pump(stream){
  for(;;){
   const {done,value}=await reader.read();if(done)break;
   // Un enlace pequeño puede contener un archivo enorme. Se corta a tiempo.
-  size+=value.length;if(size>OPENED){reader.cancel();throw Error('tamaño')}
+  size+=value.length;if(size>OPENED){reader.cancel();throw Error(tx("tamano"))}
   chunks.push(value);
  }
  return new Uint8Array(await new Blob(chunks).arrayBuffer());
@@ -655,41 +869,41 @@ SunIdentity.owner=function(d){
 };
 SunIdentity.project=function({panel,here,save,open,restore,inset=false}){
  const make=(tag,id,text)=>{const e=document.createElement(tag);if(id&&!document.getElementById(id))e.id=id;if(text)e.textContent=text;return e};
- const summary=make('summary','','Proyecto'),row=make('div'),note=make('p','projectNote'),small=make('small','','Este navegador recuerda tu último diseño. El archivo sirve para conservar varios o llevarlos a otro dispositivo.');
- const store=make('button','save','Guardar archivo'),load=make('button','open','Abrir archivo'),back=make('button','','Restaurar modelo'),share=make('button','share','Copiar enlace'),file=make('input','load');
+ const summary=make('summary','',tx("proyecto")),row=make('div'),note=make('p','projectNote'),small=make('small','',tx("este-navegador-recuerda-tu-ultimo"));
+ const store=make('button','save',tx("guardar-archivo")),load=make('button','open',tx("abrir-archivo")),back=make('button','',tx("restaurar-modelo")),share=make('button','share',tx("copiar-enlace")),file=make('input','load');
  for(const b of [store,load,share,back])b.type='button';
- row.className='projectActions';note.setAttribute('role','status');file.type='file';file.accept='.json,application/json';file.hidden=true;file.setAttribute('aria-label','Archivo de proyecto');
+ row.className='projectActions';note.setAttribute('role','status');file.type='file';file.accept='.json,application/json';file.hidden=true;file.setAttribute('aria-label',tx("archivo-de-proyecto"));
  const body=make('div');body.className=inset?'projectInset':'';row.append(store,load,share,back);body.append(row,file,note,small);panel.append(summary,body);
  const say=t=>note.textContent=t;
- summary.append(SunIdentity.infoButton('Proyecto',()=>SunIdentity.help({title:'Proyecto',
+ summary.append(SunIdentity.infoButton(tx("proyecto"),()=>SunIdentity.help({title:tx("proyecto"),
   art:'<path d="M74 12H116L132 28V88H74ZM116 12V28H132M86 44H120M86 56H120M86 68H108"/><path class="moving" stroke="#edc489" stroke-width="3" d="M148 50H196M184 38L196 50 184 62"/>',
-  lead:'Tu diseño cabe en un archivo pequeño. Guárdalo antes de hacer pruebas y podrás volver a este punto.',
-  rows:[['Guardar archivo','Descarga el diseño completo. Sirve para seguir otro día o en otro ordenador.'],['Abrir archivo','Recupera un diseño guardado. Si es de otro instrumento de SunMagic, te lleva a él.'],['Copiar enlace','Prepara una dirección con el diseño dentro, incluido el lugar. Quien la abra lo verá en su navegador. No se sube a ningún servidor.'],['Restaurar modelo','Vuelve a las medidas de partida. Guarda antes si quieres conservar lo que tienes.']]})));
+  lead:tx("tu-diseno-cabe-en-un"),
+  rows:[[tx("guardar-archivo"),tx("descarga-el-diseno-completo-sirve")],[tx("abrir-archivo"),tx("recupera-un-diseno-guardado-si")],[tx("copiar-enlace"),tx("prepara-una-direccion-con-el")],[tx("restaurar-modelo"),tx("vuelve-a-las-medidas-de")]]})));
  store.onclick=()=>{
   try{
    const at=here(),data=save(),a=document.createElement('a'),day=new Date(),two=n=>String(n).padStart(2,'0');
    a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
    a.download='sun'+at.family+(at.mode===at.family?'':'-'+at.mode)+'-'+day.getFullYear()+two(day.getMonth()+1)+two(day.getDate())+'.json';
-   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);say('Proyecto guardado en '+a.download+'.');
-  }catch(e){say('No se pudo guardar el proyecto.');console.error(e)}
+   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);say(tx("proyecto-guardado-en",[a.download]));
+  }catch(e){say(tx("no-se-pudo-guardar-el"));console.error(e)}
  };
- load.onclick=()=>file.click();back.onclick=()=>{restore();say('Modelo restaurado.')};
+ load.onclick=()=>file.click();back.onclick=()=>{restore();say(tx("modelo-restaurado"))};
  async function take(data){
-  try{await open(data);say('Proyecto abierto.');return true}
-  catch(e){say('No se pudo abrir. Se conserva el diseño que tenías.');console.warn(e)}
+  try{await open(data);say(tx("proyecto-abierto"));return true}
+  catch(e){say(tx("no-se-pudo-abrir-se"));console.warn(e)}
  }
  file.onchange=async()=>{
   const f=file.files[0];if(!f)return;
   try{
-   if(f.size>3e7)throw Error('tamaño');
+   if(f.size>3e7)throw Error(tx("tamano"));
    const data=JSON.parse(await f.text()),to=SunIdentity.owner(data),at=here();
    if(!to)throw Error('tipo');
    if(to.family===at.family&&(to.mode===at.mode||!['digital','planar'].includes(to.family)))return await take(data);
    try{sessionStorage.setItem(STASH,JSON.stringify(data))}
-   catch{return say('Este proyecto es de Sun'+to.family[0].toUpperCase()+to.family.slice(1)+'. Ábrelo desde ese taller.')}
+   catch{return say(tx("este-proyecto-es-de-sun",[to.family[0].toUpperCase(),to.family.slice(1)]))}
    const w=window.top,same=new URL(to.url,location.origin).pathname===w.location.pathname;
    w.location.href=to.url;if(same)w.location.reload();
-  }catch(e){say('El archivo no es un proyecto de SunMagic.');console.warn(e)}
+  }catch(e){say(tx("el-archivo-no-es-un"));console.warn(e)}
   finally{file.value=''}
  };
  async function link(){
@@ -705,28 +919,28 @@ SunIdentity.project=function({panel,here,save,open,restore,inset=false}){
    try{await navigator.clipboard.write([new ClipboardItem({'text/plain':made.then(t=>new Blob([t],{type:'text/plain'}))})])}
    catch{const text=await made;try{await navigator.clipboard.writeText(text)}catch{copied=false;manual(text)}}
    await made;
-   if(copied)say('Enlace copiado. Lleva el diseño completo, incluido el lugar.');
+   if(copied)say(tx("enlace-copiado-lleva-el-diseno"));
   }catch(e){
-   say(e instanceof RangeError?'Este diseño no cabe en un enlace. Usa Guardar archivo y envíalo.':'No se pudo crear el enlace.');
+   say(e instanceof RangeError?tx("este-diseno-no-cabe-en"):tx("no-se-pudo-crear-el"));
    if(!(e instanceof RangeError))console.error(e);
   }finally{share.disabled=false}
  };
  // Sin permiso para copiar, el enlace queda seleccionado en una casilla.
  function manual(text){
-  const box=make('input');box.readOnly=true;box.value=text;box.setAttribute('aria-label','Enlace del diseño');
-  note.replaceChildren('Copia este enlace:',box);box.focus();box.select();
+  const box=make('input');box.readOnly=true;box.value=text;box.setAttribute('aria-label',tx("enlace-del-diseno"));
+  note.replaceChildren(tx("copia-este-enlace"),box);box.focus();box.select();
  }
  // Al abrir un enlace se guarda antes el diseño que había, para poder volver.
  // Hay una copia por instrumento. SunRing y SunShadow recuerdan un solo diseño.
  const before=()=>{const {family,mode}=here();return BEFORE+'.'+(['ring','shadow'].includes(family)?family:family+'.'+mode)};
  function offer(){
   const key=before();let old;try{old=JSON.parse(localStorage.getItem(key))}catch{}
-  if(SunIdentity.owner(old))notice('Estás viendo un diseño compartido.',old,key);
+  if(SunIdentity.owner(old))notice(tx("estas-viendo-un-diseno-compartido"),old,key);
  }
  function notice(message,old,key){
   document.querySelector('.shareNote')?.remove();
-  const bar=make('div'),text=make('span','',message),mine=make('button','','Volver al mío'),close=make('button','','×');
-  bar.className='shareNote';bar.setAttribute('role','status');close.setAttribute('aria-label',old?'Quedarme con este diseño':'Cerrar aviso');
+  const bar=make('div'),text=make('span','',message),mine=make('button','',tx("volver-al-mio")),close=make('button','','×');
+  bar.className='shareNote';bar.setAttribute('role','status');close.setAttribute('aria-label',old?tx("quedarme-con-este-diseno"):tx("cerrar-aviso"));
   for(const b of [mine,close])b.type='button';
   const end=()=>{bar.remove();if(key)localStorage.removeItem(key)};
   mine.onclick=async()=>{mine.disabled=true;await take(old);end()};close.onclick=end;
@@ -743,7 +957,7 @@ SunIdentity.project=function({panel,here,save,open,restore,inset=false}){
    // Con varios enlaces seguidos se conserva el diseño propio, no el ajeno anterior.
    const key=before();
    try{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(save()))}catch{}
-   take(data).then(ok=>{if(ok)offer();else{localStorage.removeItem(key);notice('El enlace no contiene un diseño válido. Se conserva el tuyo.')}});
+   take(data).then(ok=>{if(ok)offer();else{localStorage.removeItem(key);notice(tx("el-enlace-no-contiene-un"))}});
   }else take(data);
   return true;
  }};
@@ -752,7 +966,7 @@ SunIdentity.project=function({panel,here,save,open,restore,inset=false}){
 SunIdentity.chooser=function(title,items,pick){
  const box=document.createElement('dialog');box.className='modeMenu';box.setAttribute('aria-label',title);
  const bar=document.createElement('div'),h=document.createElement('strong'),close=document.createElement('button'),grid=document.createElement('div');
- bar.className='menuBar';h.textContent=title;close.type='button';close.textContent='×';close.setAttribute('aria-label','Cerrar');close.onclick=()=>box.close();bar.append(h,close);
+ bar.className='menuBar';h.textContent=title;close.type='button';close.textContent='×';close.setAttribute('aria-label',tx("cerrar"));close.onclick=()=>box.close();bar.append(h,close);
  grid.className='menuGrid';box.append(bar,grid);document.body.append(box);
  box.onclick=e=>{if(e.target===box)box.close()};
  box.fill=current=>{
@@ -774,9 +988,9 @@ function build(s){
  const trigger=document.createElement('button');
  trigger.type='button';trigger.className='modeOpen';trigger.setAttribute('aria-haspopup','dialog');
  const family=document.querySelector('#tools [aria-current]')?.textContent.trim()||'SunMagic';
- const box=SunIdentity.chooser(family+' · Elige modalidad',()=>[...s.options].map(o=>({key:o.value,name:o.text})),k=>{s.value=k;s.dispatchEvent(new Event('change',{bubbles:true}))});
+ const box=SunIdentity.chooser(tx("elige-modalidad",[family]),()=>[...s.options].map(o=>({key:o.value,name:o.text})),k=>{s.value=k;s.dispatchEvent(new Event('change',{bubbles:true}))});
  s.after(trigger);s.classList.add('enhanced');s.tabIndex=-1;s.setAttribute('aria-hidden','true');
- function sync(){const o=s.selectedOptions[0];if(!o||!modes[o.value])return;SunIdentity.face(trigger,o.value,o.text);trigger.setAttribute('aria-label','Modo · '+o.text)}
+ function sync(){const o=s.selectedOptions[0];if(!o||!modes[o.value])return;SunIdentity.face(trigger,o.value,o.text);trigger.setAttribute('aria-label',tx("modo",[o.text]))}
  s.addEventListener('change',()=>queueMicrotask(sync));s.syncMenu=sync;sync();
  trigger.onclick=e=>{e.preventDefault();box.show_(s.value)};
  const cleanup=new MutationObserver(()=>{if(!s.isConnected){box.remove();cleanup.disconnect()}});
