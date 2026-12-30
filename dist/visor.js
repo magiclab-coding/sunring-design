@@ -12,18 +12,20 @@
   };
   function setup(canvas) {
     const st = {canvas,yaw:.67,pitch:.24,magnify:1,panX:0,panY:0,active:new Map(),options:{}};
-    solarCamera(canvas,st,()=>tick(st),{pan:true,home:()=>document.getElementById("reset").click(),joint:()=>st.options.joint});
+    solarCamera(canvas,st,()=>tick(st),{pan:true,home:()=>document.getElementById("reset").click()});
     return st;
   }
   window.drawRing = (canvas,p,s,options={}) => {
     let st=states.get(canvas);
     if (!st) {st=setup(canvas);states.set(canvas,st);}
     if (options.view!==st.options.view || options.reset!==st.options.reset) {
+      // De frente la cámara acompaña al anillo: no se le suma el giro que hace para dar la hora.
+      st.frontal=options.view==='front';
       st.yaw=options.view==='front'?0:.93;
       st.pitch=options.view==='front'?0:.55;
       st.magnify=1;st.panX=st.panY=0;
     }
-    if(options.dateFocus!==st.options.dateFocus)[st.yaw,st.pitch]=options.explode?[1.43,.12]:s.orbit;
+    if(options.dateFocus!==st.options.dateFocus){[st.yaw,st.pitch]=options.explode?[1.43,.12]:s.orbit;st.frontal=false}
     Object.assign(st,{p,s,options:{...options}});
     tick(st);
   };
@@ -46,7 +48,7 @@
     const gap=mobile&&options.explode?(dual?ringSpread(p).gap:Math.max(p.d*.68,p.w*.85)):0;
     const out=dual&&gap?ringSpread(p):{middle:0,collarA:0,ringA:0,collarB:0,ringB:0,length:p.w,shift:0};
     const frame=ringView(p,gap,options.perspective),scale=H/solarFrame(W,H,frame.wide,frame.tall,1.07)*st.magnify*(options.zoom||1);
-    const orbit=st.yaw+(options.spinAngle||0)+(gap?0:(s.turn||0)*DEG);drawRose(p,s,orbit,st.pitch,!gap);
+    const orbit=st.yaw+(options.spinAngle||0)+(gap||st.frontal?0:(s.turn||0)*DEG);drawRose(p,s,orbit,st.pitch,!gap);
     const cy=Math.cos(orbit),sy=Math.sin(orbit),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch);
     const eye=[cp*sy,sp,cp*cy],vx=[cy,0,-sy],vy=[-sp*sy,cp,-sp*cy];
     const lens=options.perspective?frame.distance:0,shiftZ=dual?-out.shift:1.5*gap;
@@ -117,7 +119,7 @@
       sleeve(g.inner,g.track,floor,g.span/2,0,p.metal,null,0,null,true);
       sleeve(g.inner,g.seat,-half,-g.span/2,0,p.metal,null,0,null,true);
       sleeve(g.seat+.06,g.outer,-half,-g.span/2,dual?-out.ringB:-3*gap,p.metal,ext,0,null,true);
-      (dual?['A','B']:['A']).forEach((side,i)=>{const a=(sunringAngle(p,p.month,side)+(i?p.trimB:p.trimA))*DEG,z=i?-g.center:g.center;
+      (dual?['A','B']:['A']).forEach((side,i)=>{const a=(sunringAngle(p,p.month,side))*DEG,z=i?-g.center:g.center;
         sleeve(g.optical,g.optical+g.bandWall,z-g.halfBand,z+g.halfBand,dual?(i?-out.collarB:out.collarA):-gap,p.band,img(s.bandSvg[i]),0,[a,z])});
     }
     parts.sort((a,b)=>a.depth-b.depth);

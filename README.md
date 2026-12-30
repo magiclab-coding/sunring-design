@@ -1,6 +1,6 @@
 **Español** · [English](README.en.md)
 
-# SunRing Design · 0.20.0
+# SunRing Design · 0.21.0
 
 Arrastra para girar, usa Ctrl + ruleta (⌘ + ruleta en Mac) para ampliar y el botón central o la mano para desplazar. La ruleta sola desplaza la página. En pantallas táctiles, desliza en vertical para recorrer la página, empieza en horizontal o mantén pulsado para girar, y usa dos dedos para desplazar y ampliar. El doble toque recupera la vista inicial.
 
@@ -20,13 +20,28 @@ Las dimensiones del fijo y del móvil simple proceden de las fichas [Helios II](
 
 Apoyar la cadena en las dos muescas de los cantos. El móvil simple reserva el 32 % de la anchura para la pista. Los meses de enero a junio y de julio a diciembre se graban en hombros opuestos. En el interior se leen las curvas AM/PM. La localidad y la latitud se graban en grados y minutos. El fijo conserva la escala anual por meses.
 
+La boca del avellanado es redonda sobre la superficie curva. Una broca cónica la dejaría ovalada, así que pide fresado CNC o impresión. En paredes muy gruesas pasa poco a poco al cono recto.
+
+### Ángulo base
+
+«Automático» calcula la altura del orificio para la latitud del lugar: la mitad de la mayor altura del Sol en el fijo y un 21 % en los móviles. En el doble usa la ciudad A. Escribir un ángulo a mano lo desmarca. Los diseños anteriores conservan el suyo.
+
+### Escala interior
+
+- **Orden de los meses:** «De enero a diciembre» da una fila a cada día. «Ida y vuelta» va de un solsticio al otro y vuelve, con dos fechas por fila. «Automático» usa la primera cuando caben los doce nombres, desde unos 17 mm de ancho en el fijo y el móvil simple.
+- **Líneas de meses:** marcan el día 15. Pueden llevar todos los nombres que quepan, solo algunos o ninguno, y también se pueden quitar.
+- **Ancho:** la gráfica ocupa todo el que dejan las cifras de las horas, sin perder lecturas ni entrar en las muescas.
+- **Piezas ya hechas:** desde la 0.21.0 la escala cambia de sitio. Conserva los archivos con los que se fabricó cada anillo.
+
+El calendario exterior va siempre de ida y vuelta, porque el collar gira hasta junio y vuelve hasta diciembre.
+
 ### Móvil doble
 
 - **Collares:** desde unos 17,3 mm de ancho, cada collar mide lo que pide el avellanado de su agujero, 2,76 mm con la abertura de 0,4 mm. Una abertura mayor los ensancha.
-- **Dos posiciones:** en «Simulación solar» se elige el calendario A o B, cada uno con su ciudad. La cámara, el rayo, la lectura y el ajuste fino pasan a ser los de ese collar.
+- **Dos posiciones:** en «Simulación solar» se elige el calendario A o B, cada uno con su ciudad. La cámara, el rayo y la lectura pasan a ser los de ese collar.
 - **Aros de acero:** el resto del ancho se reparte en tres aros iguales, de 3,8 mm como mínimo. Tienen también el mismo grosor y los tres se desmontan.
-- **Aro central a medida:** en «Óptica y ajuste», «Grosor del aro central» fija su ancho, desde 3,8 mm. Los dos aros extremos se reparten el resto y conservan al menos 3 mm. Así cabe desde unos 15,4 mm de ancho.
-- **Calendario:** la opción «Meses» los pone a los dos lados de cada collar o a uno solo. A los dos lados, julio a diciembre queda en uno y enero a junio en el otro, con una muesca de índice en cada borde. A un lado, los doce van en el aro del extremo.
+- **Aro central a medida:** en «Medidas y acabado», «Grosor del aro central» fija su ancho, desde 2 mm. Los dos aros extremos se reparten el resto y conservan al menos 3 mm. Así cabe desde unos 13,6 mm de ancho. Con meses a los dos lados del collar, la letra mide lo mismo en ambos y la fija el aro más estrecho: con 2 mm queda en unos 0,5 mm de alto.
+- **Calendario:** la opción «Meses» los pone a los dos lados de cada collar o a uno solo. A los dos lados, julio a diciembre queda en uno y enero a junio en el otro, con una muesca de índice en cada borde. A un lado, los doce van en el aro del extremo. «En los extremos» lleva los meses a los dos aros de fuera, con letra de hasta 1,2 mm, y graba en el aro central una línea por mes que lo cruza de lado a lado. Las líneas de A y B van seguidas si no se cruzan; si se cruzan, las de B van a trazos.
 - **Collares juntos:** la opción «Collares» quita el aro central. Con los meses a los dos lados, el segundo medio año va en el aro opuesto y se lee por encima del otro collar.
 - **Chaveta:** una sola, de una cara circular a la otra, abajo y frente al colgante. Encaja en el cuerpo y en los tres aros de acero, y no se ve por fuera salvo en las dos caras. Bajo los collares va rebajada para que giren.
 - **Montaje:** desliza por +Z el aro central, el collar A y su retenedor. Por −Z entran el collar B y el suyo. Pon abajo la ranura interior de los collares, mete la chaveta por una cara y gira los collares a su fecha.
@@ -35,9 +50,9 @@ Apoyar la cadena en las dos muescas de los cantos. El móvil simple reserva el 3
 
 El ancho mínimo es 10 mm y la pared radial **total** mínima es 1 mm, incluido el collar. En el móvil simple, introducir el collar desde el extremo abierto. Alinear las muescas y fijar el retenedor sobre su asiento. El diseño propone 0,10 mm de juego radial por lado y 0,06 mm radial en el asiento para adhesivo. A 10 mm de ancho, el juego axial nominal en cada extremo del collar es 0,06 mm. Comprobar tolerancias, recubrimiento, ajuste y resistencia en una muestra del material elegido.
 
-La rosa de los vientos de la esquina del visor enseña hacia dónde mira el anillo cuando da la hora. Gira con la cámara, la fecha y la hora, y en el doble usa la ciudad de la cara elegida.
+La rosa de los vientos de la esquina del visor enseña hacia dónde mira el anillo cuando da la hora. El punto dorado es el Sol y la muesca, el orificio. La cuña dorada y «Giro» indican cuánto se aparta el orificio del Sol para que el rayo caiga en su fecha. De noche el Sol queda hueco. Gira con la cámara, la fecha y la hora, y en el doble usa la ciudad de la cara elegida.
 
-Elegir la pieza en «Al arrastrar» y arrastrar sobre el visor. Los controles angulares permiten un ajuste fino relativo al mes seleccionado. Activar «Despiece» para identificar los componentes. En OpenSCAD seleccionar `pieza`, renderizar con F6 y exportar cada sólido individualmente.
+La fecha se elige en «Simulación solar» con Mes, Día o el deslizador «Fecha». El anillo y los collares se colocan solos en esa fecha. Activar «Despiece» para identificar los componentes. En OpenSCAD seleccionar `pieza`, renderizar con F6 y exportar cada sólido individualmente.
 
 En el patrón el eje X mide el arco desde +Y, horario en el interior y antihorario en el exterior visto desde +Z. El eje Y mide desde el borde +Z. El plano de referencia incorpora reglas fuera del área útil.
 

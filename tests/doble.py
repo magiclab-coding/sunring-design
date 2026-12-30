@@ -55,6 +55,16 @@ with sync_playwright() as pw:
         left = [(-w/2, w/2), (g["center"]+e["collarB"]-h, g["center"]+e["collarB"]+h), (g["span"]/2+e["ringB"], w/2+e["ringB"])]
         for row in (right, left):
             assert all(abs(b[0]-a[1]-e["gap"]) < 1e-9 for a, b in zip(row, row[1:])), row
+    # La letra de los meses mide lo mismo a los dos lados del collar, también con un aro central estrecho.
+    # «En los extremos» deja el aro central sin letras: solo una línea por mes que lo cruza de lado a lado.
+    for angle in (15, 35):
+        sizes, missing, lines, rows, wide = page.evaluate("""angle=>{const make=months=>{const q={...defaults,mode:'movil2',w:18,collars:'medida',middle:2,months,angle};return [q,solar(q),ringGeometry(q)]};
+          const letter=r=>[...new Set(r.calendarSvg.match(/font-size="[\\d.]+/g))].map(x=>+x.slice(11));
+          const [,both]=make('dos'),[q,ends,g]=make('extremos'),lo=(q.w-g.separator)/2,hi=lo+g.separator;
+          return [[letter(both),letter(ends)],[both.missing,ends.missing],g.apart,
+            Object.values(ends.calendarLabels).map(l=>l.y).filter(y=>y>lo-g.halfBand&&y<hi+g.halfBand).length,g.separator]}""", angle)
+        assert missing == [[], []] and lines and rows == 0 and abs(wide-2) < 1e-9
+        assert [len(x) for x in sizes] == [1, 1] and sizes[1][0] > 2*sizes[0][0], sizes
     # La ranura interior de los collares nunca pasa por la chaveta en ninguna fecha ni toca el agujero.
     free = page.evaluate("""()=>{let near=360,hole=360;for(const angle of [10,15,36,65])for(const lat of [-60,-35,0,41.6,60])for(const face of ['A','B'])for(let m=1;m<=12;m++){
       const q={...defaults,mode:'movil2',w:18,angle,lat,latB:lat},turn=collarSlot(q,face);
@@ -75,35 +85,33 @@ with sync_playwright() as pw:
     page.wait_for_function("p.w===20")
     value = lambda key: page.input_value(f"[data-key={key}]")
     assert (value("months"), value("collars")) == ("dos", "separados")
-    page.fill("[data-key=w]", "14")
+    page.fill("[data-key=w]", "13")
     page.wait_for_function("document.querySelector('[data-key=collars]').disabled")
     assert (value("months"), value("collars")) == ("uno", "juntos")
     page.fill("[data-key=w]", "20")
     page.wait_for_function("!document.querySelector('[data-key=collars]').disabled")
-    page.click("#aperture summary")
+    page.evaluate("document.querySelector('#geometry').open=true")
     page.select_option("[data-key=collars]", "juntos")
     page.wait_for_function("document.querySelector('[data-key=months]').value==='uno'")
     page.select_option("[data-key=months]", "dos")
     page.wait_for_function("p.months==='dos'&&ringGeometry(p).bothSides&&!ringGeometry(p).separator")
     page.select_option("[data-key=collars]", "separados")
     page.wait_for_function("ringGeometry(p).separator>0")
-    # La posición B se elige en la simulación: cambia la ciudad, la lectura, el ajuste fino y la animación.
+    # La posición B se elige en la simulación: cambia la ciudad, la lectura y la animación.
     assert page.get_by_text("Cara de lectura").count() == 0
     side = page.locator("#calendars button")
     assert side.all_inner_texts() == ["A · Zaragoza", "B · London"]
-    page.evaluate("p.trimA=3")
     page.locator("#hour").fill("660")
     page.wait_for_function("p.hour===11")
     before = page.inner_text("#result")
     side.nth(1).click()
     page.wait_for_function("p.face==='B'&&document.querySelector('.cornerState').textContent.includes('Collar B')")
     assert side.nth(1).get_attribute("aria-pressed") == "true" and page.inner_text("#result") != before
-    assert page.locator("#motion [data-joint^=trim]").evaluate_all("x=>x.map(e=>e.dataset.joint)") == ["trimB"]
     page.click("#play")
     page.wait_for_function("p.hour!==11&&p.face==='B'")
     page.click("#play")
     page.select_option("#month", "3")
-    page.wait_for_function("p.trimA===0&&p.trimB===0")
+    page.wait_for_function("p.month===3")
     side.nth(0).click()
     page.wait_for_function("p.face==='A'&&document.querySelector('.cornerState').textContent.includes('Collar A')")
     page.click("#explode")

@@ -33,10 +33,6 @@ canvas:active{cursor:grabbing}
 .toolbar{right:15px;top:50%;transform:translateY(-50%);flex-direction:column}
 .toolbar button{background:#11191bd9;color:#f7f5ea;border-color:#ffffff30;backdrop-filter:blur(8px)}
 .toolbar button{width:42px;padding:3px;font-size:22px}
-#motion{border-top:1px solid var(--line);padding:12px 20px;display:flex;align-items:center;gap:20px}
-#motion:empty{display:none}
-#motion label{flex:1;min-width:0}
-#motion select{max-width:46%}
 output,.measure{color:var(--gold);font-variant-numeric:tabular-nums;float:right}
 /* Cada sección es una tarjeta, como en los demás talleres, y así puede ir a cualquier columna. */
 .workspace aside.settings{padding:0;border:0;background:none!important;box-shadow:none}
@@ -60,12 +56,23 @@ label select,label input:not([type=checkbox],[type=range]){display:block;width:1
 .wide{grid-column:1/-1}
 .simulation{padding:17px 22px}
 .simtitle{justify-content:space-between;margin-bottom:12px}
-#rose{position:absolute;left:8px;bottom:6px;width:72px;height:72px;pointer-events:none}
-#rose text{fill:#d5dccb;font:500 11px system-ui;text-anchor:middle;dominant-baseline:central}#rose .north{fill:#f0c674;font-weight:700}
+#rose{position:absolute;left:8px;bottom:6px;width:108px;height:108px;pointer-events:none;overflow:visible}
+#rose text{fill:#aeb9ab;font:500 8.6px system-ui;text-anchor:middle;dominant-baseline:central}#rose .north{fill:#f4f1e4;font-weight:700}
+#rose .dial{stroke:#7f8c82;stroke-width:1}#rose .tick{stroke:#f4f1e4;stroke-width:1.6}
+#rose .ring{fill:#c9d0d1;stroke:#eef1ee;stroke-width:.8;stroke-linejoin:round}#rose .hole{fill:#141c1f}
+#rose .aim{stroke:#c9d0d1;stroke-width:.9;stroke-dasharray:1.6 1.6}
+#rose .turn{stroke:#f0c674;stroke-width:2.2;stroke-linecap:round}
+#rose .sun{fill:#ffc75a;stroke:#fff1cf;stroke-width:.8;filter:drop-shadow(0 0 3px #ffb52e)}#rose .night{fill:#141c1f;stroke:#8d957f;stroke-width:1.2;filter:none}
+#rose .note{text-anchor:start;font-size:9.6px;fill:#d5dccb}
+#rose .wedge{fill:#f0c67466}
 #calendars{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:13px}#calendars[hidden]{display:none}
 #calendars button{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.date{display:grid;align-items:end;grid-template-columns:minmax(116px,1fr) 76px minmax(100px,3fr) auto;gap:13px}
-.clock{padding:0 6px}
+.fields>.tick{display:flex;align-items:center;gap:6px;height:42px}
+/* Dos mitades iguales: la fecha y la hora, cada una con su deslizador debajo. */
+.date{display:grid;grid-template-columns:1fr 1fr;gap:14px 40px}
+.half{display:grid;grid-row:span 2;grid-template-rows:subgrid;min-width:0}.half input[type=range]{display:block;width:100%;margin:0}.half>label{font-size:0;line-height:0}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:12px;align-items:end}.pick.now{grid-template-columns:minmax(0,1fr) auto}
+.now output.readout{float:none;display:block;margin-top:5px;height:42px;line-height:42px!important}#play{min-width:128px;height:42px;min-height:42px}
 #result,#notice{color:var(--muted);font-size:13px;margin-top:12px}
 #patterns{padding:20px}
 .patternhead{gap:22px;margin-bottom:16px}
@@ -80,7 +87,7 @@ dialog::backdrop{background:#04090ac9;backdrop-filter:blur(5px)}
 .close{float:right;padding:0;width:40px;font-size:20px}
 #outputs{clear:both;display:grid;gap:9px;padding-top:16px}
 .outfile{text-align:left}.outfile small{display:block;color:var(--muted);font-size:13px;margin-top:3px}
-@media(max-width:950px){.workspace{grid-template-columns:minmax(0,1fr) 320px;gap:12px}main{width:100%}.date{grid-template-columns:1fr 80px auto}.clock{grid-row:2;grid-column:1/3}#play{grid-area:2/3}#motion{padding:10px;gap:10px}}
+@media(max-width:950px){.workspace{grid-template-columns:minmax(0,1fr) 320px;gap:12px}main{width:100%}.date{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:780px){
  header{height:auto;flex-wrap:wrap;padding:12px 14px 6px;gap:8px}
  .brand{font-size:28px;gap:9px}.brand i{width:32px;height:32px}
@@ -90,12 +97,10 @@ dialog::backdrop{background:#04090ac9;backdrop-filter:blur(5px)}
  main{width:100%;padding:0;margin:8px auto 32px}
  .workspace{grid-template-columns:minmax(0,1fr)}.panel{border-radius:13px}
  #stage{height:clamp(312px,49vh,480px)}
- #rose{left:2px;bottom:2px;width:60px;height:60px}
+ #rose{left:2px;bottom:2px;width:88px;height:88px}
  .toolbar{right:6px;gap:4px}.toolbar button{min-height:38px;width:36px;font-size:18px}
  .left{gap:12px}.simulation,#patterns{padding:13px}
- #motion{flex-wrap:wrap;gap:9px}#motion select{font-size:13px;padding:7px;max-width:42%}
- #motion label{min-width:116px}.simtitle h2,summary{font-size:16px}
- .date{grid-template-columns:1fr 78px auto;gap:9px}.date label:nth-child(2){grid-column:2/4}
+ .simtitle h2,summary{font-size:16px}
  .patternhead{gap:10px}.patternhead h2{width:100%}
  #faces button,.actions button{font-size:13px;padding:8px}
  #patternview{min-height:235px}.actions{gap:6px}
@@ -113,7 +118,6 @@ dialog::backdrop{background:#04090ac9;backdrop-filter:blur(5px)}
 @media(max-width:780px){
 .proof{display:flex;flex-direction:column-reverse;gap:8px;margin:10px 0}
 #detail svg{height:240px}#patternview{min-height:88px}#detail{padding:5px}
-#motion label{min-width:88px}#motion select{max-width:34%}
 }
 
 .alignment,.radial{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -145,12 +149,10 @@ dialog::backdrop{background:#04090ac9;backdrop-filter:blur(5px)}
  #patterns .alignment #zero{font-size:0}#patterns .alignment #zero:after{content:"↺";font-size:17px}
 }
 
-#motion{flex-wrap:wrap;gap:12px}#motion label{min-width:130px}#motion output{color:#ffd392}
 .world{display:block;width:100%;margin:12px 0;background:#111b20;border-radius:10px;cursor:crosshair}
 #location section{padding:0 16px 12px}#location .fields{padding:0}
 .matches button{font-size:13px;width:100%;text-align:left}
 #warnings:not(:empty){font-size:13px;padding:8px 0;color:#ffca85;line-height:1.55}
-@media(max-width:500px){#motion select{max-width:100%;width:100%}#motion label{min-width:42%}}
 
 
 

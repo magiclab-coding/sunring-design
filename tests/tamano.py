@@ -91,7 +91,13 @@ with sync_playwright() as pw:
     page.wait_for_function("document.querySelector('[data-key=collars]').value==='medida'")
     assert auto < 6 and "separador" in page.evaluate("cad(p)")
     low, high = page.evaluate("middleRange(p)")
-    assert low == 3.8 and page.evaluate("(p.w-ringGeometry({...p,middle:99}).span)/2") >= 3-1e-9
+    assert low == 2 and page.evaluate("(p.w-ringGeometry({...p,middle:99}).span)/2") >= 3-1e-9
+    # Collares, meses y aro central van con las medidas. El aro central baja hasta 2 mm.
+    assert page.evaluate("['collars','middle','months'].every(k=>document.querySelector(`#geometry [data-key=${k}]`))")
+    page.fill("[data-key=middle]", "2")
+    page.press("[data-key=middle]", "Tab")
+    page.wait_for_function("Math.abs(ringGeometry(p).separator-2)<1e-6")
+    assert page.evaluate("solar(p).missing") == []
     page.select_option("[data-key=collars]", "separados")
     page.wait_for_function("v=>Math.abs(ringGeometry(p).separator-v)<.01", arg=auto)
 

@@ -27,7 +27,7 @@ with sync_playwright() as pw:
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto((root/"dist/index.html").as_uri())
-    page.wait_for_function("!!s&&document.querySelectorAll('#rose text').length===4")
+    page.wait_for_function("!!s&&document.querySelectorAll('#rose text:not(.note)').length===4")
     worst, count = page.evaluate(CHECK)
     print(worst, count)
     assert count > 100 and worst < .2, (worst, count)
@@ -39,6 +39,16 @@ with sync_playwright() as pw:
     page.wait_for_function("document.querySelector('#rose').style.display==='none'")
     page.click("#explode")
     page.wait_for_function("document.querySelector('#rose').style.display===''")
+    # «Vista frontal» pone el anillo de frente a cualquier hora, y también tras mover la cámara o cambiar la fecha.
+    page.evaluate("()=>{const draw=drawRose;window.seen=null;window.drawRose=(p,s,orbit,pitch,on)=>{seen=[orbit,pitch,s.turn];draw(p,s,orbit,pitch,on)};changeMode('fijo',true)}")
+    for hour, month in ((9.6, 12), (15, 12), (10, 1)):
+        page.evaluate("([h,m])=>{$('month').value=m;setDate();p.hour=h;update()}", [hour, month])
+        page.wait_for_timeout(80)
+        for _ in range(2):
+            page.click("#front")
+            page.wait_for_timeout(80)
+            orbit, pitch, turn = page.evaluate("seen")
+            assert abs(turn) > 1 and orbit == 0 and pitch == 0, (hour, month, orbit, pitch, turn)
     assert not errors, errors
     browser.close()
     print("OK")

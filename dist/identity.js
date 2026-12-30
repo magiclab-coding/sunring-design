@@ -419,6 +419,10 @@ html body aside details details>summary{padding:4px 0!important;font-size:15px!i
 html body aside details>button{margin:4px 6px 4px 0}
 .projectInset{padding:4px 14px 14px}#forms~#project .projectInset{padding-inline:0}#project small{display:block;margin:10px 0 0;line-height:1.5}.projectActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.projectActions button{width:100%;min-height:42px;margin:0!important}#projectNote{margin:10px 0 0;font-size:14px}#projectNote:empty{display:none}
 html body aside details>small{display:block;margin:4px 0 12px}
+/* Los campos de una misma fila se alinean por abajo, aunque un rótulo ocupe dos líneas. */
+html body :is(.pair,.fields,.grid,.row,#controls,.coordinates):has(>label>:is(select,input:not([type=range],[type=checkbox],[type=radio],[type=file]))){align-items:end!important}
+/* Una nota larga ocupa toda la fila, para no separar un campo de los demás. */
+html body .pair>:is(p,small){grid-column:1/-1}
 /* El título queda centrado con su botón y no se mueve al abrir el panel. */
 html[data-theme] body:has(:is(#viewport,#view)) aside details>summary:has(>.infoBtn){padding-block:9px!important}
 html[data-theme] body:has(:is(#viewport,#view)) aside>details:not([open]){padding-block:6px!important}

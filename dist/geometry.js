@@ -34,15 +34,18 @@ function ringGeometry(p){
     const fitted=2*(funnelMouth(p,bandWall)+slotReach(p)+.225+axialGap),steel=(p.w-2*fitted)/3;
     if(p.collars==='medida'){
       // Con el ancho a mano, los aros extremos se reparten el resto y conservan al menos 3 mm para el colgante.
-      const least=3.8/(p.scale||1),most=p.w-2*fitted-6;
+      // A mano, el central baja hasta 2 mm.
+      const least=2/(p.scale||1),most=p.w-2*fitted-6;
       if(most>=least){collar=fitted;separator=Math.max(least,Math.min(most,p.middle))}
     }else if(steel>=3.8){collar=fitted;separator=steel}
   }
   const span=dual?2*collar+separator:collar,halfBand=collar*.5-axialGap;
   const center=dual?(collar+separator)*.5:0;
   // Si no se elige otra cosa, los meses van a los dos lados con aro central y a uno sin él.
-  const bothSides=dual&&(p.months==='dos'||p.months!=='uno'&&separator>0);
-  return {outer,inner,optical,track,bandWall,gap,span,separator,bothSides,center,halfBand,axialGap,
+  // «En los extremos» también son dos lados: el aro central solo lleva las líneas que los unen.
+  const bothSides=dual&&(p.months==='dos'||p.months==='extremos'||p.months!=='uno'&&separator>0);
+  const apart=bothSides&&separator>0&&p.months==='extremos';
+  return {outer,inner,optical,track,bandWall,gap,span,separator,bothSides,apart,center,halfBand,axialGap,
     // En el doble los tres aros de acero apoyan en el mismo diámetro y tienen el mismo grosor.
     seat:dual?track:track-Math.min(.28,(track-inner)*.38),notch:Math.min(1.45,p.w*.09),
     windowHalf:halfBand-.10};
@@ -50,7 +53,7 @@ function ringGeometry(p){
 // Margen del aro central a medida, en milímetros reducidos. Vacío si no cabe.
 function middleRange(p){
   const g=ringGeometry({...p,collars:'medida',middle:1e9});
-  return g.separator?[3.8/(p.scale||1),g.separator]:null;
+  return g.separator?[2/(p.scale||1),g.separator]:null;
 }
 // Despiece del doble: cuánto sale cada pieza para que el hueco entre vecinas sea siempre el mismo.
 // Hacia +Z salen el aro central, el collar A y el aro A. Hacia -Z, el collar B y el aro B.
@@ -86,6 +89,12 @@ function sunlightEngraving(p){
   return {mouth,flat,mouthZ:base+flat*(mouth-base),start:mouth+.15,end:Math.max(mouth+.28,p.mode==='fijo'?.40*p.w:g.halfBand-.10)};
 }
 
+// Gráfica interior. Cada cara lee en su mitad del doble y en todo el ancho de los demás.
+// La cifra de cada hora va en los extremos de su línea: el resto del ancho es para la gráfica.
+function readingBand(p){
+  const dual=p.mode==='movil2',band=dual?p.w/2:p.w,digit=Math.min(1.38,band*(dual?.095:.08));
+  return {center:dual?p.w/4:0,band,digit,most:band/2-1.66*digit-.2,least:p.mode==='fijo'?.32*p.w:dual?.125*p.w:.25*p.w};
+}
 // Encuadre: radio que envuelve lo que se ve y distancia de la cámara en perspectiva.
 // A 3,2 radios, lo más cercano se ve como mucho 1,9 veces mayor que lo más lejano.
 function ringView(p,gap,near){

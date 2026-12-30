@@ -5,7 +5,7 @@ const vertex='attribute vec2 position;void main(){gl_Position=vec4(position,0.,1
 const fragment=`precision highp float;
 uniform vec2 size,panOffset,orbit,bailPath[13];uniform float bailRadius,fast;
 uniform vec4 geom,optics,lightRay,other;
-uniform vec3 view;uniform float zoom,mode,clearance,split,valid,hook,shape,conic,baseAngle,sweep,pivot,seatDepth;
+uniform vec3 view;uniform float zoom,mode,clearance,split,valid,hook,shape,conic,baseAngle,sweep,seatDepth;
 uniform vec3 bodyColor,bandColor;
 uniform float probe,accentPart;
 uniform sampler2D innerMap,outerMap,bandA,bandB;
@@ -27,14 +27,18 @@ float slot(vec3 p,float a,float r1,float r2,float play){
 }
 float wire(vec3 p,vec3 a,vec3 b){vec3 v=b-a;return length(p-a-v*clamp(dot(p-a,v)/dot(v,v),0.,1.));}
 float cut(vec3 p,float a,float rad,float z,float depth){
- vec2 n=vec2(cos(a),sin(a)); float u=dot(p.xy,n)-rad;
+ vec2 n=vec2(cos(a),sin(a)); float along=dot(p.xy,n),u=along-rad;
+ // Un cono recto cortado por el cilindro deja una boca ovalada. Si la hondura se mide desde el eje
+ // del anillo, la boca es redonda. En paredes muy gruesas no cabe y se vuelve poco a poco al cono.
+ float mouth=optics.x*.5+1.732*(conic>.5?depth:max(depth-optics.y,0.));
+ u+=(1.-smoothstep(.4,.7,mouth/(rad+depth)))*(length(p.xy)-along);
  vec2 q=vec2(dot(p.xy,vec2(-n.y,n.x)),p.z-z);
  if(shape>1.5)q.y=max(abs(q.y)-.7*optics.x,0.);
  // optics.z achata el avellanado a lo ancho en los collares estrechos.
  float flare=1.732*(conic>.5?max(u,0.):max(u-optics.y,0.));
  q.y*=(optics.x*.5+flare)/(optics.x*.5+optics.z*flare);
  float h=shape>.5&&shape<1.5?max(abs(q.x),abs(q.y)):length(q);
- return max(max(-u-.35,u-depth-.35),h-optics.x*.5-flare);
+ return max(max(max(-u-.35,u-depth-.35),-along),h-optics.x*.5-flare);
 }
 float windowCut(vec3 p,float a,float z,float extent){
  float arc=abs(atan(sin(atan(p.y,p.x)-a),cos(atan(p.y,p.x)-a)));
@@ -173,7 +177,7 @@ function studio(canvas){
  const a=gl.getAttribLocation(program,'position');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
  const loc=name=>gl.getUniformLocation(program,name);
  const u=(name,...values)=>gl['uniform'+values.length+'f'](loc(name),...values);
- let params,yaw=.93,pitch=.55,zoom=1,frame=0,prevView,prevReset,prevFocus;
+ let params,yaw=.93,pitch=.55,zoom=1,frame=0,prevView,prevReset,prevFocus,frontal=false; // De frente la cámara acompaña al anillo: no se le suma el giro que hace para dar la hora.
  const queue=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})};
  const maps=['innerMap','outerMap','bandA','bandB'].map((name,i)=>{
    const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex);
@@ -199,7 +203,7 @@ function studio(canvas){
  for(const event of ['focusin','pointerover','focusout','pointerout'])document.addEventListener(event,e=>{
    const el=e.target.closest?.('label')?.querySelector('[data-key],[data-joint]');if(!el)return;
    const key=el.dataset.key||el.dataset.joint;
-   control=/out$/.test(event)?0:key==='hook'?3:/band|trim|annual|clearance|face/.test(key)?2:1;queue()
+   control=/out$/.test(event)?0:key==='hook'?3:/band|annual|clearance|face/.test(key)?2:1;queue()
  });
  function draw(){
    if(!params||!canvas.clientWidth)return;const [p,s,o]=params,deg=Math.PI/180,g=ringGeometry(p);
@@ -210,11 +214,11 @@ function studio(canvas){
    const bail=suspension(p);gl.uniform2fv(loc('bailPath[0]'),new Float32Array(bail.points.flat()));u('bailRadius',bail.r);u('fast',fast?1:0);
    gl.viewport(0,0,canvas.width,canvas.height);
    u('size',canvas.width,canvas.height);
-   u('panOffset',controls.panX*canvas.width/w,-controls.panY*canvas.height/h);const orbit=yaw+(o.spinAngle||0)+(o.explode?0:(s.turn||0)*deg);u('orbit',orbit,pitch);drawRose(p,s,orbit,pitch,!o.explode);u('geom',p.d,p.t,p.w,g.bandWall);u('trackSize',g.optical,g.halfBand,g.center,g.windowHalf);u('separator',g.separator);u('lip0',(p.w-g.span)*.5);
-   const key=ringKey(p),slotAngle=(face,trim)=>(sunringAngle(p,p.month,face)+trim+collarSlot(p,face))*deg;
-   u('keySize',key.width/2,key.deep,key.high);u('slotAt',slotAngle('A',p.trimA),slotAngle('B',p.trimB));u('optics',p.ap,p.g,sunlightEngraving(p).flat,(s.hit||0)*deg);
+   u('panOffset',controls.panX*canvas.width/w,-controls.panY*canvas.height/h);const orbit=yaw+(o.spinAngle||0)+(o.explode||frontal?0:(s.turn||0)*deg);u('orbit',orbit,pitch);drawRose(p,s,orbit,pitch,!o.explode);u('geom',p.d,p.t,p.w,g.bandWall);u('trackSize',g.optical,g.halfBand,g.center,g.windowHalf);u('separator',g.separator);u('lip0',(p.w-g.span)*.5);
+   const key=ringKey(p),slotAngle=face=>(sunringAngle(p,p.month,face)+collarSlot(p,face))*deg;
+   u('keySize',key.width/2,key.deep,key.high);u('slotAt',slotAngle('A'),slotAngle('B'));u('optics',p.ap,p.g,sunlightEngraving(p).flat,(s.hit||0)*deg);
    const A=sunringWindow(p),B=sunringWindow(p,'B');u('seatDepth',bail.depth);
-   u('lightRay',s.angle*deg,s.targetZ,s.rg,s.z);u('other',(sunringAngle(p,p.month,'A')+p.trimA)*deg,(sunringAngle(p,p.month,'B')+p.trimB)*deg,B.center*deg,B.half*deg);u('pivot',p.pivot*deg);
+   u('lightRay',s.angle*deg,s.targetZ,s.rg,s.z);u('other',sunringAngle(p,p.month,'A')*deg,sunringAngle(p,p.month,'B')*deg,B.center*deg,B.half*deg);
    u('shape',['circular','cuadrado','ranura'].indexOf(p.shape));u('hook',['muescas','redondo','oval','triangular'].indexOf(p.hook));u('conic',Number(p.gnomon==='cónico'));
    u('clearance',g.gap);u('mode',['fijo','movil1','movil2'].indexOf(p.mode));u('valid',Number(s.valid&&o.rays));
    u('baseAngle',A.center*deg);u('sweep',A.half*deg);
@@ -236,9 +240,9 @@ function studio(canvas){
  }
  const fingers=new Map();
  const controls={panX:0,panY:0,active:fingers,get yaw(){return yaw},set yaw(v){yaw=v},get pitch(){return pitch},set pitch(v){pitch=v},get magnify(){return zoom},set magnify(v){zoom=v}};
- solarCamera(canvas,controls,queue,{pan:true,home:()=>document.getElementById("reset").click(),low:-1.55,high:1.55,joint:()=>params?.[2].joint});
- return (p,s,o)=>{if(prevView!==o.view||prevReset!==o.reset){controls.cancelCamera();yaw=o.view==='front'?0:.93;pitch=o.view==='front'?0:.55;zoom=1;controls.panX=controls.panY=0;prevView=o.view;prevReset=o.reset}
-   if(prevFocus!==o.dateFocus){[yaw,pitch]=o.explode?[1.43,.12]:s.orbit;prevFocus=o.dateFocus}
+ solarCamera(canvas,controls,queue,{pan:true,home:()=>document.getElementById("reset").click(),low:-1.55,high:1.55});
+ return (p,s,o)=>{if(prevView!==o.view||prevReset!==o.reset){controls.cancelCamera();yaw=o.view==='front'?0:.93;pitch=o.view==='front'?0:.55;zoom=1;frontal=o.view==='front';controls.panX=controls.panY=0;prevView=o.view;prevReset=o.reset}
+   if(prevFocus!==o.dateFocus){[yaw,pitch]=o.explode?[1.43,.12]:s.orbit;frontal=false;prevFocus=o.dateFocus}
    params=[p,s,o];maps[0](s.previewInner);maps[1](s.previewOuter);maps[2](s.bandSvg[0]);maps[3](s.bandSvg[1]||s.bandSvg[0]);queue()};
 }
 window.drawRing=(canvas,p,s,o)=>{
