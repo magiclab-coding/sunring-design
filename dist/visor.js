@@ -19,11 +19,13 @@
     let st=states.get(canvas);
     if (!st) {st=setup(canvas);states.set(canvas,st);}
     if (options.view!==st.options.view || options.reset!==st.options.reset) {
+      // De frente la cámara acompaña al anillo: no se le suma el giro que hace para dar la hora.
+      st.frontal=options.view==='front';
       st.yaw=options.view==='front'?0:.93;
       st.pitch=options.view==='front'?0:.55;
       st.magnify=1;st.panX=st.panY=0;
     }
-    if(options.dateFocus!==st.options.dateFocus)[st.yaw,st.pitch]=options.explode?[1.43,.12]:s.orbit;
+    if(options.dateFocus!==st.options.dateFocus){[st.yaw,st.pitch]=options.explode?[1.43,.12]:s.orbit;st.frontal=false}
     Object.assign(st,{p,s,options:{...options}});
     tick(st);
   };
@@ -46,7 +48,7 @@
     const gap=mobile&&options.explode?(dual?ringSpread(p).gap:Math.max(p.d*.68,p.w*.85)):0;
     const out=dual&&gap?ringSpread(p):{middle:0,collarA:0,ringA:0,collarB:0,ringB:0,length:p.w,shift:0};
     const frame=ringView(p,gap,options.perspective),scale=H/solarFrame(W,H,frame.wide,frame.tall,1.07)*st.magnify*(options.zoom||1);
-    const orbit=st.yaw+(options.spinAngle||0)+(gap?0:(s.turn||0)*DEG);drawRose(p,s,orbit,st.pitch,!gap);
+    const orbit=st.yaw+(options.spinAngle||0)+(gap||st.frontal?0:(s.turn||0)*DEG);drawRose(p,s,orbit,st.pitch,!gap);
     const cy=Math.cos(orbit),sy=Math.sin(orbit),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch);
     const eye=[cp*sy,sp,cp*cy],vx=[cy,0,-sy],vy=[-sp*sy,cp,-sp*cy];
     const lens=options.perspective?frame.distance:0,shiftZ=dual?-out.shift:1.5*gap;

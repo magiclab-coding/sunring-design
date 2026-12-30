@@ -174,7 +174,8 @@ days();$('month').onchange=day.onchange=setDate;
 $('hour').value=p.hour*60;$('hour').oninput=e=>{p.hour=+e.target.value/60;schedule()};
 $('rays').onchange=e=>{options.rays=e.target.checked;schedule()};
 $('plus').onclick=()=>{options.zoom=Math.min(3,options.zoom*1.15);schedule()};$('minus').onclick=()=>{options.zoom=Math.max(.45,options.zoom/1.15);schedule()};
-$('front').onclick=()=>{options.aim=false;options.spinAngle=0;options.view=options.view==='iso'?'front':'iso';schedule()};
+// Siempre lleva al frente, también tras mover la cámara o cambiar la fecha. Para volver está «Restablecer vista».
+$('front').onclick=()=>{options.aim=false;options.spinAngle=0;options.view='front';options.reset++;schedule()};
 $('perspective').setAttribute('aria-pressed',options.perspective);
 $('perspective').onclick=()=>{
  options.perspective=!options.perspective;$('perspective').setAttribute('aria-pressed',options.perspective);
