@@ -18,7 +18,7 @@ Parametric workshop for ring sundials. Open `dist/index.html` and select the mon
 
 The dimensions of the fixed and single moving models come from the [Helios II](https://www.helios-sonnenuhren.de/en/helios-solar-ring-ii) and [Helios I](https://www.helios-sonnenuhren.de/en/helios-solar-ring-i?sku=BR006) data sheets. The double model is our own variant. The dimensions exclude the hanger.
 
-Rest the chain in the two notches of the edges. The single moving model reserves 32 % of the width for the track. The months from January to June and from July to December are engraved on opposite shoulders. The AM/PM curves are read on the inside. The place and the latitude are engraved in degrees and minutes. The fixed model keeps the yearly scale by months.
+There are five pendant options: U notches for a chain, a removable handle that hooks into them, a swivel knob, an openwork pediment with a loop, and no pendant, just two marks at the highest point. The hanging point is moved off center so that it sits above the center of gravity. The single moving model reserves 32 % of the width for the track. The months from January to June and from July to December are engraved on opposite shoulders. The AM/PM curves are read on the inside. The place and the latitude are engraved in degrees and minutes. The fixed model keeps the yearly scale by months.
 
 The mouth of the countersink is round on the curved surface. A conical drill would leave it oval, so it needs CNC milling or printing. In very thick walls it gradually turns into the straight cone.
 

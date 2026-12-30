@@ -72,7 +72,7 @@ with sync_playwright() as pw:
     page.locator('.matches button').first.click()
     page.wait_for_function("p.placeB==='Madrid'&&s.svg.includes('MADRID')")
     assert page.evaluate("p.place==='Zaragoza'&&Math.abs(sunringWindow(p).center+sunringWindow(p,'B').center-180)>.00001")
-    page.select_option('select[data-key=hook]','oval')
+    page.select_option('select[data-key=hook]','asa')
     page.click('#explode')
     page.evaluate('scrollTo(0,0)')
     snap('montaje')

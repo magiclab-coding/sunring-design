@@ -9,7 +9,8 @@ function suitedAngle(q){
  return Math.max(10,Math.min(65,Math.round(peak*(q.mode==='fijo'?.5:.21)*2)/2));
 }
 // Un diseño de antes de «Automático» conserva su ángulo. Solo queda en automático si ya tenía el que le toca.
-function knownAngle(q){return q&&q.auto===undefined&&q.angle!==undefined?{...q,auto:q.angle===suitedAngle(q)}:q}
+// Los arcos de alambre de antes de la 0.22.0 pasan al asa.
+function knownAngle(q){if(q?.hook&&!pendantKinds.includes(q.hook))q.hook='asa';return q&&q.auto===undefined&&q.angle!==undefined?{...q,auto:q.angle===suitedAngle(q)}:q}
 function fitAngle(){
  if(p.auto)p.angle=suitedAngle(p);
  const box=$('autoAngle'),input=document.querySelector('[data-key=angle]');
@@ -32,7 +33,7 @@ p.referenceVersion=3;
 // Lo elegido en «Perspectiva» vale para las visitas siguientes.
 const options={perspective:SunIdentity.perspective.on,rays:true,reset:0,zoom:1,view:'iso',dateFocus:0};
 let tab='model',s,frame=0;
-const hooks={muescas:tx("muescas-en-u"),redondo:tx("arco-redondo"),oval:tx("arco-oval"),triangular:tx("triangular")};
+const hooks={muescas:tx("muescas-en-u"),asa:tx("asa-de-quita-y-pon"),pomo:tx("pomo-giratorio"),fronton:tx("fronton-calado"),marca:tx("sin-colgante")};
 const months=tx("enero-febrero-marzo-abril-mayo").split(' ');
 // Medidas que se escriben en milímetros reales y se guardan reducidas, con sus topes en un anillo de escala 1.
 const lengths={d:ringLimits.d,w:ringLimits.w,t:ringLimits.t,clearance:[.05,.30,.01],ap:[.3,2,.1],g:[.1,1,.05],middle:[2,30,.1]};
@@ -250,13 +251,13 @@ $('file').onchange=async e=>{
 function fullSize(svg){return p.scale>1?svg.replace(/width="([\d.]+)mm" height="([\d.]+)mm"/,(_,w,h)=>`width="${real(p,w)}mm" height="${real(p,h)}mm"`):svg}
 function save(name,body,type){if(type==='image/svg+xml')body=fullSize(body);const url=URL.createObjectURL(new Blob([body],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 // El archivo conserva el nombre de pieza de OpenSCAD. Aquí solo se traduce su rótulo.
-const partNames=Object.fromEntries('cuerpo|colgante|collar_A|collar_B|anillo_central|retenedor|retenedor_A|retenedor_B|chaveta'.split('|').map((id,i)=>[id,tx("piezas-openscad").split('|')[i]]));
+const partNames=Object.fromEntries('cuerpo|colgante|collar_A|collar_B|anillo_central|retenedor|retenedor_A|retenedor_B|chaveta|pomo|remache|argolla'.split('|').map((id,i)=>[id,tx("piezas-openscad").split('|')[i]]));
 $('export').onclick=()=>{update();const out=$('outputs');out.replaceChildren();if(s.stale.length||s.missing.length)out.textContent=(s.stale.length?`${tx("se-usara-el-original-en",[s.stale.join(', ')])} `:'')+(s.missing.length?tx("sin-espacio-en-el-original",[s.missing.join(', ')]):'');const entry=(title,detail,action)=>{const b=document.createElement('button');b.className='outfile';b.innerHTML='<strong>'+title+'</strong><small>'+detail+'</small>';b.onclick=action;out.append(b)};
  entry(tx("todo-para-laser-zip"),tx("cada-superficie-en-svg-y"),async()=>{
    try{const zip=await laserTool();save('SunRing-laser.zip',zip(laserSheets(p,s)),'application/zip')}
    catch(err){out.prepend(err.message)}
  });
- for(const id of ["cuerpo",...(p.hook==="muescas"?[]:["colgante"]),...(p.mode==="fijo"?[]:p.mode==="movil2"?["collar_A","collar_B",...(ringGeometry(p).separator?["anillo_central"]:[]),"retenedor_A","retenedor_B","chaveta"]:["collar_A","retenedor"])])
+ for(const id of ["cuerpo",...pendantParts(p),...(p.mode==="fijo"?[]:p.mode==="movil2"?["collar_A","collar_B",...(ringGeometry(p).separator?["anillo_central"]:[]),"retenedor_A","retenedor_B","chaveta"]:["collar_A","retenedor"])])
  entry(tx("pieza",[partNames[id]]),tx("openscad-independiente-mismo-origen-de"),()=>save("sunring-"+id.toLowerCase()+".scad",window.cad(p).replace(/pieza\s*=\s*"montaje"/,'pieza="'+id+'"'),"text/plain"))
  entry(tx("ficha-de-fabricacion-csv"),tx("cotas-nominales-piezas-y-control"),()=>{
  const rows=[[tx("pieza-2"),tx("proceso-propuesto"),tx("control"),"mm"],[tx("cuerpo"),tx("tornear-y-fresar"),tx("diametro-exterior-del-conjunto"),real(p,p.d)],[tx("cuerpo"),tx("tornear"),tx("ancho"),real(p,p.w)],[tx("cuerpo"),tx("tornear"),tx("pared-total"),real(p,p.t)],[tx("diafragma"),tx("microtaladro-o-fresado"),tx("abertura"),real(p,p.ap)],[tx("diafragma"),tx("inspeccion-optica"),tx("espesor"),real(p,p.g)],[tx("colgante"),tx("verificar-giro-y-centrado"),hooks[p.hook],""]]
