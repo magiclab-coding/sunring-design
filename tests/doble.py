@@ -55,6 +55,16 @@ with sync_playwright() as pw:
         left = [(-w/2, w/2), (g["center"]+e["collarB"]-h, g["center"]+e["collarB"]+h), (g["span"]/2+e["ringB"], w/2+e["ringB"])]
         for row in (right, left):
             assert all(abs(b[0]-a[1]-e["gap"]) < 1e-9 for a, b in zip(row, row[1:])), row
+    # La letra de los meses mide lo mismo a los dos lados del collar, también con un aro central estrecho.
+    # «En los extremos» deja el aro central sin letras: solo una línea por mes que lo cruza de lado a lado.
+    for angle in (15, 35):
+        sizes, missing, lines, rows, wide = page.evaluate("""angle=>{const make=months=>{const q={...defaults,mode:'movil2',w:18,collars:'medida',middle:2,months,angle};return [q,solar(q),ringGeometry(q)]};
+          const letter=r=>[...new Set(r.calendarSvg.match(/font-size="[\\d.]+/g))].map(x=>+x.slice(11));
+          const [,both]=make('dos'),[q,ends,g]=make('extremos'),lo=(q.w-g.separator)/2,hi=lo+g.separator;
+          return [[letter(both),letter(ends)],[both.missing,ends.missing],g.apart,
+            Object.values(ends.calendarLabels).map(l=>l.y).filter(y=>y>lo-g.halfBand&&y<hi+g.halfBand).length,g.separator]}""", angle)
+        assert missing == [[], []] and lines and rows == 0 and abs(wide-2) < 1e-9
+        assert [len(x) for x in sizes] == [1, 1] and sizes[1][0] > 2*sizes[0][0], sizes
     # La ranura interior de los collares nunca pasa por la chaveta en ninguna fecha ni toca el agujero.
     free = page.evaluate("""()=>{let near=360,hole=360;for(const angle of [10,15,36,65])for(const lat of [-60,-35,0,41.6,60])for(const face of ['A','B'])for(let m=1;m<=12;m++){
       const q={...defaults,mode:'movil2',w:18,angle,lat,latB:lat},turn=collarSlot(q,face);

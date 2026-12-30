@@ -48,7 +48,7 @@ function forms(first=false){
  if($('variant'))$('variant').value=p.mode;
  const opened=new Set(first?['geometry']:Array.from(document.querySelectorAll('details[open]'),x=>x.id));
  const fresh=document.createElement('template');
- fresh.innerHTML=group('geometry','Medidas y acabado','',`<div class="model"><button class="textbtn" data-preset="${p.mode}">↺ Medidas de referencia · Ø ${p.mode==='fijo'?23:24} mm</button></div>`+'<div class="fields">'+num('d','Ø exterior (mm)',0,0,.5)+num('w','Ancho (mm)',0,0,.5)+num('t','Pared total (mm)',0,0,.1)+select('hook','Colgante',{muescas:'Muescas en U',redondo:'Arco redondo',oval:'Arco oval',triangular:'Triangular'})+select('metal','Cuerpo',{acero:'Acero satinado',bronce:'Bronce'})+(p.mode==='fijo'?'':select('band','Collar',{oro:'Oro',acero:'Acero pulido'}))+(p.mode==='movil2'?select('collars','Collares',{separados:'Con aro central, tres aros iguales',medida:'Con aro central a medida',juntos:'Juntos, sin aro central'})+num('middle','Grosor del aro central (mm)',0,0,.1)+select('months','Meses',{dos:'A los dos lados del collar',uno:'A un lado del collar'}):'')+'</div>')+
+ fresh.innerHTML=group('geometry','Medidas y acabado','',`<div class="model"><button class="textbtn" data-preset="${p.mode}">↺ Medidas de referencia · Ø ${p.mode==='fijo'?23:24} mm</button></div>`+'<div class="fields">'+num('d','Ø exterior (mm)',0,0,.5)+num('w','Ancho (mm)',0,0,.5)+num('t','Pared total (mm)',0,0,.1)+select('hook','Colgante',{muescas:'Muescas en U',redondo:'Arco redondo',oval:'Arco oval',triangular:'Triangular'})+select('metal','Cuerpo',{acero:'Acero satinado',bronce:'Bronce'})+(p.mode==='fijo'?'':select('band','Collar',{oro:'Oro',acero:'Acero pulido'}))+(p.mode==='movil2'?select('collars','Collares',{separados:'Con aro central, tres aros iguales',medida:'Con aro central a medida',juntos:'Juntos, sin aro central'})+num('middle','Grosor del aro central (mm)',0,0,.1)+select('months','Meses',{dos:'A los dos lados del collar',extremos:'En los extremos',uno:'A un lado del collar'}):'')+'</div>')+
  group('aperture','Óptica y ajuste','','<div class="fields">'+(p.mode==='fijo'?'':num('clearance','Juego radial (mm)',.05,.30,.01))+num('angle','Ángulo base (°)',10,65,.5)+num('ap','Abertura (mm)',.3,2,.1)+select('shape','Perforación',{circular:'Circular',ranura:'Ranura',cuadrado:'Cuadrada'})+select('gnomon','Diafragma',{plano:'Plano','cónico':'Cónico'})+num('g','Espesor óptico (mm)',.1,1,.1)+'</div>')+
  group('location','Lugar de uso','pin','');
  // Cada sección se renueva donde esté: puede haberse movido a otra columna.
@@ -89,7 +89,7 @@ function update(){
  // Sin elegir nada, los meses siguen al aro central. Por debajo de unos 17,3 mm no cabe.
  if(p.mode==='movil2'){
    const g=ringGeometry(p),sides=document.querySelector('[data-key=months]'),pair=document.querySelector('[data-key=collars]');
-   if(sides)sides.value=g.bothSides?'dos':'uno';
+   if(sides){sides.value=g.apart?'extremos':g.bothSides?'dos':'uno';sides.querySelector('[value=extremos]').disabled=!g.separator}
    if(pair){
      const fits={separados:ringGeometry({...p,collars:'separados'}).separator>0,medida:!!middleRange(p),juntos:true};
      for(const option of pair.options)option.disabled=!fits[option.value];

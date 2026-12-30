@@ -150,14 +150,16 @@ function ringEngravings(p,calculate,angle){
   // Con los meses a los dos lados, cada collar tiene medio año a cada lado, como el móvil simple.
   // Los dos calendarios comparten ese aro: suelen ocupar arcos distintos y, si se cruzan, se reparten el ancho.
   // Con los collares juntos, el medio año del otro lado va en el aro opuesto y se lee por encima del otro collar.
-  const split=dual&&g.bothSides&&g.separator>0,across=dual&&g.bothSides&&!split,A=sunringWindow(p),B=sunringWindow(p,'B');
+  // «En los extremos» hace lo mismo con aro central, y unas líneas lo cruzan para llevar cada mes al otro lado.
+  const split=dual&&g.bothSides&&g.separator>0&&!g.apart,across=dual&&g.bothSides&&!split,A=sunringWindow(p),B=sunringWindow(p,'B');
   const clear=Math.abs(((A.lo+A.hi-B.lo-B.hi)/2%360+540)%360-180)>(A.hi-A.lo+B.hi-B.lo)/2+12;
   const packed=dual&&!split&&(!across||!clear);
   if(!fixed)for(const [i,face] of faces.entries()){
     for(const side of [-1,1]){
-      const dir=dual&&!g.bothSides?(i?1:-1):side,second=across?dir===(i?-1:1):side>0,middle=split&&dir===(i?-1:1);
+      const dir=dual&&!g.bothSides?(i?1:-1):side,second=across?dir===(i?-1:1):side>0;
       const edge=w/2+(split?(i?1:-1)*g.center+dir*(g.span-g.separator)/4:dir*g.span/2);
-      const depth=(middle?g.separator:(w-g.span)/2)*(middle&&!clear?.5:1);
+      // El calendario es simétrico respecto al collar: a los dos lados, manda el aro con menos sitio.
+      const end=(w-g.span)/2,depth=split?Math.min(end,g.separator*(clear?1:.5)):end;
       const lane=packed?(second?.77:.32):.625;
       const first=side>0?1:7;
       for(let m=first;m<first+6;m++){
@@ -171,6 +173,11 @@ function ringEngravings(p,calculate,angle){
           // Longer twin graduation at the approximate solstice.
           const x=at(21),base=packed&&second?.5:0;
           for(const dx of [-.055,.055])outer.line(x+dx,edge+dir*(depth*base+.095),x+dx,edge+dir*(depth*(base+(packed?.155:.345))+.095),.045);
+        }
+        if(g.apart&&second){
+          // Si los dos calendarios se cruzan, las líneas de B van a trazos.
+          const x=at(1),from=(w-g.separator)/2+.095,long=g.separator-.19,dashes=i&&!clear?4:1,step=long/(dashes*1.5-.5);
+          for(let n=0;n<dashes;n++)outer.line(x,from+n*step*1.5,x,from+n*step*1.5+step,.105);
         }
         slots.push({m,face,x:at(15),y:edge+dir*depth*lane,edge,dir,depth});
       }

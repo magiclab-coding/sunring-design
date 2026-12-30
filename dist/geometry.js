@@ -42,8 +42,10 @@ function ringGeometry(p){
   const span=dual?2*collar+separator:collar,halfBand=collar*.5-axialGap;
   const center=dual?(collar+separator)*.5:0;
   // Si no se elige otra cosa, los meses van a los dos lados con aro central y a uno sin él.
-  const bothSides=dual&&(p.months==='dos'||p.months!=='uno'&&separator>0);
-  return {outer,inner,optical,track,bandWall,gap,span,separator,bothSides,center,halfBand,axialGap,
+  // «En los extremos» también son dos lados: el aro central solo lleva las líneas que los unen.
+  const bothSides=dual&&(p.months==='dos'||p.months==='extremos'||p.months!=='uno'&&separator>0);
+  const apart=bothSides&&separator>0&&p.months==='extremos';
+  return {outer,inner,optical,track,bandWall,gap,span,separator,bothSides,apart,center,halfBand,axialGap,
     // En el doble los tres aros de acero apoyan en el mismo diámetro y tienen el mismo grosor.
     seat:dual?track:track-Math.min(.28,(track-inner)*.38),notch:Math.min(1.45,p.w*.09),
     windowHalf:halfBand-.10};
