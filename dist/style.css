@@ -29,8 +29,6 @@ main{width:100%;margin:0 auto 60px}
 #stage{position:relative;background:#212a2e;height:clamp(380px,55vh,700px);isolation:isolate}
 canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 canvas:active{cursor:grabbing}
-.topline{position:absolute;top:21px;left:23px;right:23px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;color:#f2eadd;text-shadow:0 1px 5px #111;font-size:13px;font-variant-numeric:tabular-nums}
-#badge:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px #ecbc62;margin-right:8px}
 .toolbar{position:absolute;display:flex;gap:5px}
 .toolbar{right:15px;top:50%;transform:translateY(-50%);flex-direction:column}
 .toolbar button{background:#11191bd9;color:#f7f5ea;border-color:#ffffff30;backdrop-filter:blur(8px)}
@@ -40,14 +38,17 @@ canvas:active{cursor:grabbing}
 #motion label{flex:1;min-width:0}
 #motion select{max-width:46%}
 output,.measure{color:var(--gold);font-variant-numeric:tabular-nums;float:right}
-.settings{padding:0 21px}
+/* Cada sección es una tarjeta, como en los demás talleres, y así puede ir a cualquier columna. */
+.workspace aside.settings{padding:0;border:0;background:none!important;box-shadow:none}
+.workspace aside>details{margin:0 0 12px;padding:0 18px;border:1px solid var(--line);border-radius:16px;box-sizing:border-box}
+.workspace aside>details[open]{padding-bottom:18px}
 h1,h2,h3,p{margin:0}h1{font:30px Georgia,serif}h2,summary{font-size:17px;font-weight:600;letter-spacing:-.3px}
 summary{cursor:pointer;padding:17px 0}
 details{border-top:1px solid var(--line)}
 details[open]{padding-bottom:18px}
 details[open] .fields,#patterns,#stage,.sheet>div{animation:appear .24s ease-out}
 @keyframes appear{from{opacity:.3;transform:translateY(4px)}to{opacity:1;transform:none}}
-.model{padding:21px 0 17px}
+.model{padding:0 0 12px}
 .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:1.75px;color:var(--gold);margin-bottom:10px;font-weight:650}
 .tabs,#faces,.actions,.patternhead,.simtitle{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .tabs{gap:5px;margin:15px 0}
@@ -85,9 +86,8 @@ dialog::backdrop{background:#04090ac9;backdrop-filter:blur(5px)}
  main{width:100%;padding:0;margin:8px auto 32px}
  .workspace{grid-template-columns:minmax(0,1fr)}.panel{border-radius:13px}
  #stage{height:clamp(312px,49vh,480px)}
- .topline{top:12px;left:12px;right:12px;font-size:11px}
  .toolbar{right:6px;gap:4px}.toolbar button{min-height:38px;width:36px;font-size:18px}
- .left{gap:12px}.simulation,.settings,#patterns{padding:13px}.settings{padding-top:0}
+ .left{gap:12px}.simulation,#patterns{padding:13px}
  #motion{flex-wrap:wrap;gap:9px}#motion select{font-size:13px;padding:7px;max-width:42%}
  #motion label{min-width:116px}.simtitle h2,summary{font-size:16px}
  .date{grid-template-columns:1fr 78px auto;gap:9px}.date label:nth-child(2){grid-column:2/4}
@@ -157,7 +157,7 @@ dialog::backdrop{background:#04090ac9;backdrop-filter:blur(5px)}
 #stage .proof{display:none}
 #stage{scroll-margin-top:70px}
 #stage.flat{background:var(--panel);container-type:inline-size}
-#stage.flat :is(#canvas,.topline,.toolbar>:not(#maximize)){display:none}
+#stage.flat :is(#canvas,.corner,.cornerInfo,.cornerPanel,.toolbar>:not(#maximize)){display:none}
 #stage.flat .toolbar{top:8px;right:8px;transform:none}#stage.flat #detail{margin-right:46px}
 #stage.flat .proof{box-sizing:border-box;height:100%;margin:0;padding:8px 8px 8px 62px;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) clamp(150px,24%,230px);gap:10px}
 #stage.flat .sheet{min-width:0;min-height:0}

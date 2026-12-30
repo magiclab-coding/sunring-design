@@ -25,10 +25,12 @@ function group(id,title,icon,body){return `<details id="${id}"><summary>${title}
 function forms(first=false){
  if($('variant'))$('variant').value=p.mode;
  const opened=new Set(first?['geometry']:Array.from(document.querySelectorAll('details[open]'),x=>x.id));
- $('forms').innerHTML=`<div class="model"><button class="textbtn" data-preset="${p.mode}">↺ Medidas de referencia · Ø ${p.mode==='fijo'?23:24} mm</button></div>`+
- group('geometry','Medidas y acabado','', '<div class="fields">'+num('d','Ø exterior (mm)',20,120,.5)+num('w','Ancho (mm)',10,40,.5)+num('t','Pared total (mm)',1,5,.1)+select('hook','Colgante',{muescas:'Muescas en U',redondo:'Arco redondo',oval:'Arco oval',triangular:'Triangular'})+select('metal','Cuerpo',{acero:'Acero satinado',bronce:'Bronce'})+(p.mode==='fijo'?'':select('band','Collar',{oro:'Oro',acero:'Acero pulido'}))+'</div>')+
+ const fresh=document.createElement('template');
+ fresh.innerHTML=group('geometry','Medidas y acabado','',`<div class="model"><button class="textbtn" data-preset="${p.mode}">↺ Medidas de referencia · Ø ${p.mode==='fijo'?23:24} mm</button></div>`+'<div class="fields">'+num('d','Ø exterior (mm)',20,120,.5)+num('w','Ancho (mm)',10,40,.5)+num('t','Pared total (mm)',1,5,.1)+select('hook','Colgante',{muescas:'Muescas en U',redondo:'Arco redondo',oval:'Arco oval',triangular:'Triangular'})+select('metal','Cuerpo',{acero:'Acero satinado',bronce:'Bronce'})+(p.mode==='fijo'?'':select('band','Collar',{oro:'Oro',acero:'Acero pulido'}))+'</div>')+
  group('aperture','Óptica y ajuste','','<div class="fields">'+(p.mode==='fijo'?'':num('clearance','Juego radial (mm)',.05,.30,.01))+num('angle','Ángulo base (°)',10,65,.5)+num('ap','Abertura (mm)',.3,2,.1)+select('shape','Perforación',{circular:'Circular',ranura:'Ranura',cuadrado:'Cuadrada'})+select('gnomon','Diafragma',{plano:'Plano','cónico':'Cónico'})+num('g','Espesor óptico (mm)',.1,1,.1)+(p.mode==='movil2'?select('face','Cara de lectura',{A:'Cara A',B:'Cara B'})+select('collars','Collares',{separados:'Con aro central',juntos:'Juntos'})+select('months','Meses',{dos:'A los dos lados del collar',uno:'A un lado del collar'}):'')+'</div>')+
  group('location','Lugar de uso','pin','');
+ // Cada sección se renueva donde esté: puede haberse movido a otra columna.
+ for(const el of [...fresh.content.children]){const old=$(el.id);if(old)old.replaceWith(el);else $('forms').before(el)}
  station('');if(p.mode==='movil2')station('B');
  const aim=document.createElement('button');aim.className='textbtn';aim.textContent='Calcular ángulo para esta latitud';aim.onclick=()=>{
    const peak=90-Math.max(0,Math.abs(p.lat)-23.44);
@@ -48,8 +50,6 @@ function update(){
    s.orbit=[Math.atan2(.69*Math.cos(t),.724),Math.asin(.69*Math.sin(t))];
  }
  if(tab==='model')window.drawRing($('canvas'),p,s,options);
- $('badge').textContent=p.day+' '+ringMonthNames[p.month-1]+' · '+(p.mode==='fijo'?'Escala interior':'Collar '+(p.mode==='movil2'?p.face:'A')+' · '+s.angle.toFixed(1)+'°');
- $('dim').textContent='Ø '+Number(p.d.toFixed(2))+' × '+p.w+' mm';
  const minutes=Math.round(p.hour*60);$('time').textContent=String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
  const utc=Math.round(s.utc*60)%1440;
  $('result').textContent='Altura solar '+s.alt.toFixed(1)+'°  ·  '+(s.valid?'Impacto a '+s.hit.toFixed(1)+'°':s.reason||'Sin lectura útil')+'  ·  '+String(Math.floor(utc/60)).padStart(2,'0')+':'+String(utc%60).padStart(2,'0')+' UTC';
@@ -57,7 +57,12 @@ function update(){
  if(moved.length)$('result').textContent+=' · Giro manual en '+moved.map(key=>surfaces[key]).join(', ')+'. Verifica la calibración.';
  $('hour').value=minutes;
  $('aim').disabled=!s.valid;
- $('dim').textContent=options.explode?(p.mode==='movil2'?['Aro A','Collar A',ringGeometry(p).separator?'Aro central':'','Cuerpo','Collar B','Aro B'].filter(Boolean):['Cuerpo','A','Retenedor']).join(' → '):$('dim').textContent;
+ // Con el despiece se ve el orden de las piezas en lugar del momento.
+ const I=SunIdentity,place=siteFor(p,p.face),order=options.explode&&(p.mode==='movil2'?['Aro A','Collar A',ringGeometry(p).separator?'Aro central':'','Cuerpo','Collar B','Aro B'].filter(Boolean):['Cuerpo','A','Retenedor']).join(' → ');
+ const year=sunringTypical(p);
+ corners({state:order?[order]:[I.day(p.day,p.month),$('time').textContent+' solar',p.mode==='fijo'?'Escala interior':'Collar '+(p.mode==='movil2'?p.face:'A')+' '+I.figure(s.angle)+'°'],
+  reading:[['Precisión ahora',I.margin(sunringPrecision(p))],year!==null&&['Precisión típica',I.margin(year)]],
+  setup:[['Anillo','Ø '+I.figure(p.d,2)+' × '+I.figure(p.w)+' mm'],['Latitud',I.latitude(place.lat)],['Hora','solar'],['Abertura',I.figure(p.ap,2)+' mm'],['Pared',I.figure(p.t,2)+' mm']]});
  // Sin elegir nada, los meses siguen al aro central. Por debajo de unos 17,3 mm no cabe.
  if(p.mode==='movil2'){
    const g=ringGeometry(p),apart=ringGeometry({...p,collars:'separados'}).separator>0,sides=document.querySelector('[data-key=months]'),pair=document.querySelector('[data-key=collars]');
@@ -83,8 +88,10 @@ function update(){
  if(!playing)try{const prev=JSON.parse(localStorage.getItem('solar.place.3')||'{}');localStorage.setItem('solar.place.3',JSON.stringify({...prev,date:(prev.date||new Date().toISOString()).slice(0,4)+'-'+[p.month,p.day].map(n=>String(n).padStart(2,'0')).join('-'),lat:String(p.lat),lon:String(p.lon),locality:p.place,elev:String(p.elev),city:'Personalizada'}));localStorage.setItem('sunring-design-v1',JSON.stringify(p))}catch{if(tab==='pattern')$('notice').textContent+=' · Sin espacio local. Descarga el SVG antes de cerrar.'}
 }
 function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(update)}
-$('forms').addEventListener('input',e=>{const el=e.target,k=el.dataset.key;if(!k||!el.checkValidity())return;p[k]=el.type==='number'||el.type==='range'?Number(el.value):el.value;document.querySelectorAll('[data-key="'+k+'"]').forEach(other=>{if(other!==el)other.value=p[k]});schedule()});
-$('forms').addEventListener('focusout',e=>{const el=e.target;if(el.dataset.key&&!el.checkValidity())el.value=p[el.dataset.key]});
+// Los datos pueden estar en cualquier columna, y todas las columnas son <aside>.
+const onForms=(type,run)=>document.querySelector('.workspace').addEventListener(type,e=>{if(e.target.closest('aside'))run(e)});
+onForms('input',e=>{const el=e.target,k=el.dataset.key;if(!k||!el.checkValidity())return;p[k]=el.type==='number'||el.type==='range'?Number(el.value):el.value;document.querySelectorAll('[data-key="'+k+'"]').forEach(other=>{if(other!==el)other.value=p[k]});schedule()});
+onForms('focusout',e=>{const el=e.target;if(el.dataset.key&&!el.checkValidity())el.value=p[el.dataset.key]});
 const motion=$('motion');
 function controls(){
  const keys=p.mode==='fijo'?[]:p.mode==='movil1'?[['trimA','Ajuste fino A',-22,22]]:[['trimA','Ajuste fino A',-22,22],['trimB','Ajuste fino B',-22,22]];
@@ -94,9 +101,9 @@ function controls(){
  options.joint='camera';
 }
 motion.oninput=e=>{if(e.target.dataset.joint){const k=e.target.dataset.joint;if(k==='annual')return setAnnual(+e.target.value);if(k==='vertical')return closestYaw(+e.target.value);p[k]=+e.target.value;e.target.previousElementSibling.value=p[k]+'°'}schedule()};
-$('forms').addEventListener('change',e=>{if(e.target.dataset.key==='face'){options.dateFocus++;schedule()}});
+onForms('change',e=>{if(e.target.dataset.key==='face'){options.dateFocus++;schedule()}});
 $('variant').onchange=event=>changeMode(event.target.value,false);
-$('forms').addEventListener('click',event=>{
+onForms('click',event=>{
  const mode=event.target.dataset.preset;
  if(mode)changeMode(mode,true);
 });
@@ -125,8 +132,8 @@ days();$('month').onchange=day.onchange=setDate;
 $('hour').value=p.hour*60;$('hour').oninput=e=>{p.hour=+e.target.value/60;schedule()};
 $('rays').onchange=e=>{options.rays=e.target.checked;schedule()};
 $('plus').onclick=()=>{options.zoom=Math.min(3,options.zoom*1.15);schedule()};$('minus').onclick=()=>{options.zoom=Math.max(.45,options.zoom/1.15);schedule()};
-$('front').onclick=()=>{options.aim=false;options.spinAngle=0;options.view=options.view==='iso'?'front':'iso';$('badge').textContent=options.view==='iso'?'Perspectiva':'Frontal';schedule()};
-$('reset').onclick=()=>{options.zoom=1;options.focusMonth=false;options.dateFocus++;options.aim=false;options.spinAngle=0;options.view='iso';options.reset++;$('badge').textContent='Perspectiva';schedule()};
+$('front').onclick=()=>{options.aim=false;options.spinAngle=0;options.view=options.view==='iso'?'front':'iso';schedule()};
+$('reset').onclick=()=>{options.zoom=1;options.focusMonth=false;options.dateFocus++;options.aim=false;options.spinAngle=0;options.view='iso';options.reset++;schedule()};
 $('faces').onclick=e=>{if(e.target.dataset.id){k=e.target.dataset.id;resetSheet=true;message='';schedule()}};
 // El plano se abre dentro del visor, como «Desplegada» en SunDigital. Así la columna
 // de iconos sigue a mano para volver y las medidas no se pierden de vista.
@@ -162,6 +169,7 @@ function run(){
  if(options.moving)animation=requestAnimationFrame(animate);schedule()
 }
 SunIdentity.dock(document.querySelector('.viewbar'),$('stage'));
+const corners=SunIdentity.corners($('stage'));
 $('turn').onclick=()=>{if(!turning)solid();turning=!turning;run()};
 $('play').onclick=()=>{playing=!playing;run()};
 $('down').onclick=()=>{update();save('SunRing-'+k+'.svg',s.art[k],'image/svg+xml')};
