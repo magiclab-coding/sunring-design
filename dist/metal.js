@@ -27,14 +27,18 @@ float slot(vec3 p,float a,float r1,float r2,float play){
 }
 float wire(vec3 p,vec3 a,vec3 b){vec3 v=b-a;return length(p-a-v*clamp(dot(p-a,v)/dot(v,v),0.,1.));}
 float cut(vec3 p,float a,float rad,float z,float depth){
- vec2 n=vec2(cos(a),sin(a)); float u=dot(p.xy,n)-rad;
+ vec2 n=vec2(cos(a),sin(a)); float along=dot(p.xy,n),u=along-rad;
+ // Un cono recto cortado por el cilindro deja una boca ovalada. Si la hondura se mide desde el eje
+ // del anillo, la boca es redonda. En paredes muy gruesas no cabe y se vuelve poco a poco al cono.
+ float mouth=optics.x*.5+1.732*(conic>.5?depth:max(depth-optics.y,0.));
+ u+=(1.-smoothstep(.4,.7,mouth/(rad+depth)))*(length(p.xy)-along);
  vec2 q=vec2(dot(p.xy,vec2(-n.y,n.x)),p.z-z);
  if(shape>1.5)q.y=max(abs(q.y)-.7*optics.x,0.);
  // optics.z achata el avellanado a lo ancho en los collares estrechos.
  float flare=1.732*(conic>.5?max(u,0.):max(u-optics.y,0.));
  q.y*=(optics.x*.5+flare)/(optics.x*.5+optics.z*flare);
  float h=shape>.5&&shape<1.5?max(abs(q.x),abs(q.y)):length(q);
- return max(max(-u-.35,u-depth-.35),h-optics.x*.5-flare);
+ return max(max(max(-u-.35,u-depth-.35),-along),h-optics.x*.5-flare);
 }
 float windowCut(vec3 p,float a,float z,float extent){
  float arc=abs(atan(sin(atan(p.y,p.x)-a),cos(atan(p.y,p.x)-a)));

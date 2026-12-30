@@ -115,13 +115,20 @@ module perforacion(r,tpared,a,z) {
   esp=min(g,tpared);
   largo=max(0,tpared-esp);
   entrada=diafragma=="plano" ? 0 : esp*tan(60);
+  // Un cono recto dejaría ovalada la boca sobre el cilindro. Cada estación se curva con el anillo para que
+  // salga redonda. En paredes muy gruesas no cabe y se vuelve poco a poco al cono recto.
+  final=r+tpared+0.2;
+  fondo=diafragma=="plano" ? (largo>eps ? largo+0.2 : 0)*tan(60) : (tpared+0.2)*tan(60);
+  u=min(1,max(0,((apertura/2+fondo)/(r+tpared)-0.4)/0.3)); redonda=1-u*u*(3-2*u);
+  function curva(s,y)=s-redonda*(s-sqrt(max(0,s*s-y*y)));
   // One watertight cutter, with a single vertex per profile station.
-  estaciones=concat([[r-max(0.25,apertura*apertura/r),0]],
-    diafragma=="plano" ? [] : [[r,0]],
-    largo>eps ? [[r+esp,entrada]] : [],
-    [[r+tpared+0.2,entrada+(largo>eps || diafragma!="plano" ? largo+0.2 : 0)*tan(60)]]);
+  // Estación: radio, ensanche y si es plana. La primera y la última lo son, para cerrar con caras planas.
+  arranque=diafragma=="plano" ? r+esp : r;
+  estaciones=concat([[r-max(0.25,apertura*apertura/r),0,true]],
+    fondo>0 ? [for(i=[0:8]) [arranque+(final-arranque)*i/8,fondo*i/8,false]] : [],
+    [[final+0.2,fondo,true]]);
   n=len(perfil(0)); m=len(estaciones);
-  puntos=[for(s=estaciones) for(q=perfil(s[1])) [s[0],q[0],q[1]]];
+  puntos=[for(s=estaciones) for(q=perfil(s[1])) [s[2] ? s[0] : curva(s[0],q[0]),q[0],q[1]]];
   tapas=[[for(i=[0:n-1]) i],[for(i=[n-1:-1:0]) (m-1)*n+i]];
   lados=[for(j=[0:m-2]) for(i=[0:n-1]) let(v=j*n+i,u=j*n+(i+1)%n)
     each [[v,v+n,u+n],[v,u+n,u]]];
