@@ -49,6 +49,14 @@ with sync_playwright() as pw:
             page.wait_for_timeout(80)
             orbit, pitch, turn = page.evaluate("seen")
             assert abs(turn) > 1 and orbit == 0 and pitch == 0, (hour, month, orbit, pitch, turn)
+    # El Sol sube con su altura: a mediodía queda por encima de donde estaba por la mañana, y de noche, bajo el horizonte.
+    sky = """h=>{changeMode('fijo',true);p.hour=h;update();const el=document.querySelector('#rose .sun'),foot=document.querySelector('#rose .climb').getAttribute('d').slice(1).split('L')[0].split(' ');
+      return {alt:s.alt,up:foot[1]-el.getAttribute('cy'),night:el.classList.contains('night'),note:[...document.querySelectorAll('#rose .note')].map(t=>t.textContent)}}"""
+    low, noon, night = (page.evaluate("async h=>{const r=(" + sky + ")(h);await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);return (" + sky + ")(h)}", h) for h in (8, 12, 23))
+    print(low, noon, night)
+    assert 0 < low["up"] < noon["up"] and not noon["night"], (low, noon)
+    assert noon["note"][0] == f"Altura {round(noon['alt'])}°", noon
+    assert night["up"] < 0 and night["night"] and night["note"] == ["Sol bajo el horizonte"], night
     assert not errors, errors
     browser.close()
     print("OK")

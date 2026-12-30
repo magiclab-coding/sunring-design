@@ -1,6 +1,6 @@
 [Español](README.md) · **English**
 
-# SunRing Design · 0.21.0
+# SunRing Design · 0.22.0
 
 Drag to rotate, use Ctrl + wheel (⌘ + wheel on Mac) to zoom, and the middle button or the hand to pan. The wheel alone scrolls the page. On touch screens, swipe vertically to scroll the page, start horizontally or press and hold to rotate, and use two fingers to pan and zoom. A double tap restores the initial view.
 
@@ -18,13 +18,29 @@ Parametric workshop for ring sundials. Open `dist/index.html` and select the mon
 
 The dimensions of the fixed and single moving models come from the [Helios II](https://www.helios-sonnenuhren.de/en/helios-solar-ring-ii) and [Helios I](https://www.helios-sonnenuhren.de/en/helios-solar-ring-i?sku=BR006) data sheets. The double model is our own variant. The dimensions exclude the hanger.
 
-Rest the chain in the two notches of the edges. The single moving model reserves 32 % of the width for the track. The months from January to June and from July to December are engraved on opposite shoulders. The AM/PM curves are read on the inside. The place and the latitude are engraved in degrees and minutes. The fixed model keeps the yearly scale by months.
+There are five pendant options: U notches for a chain, a removable handle that hooks into them, a swivel knob, an openwork pediment with a loop, and no pendant, just two marks at the highest point. The hanging point is moved off center so that it sits above the center of gravity. The single moving model reserves 32 % of the width for the track. The months from January to June and from July to December are engraved on opposite shoulders. The AM/PM curves are read on the inside. AM and PM are never wider than a two-digit hour. The place and the latitude are engraved in degrees and minutes. The fixed model keeps the yearly scale by months.
 
 The mouth of the countersink is round on the curved surface. A conical drill would leave it oval, so it needs CNC milling or printing. In very thick walls it gradually turns into the straight cone.
 
+### Pedestal
+
+A large ring on a stand, from 80 mm to 1 m in diameter, 300 mm by default. The width is always 0.95 diameters, because a narrower ring loses hours around the solstices.
+
+- **Fixed base**, the default: the ring's axis is parallel to the Earth's. The base must be levelled and pointed north.
+- **Rotating base:** the ring lies horizontal. Turn it until the light falls on the date line and read the time, on one scale for AM and another for PM. It only needs levelling. Near solar noon it is much less precise than the fixed base. The engraving is different: choose the base before making it.
+- **Pedestal:** Armillary, Blade, Stone, Tripod or Fork. With the fixed base, Stone works up to 55° of latitude and Blade up to 66°. The tripod suits rings up to about 400 mm.
+- **Reading with the fixed base:** with "Ring" you set the date and read standard winter time. With "Point" there is nothing to set and you read solar time. The rotating base has no sliding ring: standard or solar time is already in the curves.
+- **Cities:** up to six more, under "Place of use". Each has its own row of figures. With cities the dial always shows standard time.
+- **Standard time:** comes from the atlas and can be changed by hand. `tools/zonas.py` builds `dist/zonas.js` from the IANA database; it needs `pip install timezonefinder`.
+- **Parts:** body, two half rings, two nozzles and those of the chosen stand. Each comes out in OpenSCAD, in its assembled position.
+- **Laser:** inside, outside, ring and base compass rose.
+- **Not tested** with real parts. The strength of the stand and its fixing to the ground have not been calculated.
+
+The code is in `dist/pedestal*.js` and `dist/soportes.js`. Each stand is described once, and that yields the 3D view, OpenSCAD and the shadow and collision check.
+
 ### Base angle
 
-“Automatic” calculates the height of the hole for the latitude of the place: half of the greatest altitude of the Sun on the fixed model and 21 % on the moving ones. The double model uses city A. Typing an angle by hand unticks it. Earlier designs keep theirs.
+“Automatic” calculates the height of the hole for the latitude of the place: half of the greatest altitude of the Sun on the fixed model and 21 % on the moving ones. Within 14° of the equator the moving models use 45°, because the Sun passes almost overhead. The double model uses city A. Typing an angle by hand unticks it. Earlier designs keep theirs.
 
 ### Inner scale
 
@@ -42,6 +58,7 @@ The outer calendar always runs back and forth, because the collar turns until Ju
 - **Steel rings:** the rest of the width is shared by three equal rings, at least 3.8 mm each. They also have the same thickness and all three can be removed.
 - **Custom central ring:** in “Dimensions and finish”, “Central ring thickness” sets its width, from 2 mm. The two end rings share the rest and keep at least 3 mm. It then fits from a width of about 13.6 mm. With months on both sides of the collar, the lettering is the same size on both and the narrowest ring sets it: with 2 mm it is about 0.5 mm high.
 - **Calendar:** the “Months” option places them on both sides of each collar or on one side only. On both sides, July to December goes on one and January to June on the other, with an index notch on each edge. On one side, all twelve go on the end ring. “On the end rings” moves the months to the two outer rings, with letters up to 1.2 mm high, and engraves one line per month across the central ring. The lines of A and B are solid if they do not cross; if they cross, those of B are dashed.
+- **City on the outside:** each end ring carries the name of its city and, if they fit with letters of at least 0.55 mm, the coordinates. Both sides share the letter size and the position. “City on the outside”, in “Dimensions and finish”, puts them at the top by the hanger or at the bottom, or removes them. “Automatic” prefers the bottom, where there is more room. The fixed model has the same option and engraves the city horizontally, above or below the Sun.
 - **Collars together:** the “Collars” option removes the central ring. With the months on both sides, the second half of the year goes on the opposite ring and is read over the other collar.
 - **Key:** a single one, from one circular face to the other, at the bottom and opposite the pendant. It fits into the body and the three steel rings, and is only visible from outside on the two faces. It is recessed under the collars so that they can turn.
 - **Assembly:** slide the central ring, collar A and its retainer on from +Z. Collar B and its retainer go in from −Z. Turn the inner slot of the collars to the bottom, insert the key from one face and turn the collars to their date.

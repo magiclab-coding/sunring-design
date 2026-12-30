@@ -65,6 +65,7 @@ label select,label input:not([type=checkbox],[type=range]){display:block;width:1
 #rose .sun{fill:#ffc75a;stroke:#fff1cf;stroke-width:.8;filter:drop-shadow(0 0 3px #ffb52e)}#rose .night{fill:#141c1f;stroke:#8d957f;stroke-width:1.2;filter:none}
 #rose .note{text-anchor:start;font-size:9.6px;fill:#d5dccb}
 #rose .wedge{fill:#f0c67466}
+#rose .climb{stroke:#ffd98c;stroke-width:1.1}#rose .climb.night{filter:none;fill:none;stroke-dasharray:1.6 1.6}
 #calendars{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:13px}#calendars[hidden]{display:none}
 #calendars button{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fields>.tick{display:flex;align-items:center;gap:6px;height:42px}
@@ -179,3 +180,5 @@ dialog::backdrop{background:#04090ac9;backdrop-filter:blur(5px)}
 }
 /* Con poca altura la columna de iconos llega abajo: la rosa se aparta. */
 @media(max-height:480px){#stage #rose{left:70px}}
+/* Ciudades del modelo de pedestal: nombre, hora oficial y quitar. */
+#cities h3{margin:18px 0 8px}#cities .city{display:grid;grid-template-columns:minmax(0,1fr) 128px 40px;gap:8px;align-items:center;margin-bottom:8px}#cities .city span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#cities .city button{margin:0;padding:0;height:42px}
