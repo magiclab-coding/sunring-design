@@ -16,17 +16,20 @@ with sync_playwright() as pw:
     start = page.evaluate("s.angle")
     page.select_option("#month","2")
     page.wait_for_function("s.angle!=="+str(start))
-    page.select_option("#motion select","trimA")
+    assert page.locator("#motion,#vertical").count() == 0
+    view = "document.querySelector('#canvas').toDataURL()"
+    page.wait_for_timeout(200)
+    before = page.evaluate(view)
     page.mouse.move(110,220)
     page.mouse.down()
     page.mouse.move(146,219,steps=4)
     page.mouse.up()
-    assert page.evaluate("p.trimA!==0")
+    page.wait_for_timeout(200)
+    assert page.evaluate(view) != before
     page.select_option("#month","6")
     page.check("#rays")
     page.click("[data-tab=pattern]")
     page.wait_for_selector("#spot")
-    assert page.evaluate("p.trimA===0")
     page.check("#grid")
     with page.expect_download() as downloaded:
         page.click("#down")

@@ -8,7 +8,7 @@
     return Math.atan2(-Math.sin(h)*Math.cos(dec),Math.cos(lat)*Math.sin(dec)-Math.sin(lat)*Math.cos(dec)*Math.cos(h));
   }
   // Norte en el plano horizontal del anillo, de +X hacia +Z, que visto desde arriba es el sentido del reloj.
-  // La cara A recibe el Sol por +X y la B por −X. El giro vertical lo aparta de ese eje.
+  // La cara A recibe el Sol por +X y la B por −X. El giro de lectura lo aparta de ese eje.
   window.ringNorth=(p,s)=>{
     const back=p.mode==='movil2'&&p.face==='B';
     return (back?Math.PI:0)-(s.turn||0)*rad-azimuth(siteFor(p,p.face).lat*rad,s.dec*rad,p.hour);

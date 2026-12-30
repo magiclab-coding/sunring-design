@@ -4,7 +4,7 @@ const roundMM=x=>+x.toFixed(5);
 const insideSvg=svg=>svg.slice(svg.indexOf('</title>')+8,svg.lastIndexOf('</svg>'));
 function mount(p,key){
  const g=ringGeometry(p),collar=key.startsWith('collar'),B=key==='collarB';
- const angle=collar?sunringAngle(p,p.month,B?'B':'A')+(B?p.trimB:p.trimA):p.angle;
+ const angle=collar?sunringAngle(p,p.month,B?'B':'A'):p.angle;
  const radius=collar?g.optical+g.bandWall:key==='interior'?g.inner:g.outer;
  const x=key==='interior'?boreArc(angle,radius):ringArc(angle,radius);
  return {g,angle,x,y:p.w/2+(collar?(B?1:-1)*g.center:0),radius,collar,

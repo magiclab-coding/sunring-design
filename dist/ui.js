@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const defaults={placeB:'London',latB:51.5074,lonB:-.1278,elevB:0,d:24,w:14,t:2,day:21,flourish:true,place:'Zaragoza',hook:'muescas',mode:'movil1',angle:15,referenceVersion:3,ap:.4,shape:'circular',gnomon:'cónico',g:.55,offset:14,face:'A',months:'auto',order:'auto',guides:'auto',collars:'separados',middle:3.8,scale:1,month:6,lat:41.6488,lon:-0.8891,elev:200,hour:10,clearance:.10,metal:'acero',band:'oro',pivot:0,trimA:0,trimB:0,engraving:''};
+const defaults={placeB:'London',latB:51.5074,lonB:-.1278,elevB:0,d:24,w:14,t:2,day:21,flourish:true,place:'Zaragoza',hook:'muescas',mode:'movil1',angle:15,referenceVersion:3,ap:.4,shape:'circular',gnomon:'cónico',g:.55,offset:14,face:'A',months:'auto',order:'auto',guides:'auto',collars:'separados',middle:3.8,scale:1,month:6,lat:41.6488,lon:-0.8891,elev:200,hour:10,clearance:.10,metal:'acero',band:'oro',engraving:''};
 let p={...defaults};
 try{Object.assign(p,JSON.parse(localStorage.getItem('sunring-design-v1')))}catch{}
 try{
@@ -71,7 +71,7 @@ function update(){
  SunLang.engraving=p.engraving||null;
  s=combine(p);syncYear();warnings();
  $('flourish').disabled=!!s.external.interior;
- if(p.mode==='fijo'&&!options.focusMonth){const a=p.angle*Math.PI/180;s.orbit=[Math.atan2(.8*Math.cos(a),.6),Math.asin(.8*Math.sin(a))]}
+ if(p.mode==='fijo'){const a=p.angle*Math.PI/180;s.orbit=[Math.atan2(.8*Math.cos(a),.6),Math.asin(.8*Math.sin(a))]}
  if(options.aim&&s.valid){
    const t=(s.hit+180)*Math.PI/180;
    s.orbit=[Math.atan2(.69*Math.cos(t),.724),Math.asin(.69*Math.sin(t))];
@@ -137,17 +137,8 @@ onForms('input',e=>{const el=e.target,k=el.dataset.key;if(!k||!el.checkValidity(
 document.querySelectorAll('[data-key="'+k+'"]').forEach(other=>{if(other!==el)other.value=k in lengths?shown(k):p[k]});schedule()});
 onForms('change',e=>{const el=e.target;if(el.dataset.key==='d'&&el.checkValidity()){setLength('d',+el.value);schedule()}});
 onForms('focusout',e=>{const el=e.target,k=el.dataset.key;if(k&&!el.checkValidity())el.value=k in lengths?shown(k):p[k];if(k in lengths)schedule()});
-const motion=$('motion');
-function controls(){
- const keys=p.mode==='fijo'?[]:p.mode==='movil1'?[['trimA',tx("ajuste-fino-a"),-22,22]]:[['trim'+p.face,tx("ajuste-fino",[p.face]),-22,22]];
- motion.innerHTML=`<label>${p.mode==='fijo'?tx("fecha"):tx("collar-anual")} <output></output><input id="annual" data-joint="annual" type="range" min="1" max="365"></label>
- <label>${tx("giro-vertical")} <output></output><input id="vertical" data-joint="vertical" type="range" step="any"></label>${keys.map(([k,title,min,max])=>`<label>${title} <output>${p[k]}°</output><input type="range" data-joint="${k}" min="${min}" max="${max}" step=".5" value="${p[k]}"></label>`).join('')}`;
- {const sel=document.createElement('select');sel.setAttribute('aria-label',tx("pieza-que-se-mueve-al"));for(const [value,label] of [['camera',tx("camara")],['annual',tx("fecha-anual")],['vertical',tx("giro-vertical")],...keys.map(([k,t])=>[k,t])])sel.add(new Option(label,value));sel.onchange=()=>{options.joint=sel.value;update();$('stage').scrollIntoView({block:'nearest'})};motion.prepend(sel)}
- options.joint='camera';
-}
-motion.oninput=e=>{if(e.target.dataset.joint){const k=e.target.dataset.joint;if(k==='annual')return setAnnual(+e.target.value);if(k==='vertical')return closestYaw(+e.target.value);p[k]=+e.target.value;e.target.previousElementSibling.value=p[k]+'°'}schedule()};
-// Al cambiar de posición la cámara va a su collar y el ajuste fino pasa a ser el suyo.
-$('calendars').onclick=e=>{const face=e.target.dataset.face;if(!face||face===p.face)return;p.face=face;options.spinAngle=0;options.dateFocus++;controls();schedule()};
+// Al cambiar de posición la cámara va a su collar.
+$('calendars').onclick=e=>{const face=e.target.dataset.face;if(!face||face===p.face)return;p.face=face;options.spinAngle=0;options.dateFocus++;schedule()};
 $('variant').onchange=event=>changeMode(event.target.value,false);
 onForms('click',event=>{
  const mode=event.target.dataset.preset;
@@ -159,37 +150,37 @@ function changeMode(m,preset){
  localStorage.setItem("sunring.profile."+p.mode,JSON.stringify(p));
  if(!preset)profile=JSON.parse(localStorage.getItem("sunring.profile."+m))
  }catch{}
- options.aim=false;options.focusMonth=false;options.spinAngle=0;message='';k='interior';if(preset||p.angle===(p.mode==='fijo'?36:15))p.angle=m==='fijo'?36:15;if(preset)Object.assign(p,{scale:1,collars:'separados',middle:3.8,d:m==='fijo'?23:24,t:m==='fijo'?1.5:2,w:m==='movil2'?18:14,g:m==='fijo'?.4:.55,clearance:.10,ap:.4,hook:'muescas'});options.explode=false;Object.assign(p,{mode:m,face:'A',trimA:0,trimB:0,pivot:0});
+ options.aim=false;options.spinAngle=0;message='';k='interior';if(preset||p.angle===(p.mode==='fijo'?36:15))p.angle=m==='fijo'?36:15;if(preset)Object.assign(p,{scale:1,collars:'separados',middle:3.8,d:m==='fijo'?23:24,t:m==='fijo'?1.5:2,w:m==='movil2'?18:14,g:m==='fijo'?.4:.55,clearance:.10,ap:.4,hook:'muescas'});options.explode=false;Object.assign(p,{mode:m,face:'A'});
  // Con 14 mm no cabe el aro central del doble: la primera vez se abre con 18.
  if(m==='movil2'&&!profile&&p.w===14)p.w=18;
  if(profile)Object.assign(p,profile,{mode:m,lat:p.lat,lon:p.lon,elev:p.elev,place:p.place,month:p.month,day:p.day,hour:p.hour});
- options.dateFocus++;forms();controls();schedule();
+ options.dateFocus++;forms();schedule();
 }
 $('month').innerHTML=months.map((m,i)=>'<option value="'+(i+1)+'">'+m+'</option>').join('');$('month').value=p.month;
 const day=$('day');
 function days(){day.replaceChildren(...Array.from({length:sunringDays(p.month)},(_,i)=>new Option(i+1,i+1)));day.value=p.day}
 function setDate(){
- options.focusMonth=true;
  p.month=+$('month').value;p.day=Math.min(+day.value,sunringDays(p.month));days();
- p.trimA=p.trimB=0;
- for(const slider of motion.querySelectorAll('[data-joint^="trim"]')){slider.value=0;slider.previousElementSibling.value='0°'}
- options.spinAngle=0;options.dateFocus++;schedule();
+ // La cámara se queda donde estaba: solo gira el anillo hasta su nueva posición de lectura.
+ schedule();
 }
 days();$('month').onchange=day.onchange=setDate;
+// El deslizador recorre el año entero. El anillo y los collares se colocan solos en cada fecha.
+$('annual').oninput=e=>{Object.assign(p,dayParts(+e.target.value));$('month').value=p.month;days();setDate()};
 $('hour').value=p.hour*60;$('hour').oninput=e=>{p.hour=+e.target.value/60;schedule()};
 $('rays').onchange=e=>{options.rays=e.target.checked;schedule()};
 $('plus').onclick=()=>{options.zoom=Math.min(3,options.zoom*1.15);schedule()};$('minus').onclick=()=>{options.zoom=Math.max(.45,options.zoom/1.15);schedule()};
 // Siempre lleva al frente, también tras mover la cámara o cambiar la fecha. Para volver está «Restablecer vista».
 $('front').onclick=()=>{options.aim=false;options.spinAngle=0;options.view='front';options.reset++;schedule()};
 addEventListener('perspective',()=>{options.perspective=SunIdentity.perspective.on;schedule()});
-$('reset').onclick=()=>{options.zoom=1;options.focusMonth=false;options.dateFocus++;options.aim=false;options.spinAngle=0;options.view='iso';options.reset++;schedule()};
+$('reset').onclick=()=>{options.zoom=1;options.dateFocus++;options.aim=false;options.spinAngle=0;options.view='iso';options.reset++;schedule()};
 $('faces').onclick=e=>{if(e.target.dataset.id){k=e.target.dataset.id;resetSheet=true;message='';schedule()}};
 // El plano se abre dentro del visor, como «Desplegada» en SunDigital. Así la columna
 // de iconos sigue a mano para volver y las medidas no se pierden de vista.
 document.querySelectorAll('[data-tab]').forEach(btn=>btn.onclick=()=>{
  message='';tab=btn.dataset.tab;const flat=tab==='pattern';
  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b===btn));
- $('stage').classList.toggle('flat',flat);motion.hidden=flat;
+ $('stage').classList.toggle('flat',flat);
  $('patterns').hidden=!flat;$('lightLabel').textContent=flat?tx("punto-de-luz"):tx("mostrar-rayo");
  if(turning)$('turn').click();schedule()
 });
@@ -328,14 +319,14 @@ const ringProject=SunIdentity.project({
   playing=turning=false;run();
   try{
    for(const key of Object.keys(old))put(key,null);
-   p=next;k='interior';message='';forms();controls();update();
+   p=next;k='interior';message='';forms();update();
    for(const [key,a] of Object.entries(data.drawings||{})){
     if(!s.base[key]||typeof a?.svg!=='string')throw Error(tx("grabado-no-valido"));
     put(key,{svg:validatedSvg(a.svg,s.base[key],key),angle:Number(a.angle)||0,sig:signature(p)});
    }
    options.dateFocus++;$('month').value=p.month;days();update();
-  }catch(e){for(const [key,a] of Object.entries(old))put(key,a);p=before;forms();controls();update();throw e}
+  }catch(e){for(const [key,a] of Object.entries(old))put(key,a);p=before;forms();update();throw e}
  }
 });
-bindEditor();forms(true);controls();schedule();
+bindEditor();forms(true);schedule();
 requestAnimationFrame(()=>requestAnimationFrame(()=>ringProject.resume()));

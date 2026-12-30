@@ -126,7 +126,7 @@
   function ray(p,m,hour,face,manual=false) {
     const two = p.mode === 'movil2', b = two && face === 'B';
     const geo=ringGeometry(p),ri=geo.inner,rg=geo.optical;
-    const a = angle(p,m,face)+(manual&&p.mode!=='fijo'?(b?p.trimB:p.trimA):0), ar = a*rad, z = two ? (b?-1:1)*geo.center : 0;
+    const a = angle(p,m,face), ar = a*rad, z = two ? (b?-1:1)*geo.center : 0;
     const latitude = siteFor(p,face).lat*rad, delta = seasonAt(m).dec;
     const altitude = Math.asin(Math.max(-1,Math.min(1, Math.sin(latitude)*Math.sin(delta) +
       Math.cos(latitude)*Math.cos(delta)*Math.cos((hour-12)*15*rad))));
@@ -144,10 +144,11 @@
       const length=(rg*dot+Math.sqrt(disc))/plane;
       return {length,near:(rg*dot-Math.sqrt(disc))/plane,sx,sz,dot,dz:length*sz};
     }
-    let solution=chord(0),lo=0,hi=0;
+    let solution=chord(0),lo=0,hi=0,nearest=0,reach=0;
     if(solution&&axial>1e-8){
       let found=false;
       for(let i=1;i<=60;i++){hi=i*Math.PI/120;const candidate=chord(hi);
+        if(candidate&&candidate.dz>reach){reach=candidate.dz;nearest=hi}
         if(candidate&&candidate.dz>=axial){found=true;break}lo=hi;
       }
       if(found){for(let i=0;i<27;i++){const mid=(lo+hi)/2,c=chord(mid);if(c&&c.dz>=axial)hi=mid;else lo=mid}solution=chord(hi)}
@@ -181,8 +182,10 @@
       }
     }
     const yaw=solution?Math.sign(targetZ-z)*hi/rad:null;
+    // Sin lectura posible, el anillo se queda en el giro que más se acerca, sin volver de golpe al centro.
+    const pose=Math.sign(targetZ-z)*(solution?hi:nearest)/rad;
     // turn: el mismo giro visto por la cámara. En la cara B el Sol llega por el otro lado y cambia de signo.
-    return {yaw,turn:b?-yaw:yaw,alt,angle:a,rg,ri,z,targetZ,hit,length,valid:!reason,reason};
+    return {yaw,turn:b?-pose:pose,alt,angle:a,rg,ri,z,targetZ,hit,length,valid:!reason,reason};
   }
   // Precisión de lectura, en minutos: medio borde borroso del Sol y un cuarto de
   // milímetro de vista, entre lo que avanza el punto de luz por minuto. No cuenta la fabricación.

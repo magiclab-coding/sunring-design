@@ -34,7 +34,7 @@ The outer calendar always runs back and forth, because the collar turns until Ju
 ### Double moving model
 
 - **Collars:** from a width of about 17.3 mm, each collar is as wide as the countersink of its hole requires, 2.76 mm with the 0.4 mm aperture. A larger aperture widens them.
-- **Two positions:** in “Solar simulation” you choose calendar A or B, each with its own city. The camera, the ray, the reading and the fine adjustment become those of that collar.
+- **Two positions:** in “Solar simulation” you choose calendar A or B, each with its own city. The camera, the ray and the reading become those of that collar.
 - **Steel rings:** the rest of the width is shared by three equal rings, at least 3.8 mm each. They also have the same thickness and all three can be removed.
 - **Custom central ring:** in “Dimensions and finish”, “Central ring thickness” sets its width, from 2 mm. The two end rings share the rest and keep at least 3 mm. It then fits from a width of about 13.6 mm. With months on both sides of the collar, the lettering is the same size on both and the narrowest ring sets it: with 2 mm it is about 0.5 mm high.
 - **Calendar:** the “Months” option places them on both sides of each collar or on one side only. On both sides, July to December goes on one and January to June on the other, with an index notch on each edge. On one side, all twelve go on the end ring. “On the end rings” moves the months to the two outer rings, with letters up to 1.2 mm high, and engraves one line per month across the central ring. The lines of A and B are solid if they do not cross; if they cross, those of B are dashed.
@@ -48,7 +48,7 @@ The minimum width is 10 mm and the minimum **total** radial wall is 1 mm, includ
 
 The compass rose in the corner of the viewer shows which way the ring faces when it tells the time. It turns with the camera, the date and the time, and in the double model it uses the city of the chosen face.
 
-Choose the part in the selector next to the sliders and drag on the viewer. The angular controls allow a fine adjustment relative to the selected month. Turn on “Exploded view” to identify the components. In OpenSCAD select `pieza`, render with F6 and export each solid separately.
+Choose the date in “Solar simulation” with Month, Day or the “Date” slider. The ring and the collars place themselves on that date. Turn on “Exploded view” to identify the components. In OpenSCAD select `pieza`, render with F6 and export each solid separately.
 
 In the pattern, the X axis measures the arc from +Y, clockwise on the inside and counterclockwise on the outside, seen from +Z. The Y axis is measured from the +Z edge. The reference plan includes rulers outside the useful area.
 

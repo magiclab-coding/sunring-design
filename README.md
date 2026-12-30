@@ -34,7 +34,7 @@ El calendario exterior va siempre de ida y vuelta, porque el collar gira hasta j
 ### Móvil doble
 
 - **Collares:** desde unos 17,3 mm de ancho, cada collar mide lo que pide el avellanado de su agujero, 2,76 mm con la abertura de 0,4 mm. Una abertura mayor los ensancha.
-- **Dos posiciones:** en «Simulación solar» se elige el calendario A o B, cada uno con su ciudad. La cámara, el rayo, la lectura y el ajuste fino pasan a ser los de ese collar.
+- **Dos posiciones:** en «Simulación solar» se elige el calendario A o B, cada uno con su ciudad. La cámara, el rayo y la lectura pasan a ser los de ese collar.
 - **Aros de acero:** el resto del ancho se reparte en tres aros iguales, de 3,8 mm como mínimo. Tienen también el mismo grosor y los tres se desmontan.
 - **Aro central a medida:** en «Medidas y acabado», «Grosor del aro central» fija su ancho, desde 2 mm. Los dos aros extremos se reparten el resto y conservan al menos 3 mm. Así cabe desde unos 13,6 mm de ancho. Con meses a los dos lados del collar, la letra mide lo mismo en ambos y la fija el aro más estrecho: con 2 mm queda en unos 0,5 mm de alto.
 - **Calendario:** la opción «Meses» los pone a los dos lados de cada collar o a uno solo. A los dos lados, julio a diciembre queda en uno y enero a junio en el otro, con una muesca de índice en cada borde. A un lado, los doce van en el aro del extremo. «En los extremos» lleva los meses a los dos aros de fuera, con letra de hasta 1,2 mm, y graba en el aro central una línea por mes que lo cruza de lado a lado. Las líneas de A y B van seguidas si no se cruzan; si se cruzan, las de B van a trazos.
@@ -48,7 +48,7 @@ El ancho mínimo es 10 mm y la pared radial **total** mínima es 1 mm, incluido 
 
 La rosa de los vientos de la esquina del visor enseña hacia dónde mira el anillo cuando da la hora. Gira con la cámara, la fecha y la hora, y en el doble usa la ciudad de la cara elegida.
 
-Elegir la pieza en «Al arrastrar» y arrastrar sobre el visor. Los controles angulares permiten un ajuste fino relativo al mes seleccionado. Activar «Despiece» para identificar los componentes. En OpenSCAD seleccionar `pieza`, renderizar con F6 y exportar cada sólido individualmente.
+La fecha se elige en «Simulación solar» con Mes, Día o el deslizador «Fecha». El anillo y los collares se colocan solos en esa fecha. Activar «Despiece» para identificar los componentes. En OpenSCAD seleccionar `pieza`, renderizar con F6 y exportar cada sólido individualmente.
 
 En el patrón el eje X mide el arco desde +Y, horario en el interior y antihorario en el exterior visto desde +Z. El eje Y mide desde el borde +Z. El plano de referencia incorpora reglas fuera del área útil.
 

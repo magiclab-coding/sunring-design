@@ -67,7 +67,7 @@ ancho_col=zona-2*juego_axial;
 achatado=movil && boca>apertura/2 ? max(0,min(1,(ancho_col/2-0.12-alargo-apertura/2)/(boca-apertura/2))) : 1;
 assert(Ri>0 && t>0 && g>0 && w>0 && apertura>0,"${tx("cad-dimen")}");
 assert(!movil || ancho_col>0,"${tx("cad-anchu")}");
-function posicion(B) = B ? posiciones_B[mes-1]+${number(p.trimB)} : posiciones[mes-1]+${number(p.trimA)};
+function posicion(B) = B ? posiciones_B[mes-1] : posiciones[mes-1];
 function zopt(B) = doble ? (B ? -1 : 1)*(zona+separador)/2 : 0;
 function axial(B) = zopt(B);
 function ventana_z()=ancho_col-0.20;
