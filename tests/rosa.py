@@ -27,7 +27,7 @@ with sync_playwright() as pw:
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto((root/"dist/index.html").as_uri())
-    page.wait_for_function("!!s&&document.querySelectorAll('#rose text').length===4")
+    page.wait_for_function("!!s&&document.querySelectorAll('#rose text:not(.note)').length===4")
     worst, count = page.evaluate(CHECK)
     print(worst, count)
     assert count > 100 and worst < .2, (worst, count)

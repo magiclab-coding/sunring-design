@@ -50,6 +50,7 @@ SunText.add(
  "se-calcula-para-la-latitud": "Se calcula para la latitud del lugar. En el doble, para la ciudad A.",
  "mapa-y-ciudades-de-geonames": "Mapa y ciudades de GeoNames y Natural Earth. Al seleccionar un punto, introduce su altitud. La latitud determina las curvas. La longitud permite convertir a UTC. La altitud queda registrada como dato del emplazamiento; el cálculo usa un horizonte geométrico.",
  "impacto-a": "Impacto a {0}°",
+ "giro-grados": "Giro {0}°",
  "sin-lectura-util": "Sin lectura útil",
  "altura-solar-utc": "Altura solar {0}°  ·  {1}  ·  {2}:{3} UTC",
  "giro-manual-en-verifica-la": "· Giro manual en {0}. Verifica la calibración.",
