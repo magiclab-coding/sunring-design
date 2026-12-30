@@ -14,6 +14,8 @@ const ringMost=(key,d)=>key==='w'?Math.min(2000,Math.max(40,2*d)):Math.min(300,M
 // Cambia una medida real y vuelve a repartir la escala. Abertura, espesor óptico y juego la siguen.
 function resizeRing(p,key,value){
   const size={d:real(p,p.d),w:real(p,p.w),t:real(p,p.t),[key]:value};
+  // El de pedestal guarda sus proporciones: con el diámetro cambian el ancho y la pared.
+  if(onPedestal(p)&&key==='d')Object.assign(size,pedestalSize(p,value));
   for(const k of ['w','t'])size[k]=Math.min(size[k],ringMost(k,size.d));
   const scale=+ringScale(size.d,size.w,size.t).toFixed(6);
   p.scale=scale;
@@ -23,6 +25,7 @@ function resizeRing(p,key,value){
 const funnelMouth=(p,depth)=>p.ap*.5+Math.sqrt(3)*(p.gnomon==='cónico'?depth:Math.max(0,depth-p.g));
 const slotReach=p=>p.shape==='ranura'?.7*p.ap:0;
 function ringGeometry(p){
+  if(onPedestal(p))return pedestalGeometry(p);
   const outer=p.d/2,inner=outer-p.t,dual=p.mode==='movil2',mobile=p.mode!=='fijo';
   const bandWall=Math.min(p.g,.42*p.t),gap=Math.min(p.clearance,.18*p.t);
   const optical=mobile?outer-.04-bandWall:inner,track=optical-gap;

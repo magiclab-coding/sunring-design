@@ -180,3 +180,5 @@ dialog::backdrop{background:#04090ac9;backdrop-filter:blur(5px)}
 }
 /* Con poca altura la columna de iconos llega abajo: la rosa se aparta. */
 @media(max-height:480px){#stage #rose{left:70px}}
+/* Ciudades del modelo de pedestal: nombre, hora oficial y quitar. */
+#cities h3{margin:18px 0 8px}#cities .city{display:grid;grid-template-columns:minmax(0,1fr) 128px 40px;gap:8px;align-items:center;margin-bottom:8px}#cities .city span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#cities .city button{margin:0;padding:0;height:42px}

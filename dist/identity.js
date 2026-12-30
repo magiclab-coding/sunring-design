@@ -36,6 +36,7 @@ SunLang.words=(all=>(k,v)=>(all[SunLang.lang][k]??all.es[k]).replace(/\{(\d+)\}/
 "fijo":"Fijo",
 "movil":"Móvil",
 "doble":"Doble",
+"pedestal":"Pedestal",
 "automatico":"Automático",
 "claro":"Claro",
 "oscuro":"Oscuro",
@@ -70,6 +71,7 @@ SunLang.words=(all=>(k,v)=>(all[SunLang.lang][k]??all.es[k]).replace(/\{(\d+)\}/
 "horas-y-estaciones-sobre-una":"Horas y estaciones sobre una pared.",
 "un-rayo-refractado-cruza-un":"Un rayo refractado cruza un bloque transparente.",
 "tu-propia-sombra-da-la":"Tu propia sombra da la hora en el suelo.",
+"anillo-inclinado-sobre-una-base":"Anillo grande sobre una base fija, con escalas de mañana y tarde y hasta siete ciudades.",
 "dos-caras-de-lectura-para":"Dos caras de lectura para dos ubicaciones. Elige la cara que corresponde.",
 "ctrl":"Ctrl",
 "usa-ruleta-para-ampliar":"Usa {0} + ruleta para ampliar",
@@ -120,6 +122,7 @@ SunLang.words=(all=>(k,v)=>(all[SunLang.lang][k]??all.es[k]).replace(/\{(\d+)\}/
 "fijo":"Fixed",
 "movil":"Moving",
 "doble":"Double",
+"pedestal":"Pedestal",
 "automatico":"Automatic",
 "claro":"Light",
 "oscuro":"Dark",
@@ -154,6 +157,7 @@ SunLang.words=(all=>(k,v)=>(all[SunLang.lang][k]??all.es[k]).replace(/\{(\d+)\}/
 "horas-y-estaciones-sobre-una":"Hours and seasons on a wall.",
 "un-rayo-refractado-cruza-un":"A refracted ray crosses a transparent block.",
 "tu-propia-sombra-da-la":"Your own shadow tells the time on the ground.",
+"anillo-inclinado-sobre-una-base":"Large ring on a fixed base, with morning and afternoon scales and up to seven cities.",
 "dos-caras-de-lectura-para":"Two reading faces for two locations. Choose the matching face.",
 "ctrl":"Ctrl",
 "usa-ruleta-para-ampliar":"Use {0} + wheel to zoom",
@@ -220,7 +224,7 @@ lab:'<path d="M3 19 12 3l9 16ZM1 11h10l10 4m-10-4 11-2m-11 2 11 1"/>'
 const icon=k=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+paths[k]+'</svg>';
 const families=['digital','planar','shadow','ring','dial'];
 const programs=['digital','video','poem','picture','calendar','custom'];
-const rings={fijo:tx("fijo"),movil1:tx("movil"),movil2:tx("doble")};
+const rings={fijo:tx("fijo"),movil1:tx("movil"),movil2:tx("doble"),pedestal:tx("pedestal")};
 const label=k=>k==='custom'?names[k]:'Sun'+names[k];
 // La primera modalidad del taller tiene nombre propio. Su clave no cambia.
 const program=k=>k==='digital'?'SunClock':label(k);
@@ -396,7 +400,8 @@ const modes={
  vetro:[tx("horas-y-estaciones-sobre-una"),"M8 5H52V39H8ZM30 11L14 34M30 11L24 35M30 11L36 35M30 11L46 34"],
  orbis:[tx("un-rayo-refractado-cruza-un"),"M23 8H37L52 34H8ZM18 2L30 8 36 34"],
  patio:[tx("tu-propia-sombra-da-la"),"M30 5a3 3 0 1 0 .1 0M30 12V24M30 24L25 33M30 24L35 33M24 17H36M30 22a24 9 0 1 0 .1 0"],
- movil2:[tx("dos-caras-de-lectura-para"),"M30 4a18 18 0 1 0 .1 0M5 16H55M5 27H55"]
+ movil2:[tx("dos-caras-de-lectura-para"),"M30 4a18 18 0 1 0 .1 0M5 16H55M5 27H55"],
+ pedestal:[tx("anillo-inclinado-sobre-una-base"),"M36 2a13 13 0 1 0 .1 0M19 23L47 7M30 28V38M18 39H42"]
 };
 const style=document.createElement('style');
 style.textContent=`

@@ -1,4 +1,11 @@
 'use strict';
+// Las cinco primeras ciudades cuyo nombre empieza así, con su posición en la lista.
+function findCities(value){
+ const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),q=normalize(value.trim());
+ if(q.length<2)return [];
+ const alias={londres:'London','nueva york':'New York City',berlin:'Berlin',lisboa:'Lisbon',pekin:'Beijing',tokio:'Tokyo'};
+ return cities.map((c,i)=>[c[0],c[1],c[2],c[3],i]).filter(c=>normalize(c[0]).startsWith(q)||Object.entries(alias).some(([a,v])=>a.startsWith(q)&&v===c[0])).slice(0,5);
+}
 function station(id){
  const box=document.createElement('section'),key=k=>k+id;
  box.innerHTML=`<h3>${id?'B':p.mode==='movil2'?'A':tx("ubicacion")}</h3>
@@ -25,12 +32,9 @@ function station(id){
    const point=new DOMPoint(e.clientX,e.clientY).matrixTransform(map.getScreenCTM().inverse());
    choose('',+Math.min(90,Math.max(-90,90-point.y)).toFixed(4),+Math.min(180,Math.max(-180,point.x-180)).toFixed(4));
  };
- const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  input.oninput=()=>{
    p[key('place')]=input.value;matches.replaceChildren();schedule();
-   const q=normalize(input.value.trim());if(q.length<2)return;
-   const alias={londres:'London',nueva:'New York',berlin:'Berlin',lisboa:'Lisbon',pekin:'Beijing',tokio:'Tokyo'};
-   for(const [name,cc,lat,lon] of cities.filter(c=>normalize(c[0]).startsWith(q)||Object.entries(alias).some(([a,v])=>a.startsWith(q)&&v===c[0])).slice(0,5)){
+   for(const [name,cc,lat,lon] of findCities(input.value)){
      const b=document.createElement('button');b.textContent=name+' · '+cc;
      b.onclick=()=>choose(name.slice(0,24),lat,lon);matches.append(b);
    }
@@ -56,6 +60,7 @@ function readable(){
  return readShare=sun?seen/sun:1;
 }
 function warnings(){
+ if(onPedestal(p)){$('warnings').textContent=pedestalWarnings(p,s);return}
  const g=ringGeometry(p),out=[],extra=slotReach(p);
  const axial=sunlightEngraving(p).mouthZ+extra;
  if(axial>=(p.mode==='fijo'?p.w/2:g.halfBand))out.push(tx("la-apertura-alcanza-el-borde"));
@@ -72,7 +77,7 @@ function warnings(){
  if(blur>p.w*(p.mode==='movil2'?.1:.2))out.push(tx("la-mancha-del-sol-mide",[real(p,blur).toFixed(0)]));
  const share=playing?1:readable();
  if(share<.6)out.push(tx("con-estas-medidas-solo-se",[Math.round(100*share)]));
- if(p.cities==='arriba'&&s.outside!=='arriba'&&s.outside)out.push(tx("la-ciudad-no-cabe-arriba"));
+ if(p.town==='arriba'&&s.outside!=='arriba'&&s.outside)out.push(tx("la-ciudad-no-cabe-arriba"));
  if(s.missing.length)out.push(tx("sin-espacio-de-grabado-para",[[...new Set(s.missing)].join(', ')]));
  if(options.explode)out.unshift([...(p.mode==='movil2'?[tx("aro-a"),tx("collar-a"),g.separator?tx("aro-central"):'',tx("cuerpo"),tx("collar-b"),tx("aro-b"),tx("chaveta")]:[tx("cuerpo"),tx("collar-a"),tx("retenedor")]),pendant(p).top>g.outer?hooks[p.hook]:''].filter(Boolean).join('  ·  '));
  if(hasLegs(p)){

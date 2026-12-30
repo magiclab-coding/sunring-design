@@ -21,8 +21,7 @@
     if (options.view!==st.options.view || options.reset!==st.options.reset) {
       // De frente la cámara acompaña al anillo: no se le suma el giro que hace para dar la hora.
       st.frontal=options.view==='front';
-      st.yaw=options.view==='front'?0:.93;
-      st.pitch=options.view==='front'?0:.55;
+      [st.yaw,st.pitch]=options.view==='front'?onPedestal(p)?pedestalFront(p):[0,0]:[.93,.55];
       st.magnify=1;st.panX=st.panY=0;
     }
     if(options.dateFocus!==st.options.dateFocus){[st.yaw,st.pitch]=options.explode?[1.43,.12]:s.orbit;st.frontal=false}
@@ -44,13 +43,16 @@
     const W=canvas.clientWidth,H=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,2);
     if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr)}
     const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
-    const g=ringGeometry(p),bail=pendant(p),dual=p.mode==='movil2',mobile=p.mode!=='fijo',half=p.w/2;
+    const g=ringGeometry(p),bail=pendant(p),dual=p.mode==='movil2',mobile=p.mode!=='fijo'&&!onPedestal(p),half=p.w/2;
     const gap=mobile&&options.explode?(dual?ringSpread(p).gap:Math.max(p.d*.68,p.w*.85)):0;
     const out=dual&&gap?ringSpread(p):{middle:0,collarA:0,ringA:0,collarB:0,ringB:0,length:p.w,shift:0};
     const frame=ringView(p,gap,options.perspective),scale=H/solarFrame(W,H,frame.wide,frame.tall,1.07)*st.magnify*(options.zoom||1);
-    const orbit=st.yaw+(options.spinAngle||0)+(gap||st.frontal?0:(s.turn||0)*DEG);drawRose(p,s,orbit,st.pitch,!gap);
+    const stand=onPedestal(p),orbit=st.yaw+(options.spinAngle||0)+(gap||st.frontal?0:(s.turn||0)*DEG);drawRose(p,s,orbit,st.pitch,!gap&&!stand);
     const cy=Math.cos(orbit),sy=Math.sin(orbit),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch);
-    const eye=[cp*sy,sp,cp*cy],vx=[cy,0,-sy],vy=[-sp*sy,cp,-sp*cy];
+    // En el pedestal el anillo está inclinado: la cámara se pasa a sus ejes. Sin WebGL no se dibuja el soporte.
+    const yaw=(s.heading||0)*DEG,turned=([x,y,z])=>[x*Math.cos(yaw)-z*Math.sin(yaw),y,z*Math.cos(yaw)+x*Math.sin(yaw)]; // La base giratoria lleva el anillo consigo.
+    const tilted=v=>stand?toRing(p,turned(v)):v;
+    const eye=tilted([cp*sy,sp,cp*cy]),vx=tilted([cy,0,-sy]),vy=tilted([-sp*sy,cp,-sp*cy]);
     const lens=options.perspective?frame.distance:0,shiftZ=dual?-out.shift:1.5*gap;
     function proj(x,y,z){const q=[x,y,z+shiftZ],near=dot(q,eye),f=lens?scale*lens/(lens-near):scale;return [W/2+st.panX+f*dot(q,vx),H*.51+st.panY-f*dot(q,vy),near]}
     // En perspectiva una cara se ve si mira hacia la cámara desde donde está, no según su dirección.
@@ -92,7 +94,7 @@
         parts[parts.length-1].depth=pt(ro,a,z+shift)[2]+.16;
       }
     }
-    if(!mobile)sleeve(g.inner,g.outer,-half,half,0,p.metal,ext,0,[p.angle*DEG,0],true);
+    if(!mobile)sleeve(g.inner,g.outer,-half,half,0,p.metal,ext,0,stand?null:[p.angle*DEG,0],true);
     else{
       // El doble abre por los dos lados. El aro central sale hacia +Z, y la chaveta se enseña bajo el cuerpo.
       if(dual){
@@ -160,7 +162,7 @@
       ctx.beginPath();for(const [i,q] of [...cut,proj(...tip)].entries())i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);ctx.closePath();ctx.fillStyle='#39444a';ctx.fill();
     }
     if(options.rays&&s.valid&&!gap){
-      const a=pt(s.rg,s.angle*DEG,s.z),b=pt(g.inner,s.hit*DEG,s.targetZ);ctx.strokeStyle='#e7ae4c';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.fillStyle='#ffefb0';ctx.beginPath();ctx.arc(b[0],b[1],2.4,0,TAU);ctx.fill();
+      const a=pt(s.rg,(stand?90-s.hole:s.angle)*DEG,s.z),b=pt(g.inner,s.hit*DEG,s.targetZ);ctx.strokeStyle='#e7ae4c';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.fillStyle='#ffefb0';ctx.beginPath();ctx.arc(b[0],b[1],2.4,0,TAU);ctx.fill();
     }
   }
 })();

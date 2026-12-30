@@ -31,7 +31,7 @@ function engravedSheet(radius,width){
   }
   function label(value,x,y,size,rotation=90,options={}){
     const str=String(value);if(!str)return null;
-    const {dir=1,zone=[0,width],range=1.55,ornament=false}=options;
+    const {dir=1,zone=[0,width],range=1.55,ornament=false,fill='#121918'}=options;
     const escaped=str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     for(const factor of options.uniform?[1]:[1,.90,.80,.69,.58,.48]){
       const h=size*factor;
@@ -47,7 +47,7 @@ function engravedSheet(radius,width){
         const tr=`translate(${n(a)} ${n(b)}) rotate(${rotation})`;
         if(ornament){
           art.push(`<g data-flourish="true" transform="${tr} scale(${n(h)})" stroke-width=".08"><path d="M-1.42 .08Q-.86-.49-.4-.09Q-.17 .13 0 0Q.17-.13 .4 .09Q.86 .49 1.42-.08M-.99-.15Q-.69-.48-.50-.20Q-.68-.04-.99-.15M.99 .15Q.69 .48 .50 .20Q.68 .04 .99 .15"/><path d="M-.15 0L0-.17L.15 0L0 .17Z"/></g>`);
-        }else art.push(`<text transform="${tr}" y="${n(h*.33)}" text-anchor="middle" font-family="DejaVu Sans,Arial,sans-serif" font-size="${n(h)}" font-style="${str==='SunRing'?'italic':'normal'}" textLength="${n(len)}" lengthAdjust="spacingAndGlyphs" fill="#121918" stroke="none">${escaped}</text>`);
+        }else art.push(`<text transform="${tr}" y="${n(h*.33)}" text-anchor="middle" font-family="DejaVu Sans,Arial,sans-serif" font-size="${n(h)}" font-style="${str==='SunRing'?'italic':'normal'}" textLength="${n(len)}" lengthAdjust="spacingAndGlyphs" fill="${fill}" stroke="none">${escaped}</text>`);
         return {x:a,y:b,rx,ry};
       }
     }
@@ -230,9 +230,9 @@ function ringEngravings(p,calculate,angle){
     rule(stop);
   }
   const slots=[];
-  // Ciudad y coordenadas por fuera. p.cities: auto, arriba (entre el dibujo y el colgante), abajo o no.
+  // Ciudad y coordenadas por fuera. p.town: auto, arriba (entre el dibujo y el colgante), abajo o no.
   const inscription=face=>{const site=siteFor(p,face);return {face,side:face==='B'?-1:1,name:(site.place||'').trim().toLocaleUpperCase('es'),where:coord(site.lat,'N','S')+'  '+coord(site.lon,'E',gx('oeste'))}};
-  const bail=pendant(p),hanger=(hasNotches(p)?g.notch:hasLegs(p)?bail.shoe:bail.mark.length/2)+Math.abs(bail.shift)+.4;
+  const hanger=(hasNotches(p)?g.notch:hasLegs(p)?bail.shoe:bail.mark.length/2)+Math.abs(bail.shift)+.4;
   // Doble: cada ciudad en el aro de su lado, a lo largo, como en una sortija: a lo ancho, un nombre
   // de ocho letras no pasaría de 0,6 mm de alto. Las dos llevan la misma letra y están a la misma altura.
   function citiesOutside(){
@@ -265,7 +265,7 @@ function ringEngravings(p,calculate,angle){
     // Con coordenadas si su letra llega a 0,55 mm. Arriba, junto al calendario mientras se lea bien.
     const plans=(gap,least,make=plan)=>[make(gap,true),make(gap,false)].filter(q=>q.size>=least&&2*q.half<=gap.far+.01&&(!q.full||q.small>=.55&&q.size>=.7));
     const top=[...plans(above,.8,upright),...plans(above,.65),...plans(beyond,.65)],bottom=[...plans(below,.7),...plans(tight,.5),...plans(below,0),...plans(tight,0),...plans(anywhere,0),...plans({...anywhere,room:4},0)];
-    const tries=p.cities==='arriba'?[...top,...bottom]:p.cities==='abajo'?bottom:[...plans(below,.7),...top,...bottom];
+    const tries=p.town==='arriba'?[...top,...bottom]:p.town==='abajo'?bottom:[...plans(below,.7),...top,...bottom];
     const steps=q=>Array.from({length:Math.max(1,Math.ceil((q.gap.far-2*q.half)/.3)+1)},(_,k)=>k*.3);
     for(const q of tries)for(const t of steps(q))if(outer.attempt(()=>sites.forEach(write(q,t))))return q.gap===below||q.gap===tight?'abajo':q.gap===above||q.gap===beyond?'arriba':'libre';
     // Si los calendarios no dejan el mismo hueco a los dos lados, cada ciudad busca el suyo.
@@ -283,7 +283,7 @@ function ringEngravings(p,calculate,angle){
     });
     const above=()=>{const free=L-hanger-(sun+reach),f=fitted(free);return f&&write(sun+reach+(free+stack(...f))/2,f)&&'arriba'};
     const below=()=>{const f=fitted(sun-reach-L/4);return f&&write(sun-reach,f)&&'abajo'};
-    const place=p.cities==='arriba'?above()||below():below()||above();
+    const place=p.town==='arriba'?above()||below():below()||above();
     if(!place)outer.missing.push(q.name);
     return place||null;
   }
@@ -332,7 +332,7 @@ function ringEngravings(p,calculate,angle){
     calendarLabels[face+m]={...(label||{x,y}),edge,dir};
   }};
   if(![1,.93,.86,.79,.72].some(factor=>outer.attempt(()=>months(factor))))months(1);
-  const outside=p.cities==='no'?null:dual?citiesOutside():fixed?cityOutside():null;
+  const outside=p.town==='no'?null:dual?citiesOutside():fixed?cityOutside():null;
   const bandR=g.optical+g.bandWall;
   const bandSvg=faces.map(face=>{
     const sheet=engravedSheet(bandR,w);
@@ -344,6 +344,7 @@ function ringEngravings(p,calculate,angle){
 }
 
 function ringDatePreview(p,spot,pattern){
+  if(onPedestal(p))return pedestalPreview(p,spot,pattern);
   const fixed=p.mode==='fijo',g=ringGeometry(p),face=p.mode==='movil2'?p.face:'A';
   const {x,y,edge,dir,rx=1.5,ry=.7}=pattern.calendarLabels[fixed?p.month:face+p.month];
   const active=fixed?x:ringArc(sunringAngle(p,p.month,face),g.outer);

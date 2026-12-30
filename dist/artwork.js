@@ -1,5 +1,6 @@
 'use strict';
 const surfaces={interior:tx("interior"),exterior:tx("exterior"),collarA:tx("collar-a"),collarB:tx("collar-b")};
+const surfaceName=(p,k)=>k==='collarA'&&onPedestal(p)?tx("aro-deslizante"):surfaces[k];
 const dimensions=svg=>svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)/).slice(1).map(Number);
 // ratio: milímetros reales por cada milímetro del dibujo. Solo cuenta en un archivo que llega de fuera.
 function validatedSvg(source,base,key,ratio=1){
@@ -39,7 +40,7 @@ function validatedSvg(source,base,key,ratio=1){
 const edits={};
 function signature(p){return JSON.stringify([p.mode,p.w,p.d,p.t,p.angle,p.lat,p.lon,p.place,...(p.mode==='movil2'?[p.latB,p.lonB,p.placeB]:[]),p.hook,p.shape,p.ap,p.g,p.clearance,p.gnomon,
  // La gráfica interior cambia de sitio con el orden de los meses y con su ancho.
- sunringRows(p),
+ sunringRows(p),...(onPedestal(p)?[pedestalKey(p)]:[]),
  // Un dibujo guardado antes de los tres aros registraba los collares en otro sitio.
  ...(p.mode==='movil2'&&ringGeometry(p).separator?['tres-aros',...(ringGeometry(p).apart?['extremos']:ringGeometry(p).bothSides?[]:['un-lado'])]:p.mode==='movil2'&&ringGeometry(p).bothSides?['dos-lados']:[]),
  ...(p.mode==='movil2'&&p.collars==='medida'?[ringGeometry(p).separator]:[])])}
@@ -53,13 +54,13 @@ function edit(p,k){
 }
 function combine(p){
  const raw=solar(p),base={interior:raw.svg,exterior:raw.calendarSvg};
- if(p.mode!=='fijo')base.collarA=raw.bandSvg[0];
+ if(p.mode!=='fijo'&&raw.bandSvg.length)base.collarA=raw.bandSvg[0];
  if(p.mode==='movil2')base.collarB=raw.bandSvg[1];
  const art={},stale=[],external={};
  for(const k of Object.keys(base)){
    const a=edit(p,k);
    external[k]=a&&a.sig===signature(p)?a:null;
-   if(a&&!external[k])stale.push(surfaces[k]);
+   if(a&&!external[k])stale.push(surfaceName(p,k));
    art[k]=placed(p,k,base[k],external[k]);
  }
  const s={...raw,art,base,stale,external,svg:art.interior,calendarSvg:art.exterior,bandSvg:[art.collarA||raw.bandSvg[0],art.collarB].filter(Boolean)};
