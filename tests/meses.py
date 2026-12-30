@@ -11,7 +11,8 @@ CASE = """([mode,w,order,guides,lat])=>{
   const names=[...box.querySelectorAll('text')].map(e=>e.textContent).filter(t=>/^[A-Z]{3}$/.test(t));
   const ys=[...Array(365)].map((_,i)=>dayRay({...q,hour:12},i+1).targetZ),notch=ringGeometry(q).notch;
   const inNotch=(x,y)=>Math.min(x,length-x)<notch&&Math.min(y,w-y)<1.42*notch*Math.sqrt(1-(Math.min(x,length-x)/notch)**2);
-  return {missing:r.missing,rows,names,guides:lines.filter(l=>l.t===.032),
+  const texts=[...box.querySelectorAll('text')].map(e=>{const [x,y]=e.getAttribute('transform').match(/-?[\\d.]+/g).map(Number);return {t:e.textContent,x,y,h:+e.getAttribute('font-size')}}),hour=texts.filter(o=>/^\\d+$/.test(o.t));
+  return {moved:r.moved,texts,sizes:new Set(hour.map(o=>o.h)).size,missing:r.missing,rows,names,guides:lines.filter(l=>l.t===.032),
     cut:lines.filter(l=>inNotch(l.x,l.y)||inNotch(l.X,l.Y)).length,
     wild:lines.filter(l=>Math.min(l.x,l.X)<0||Math.max(l.x,l.X)>length).length,
     span:Math.max(...ys)-Math.min(...ys),falls:ys.every((z,i)=>!i||z<ys[i-1]),centre:Math.abs(r.x??0)}}"""
@@ -28,6 +29,16 @@ with sync_playwright() as pw:
             r = run(mode, w, order, "auto")
             print(mode, w, order, r["rows"], len(r["names"]))
             assert not r["missing"], (mode, w, order, r["missing"])
+            # Ninguna cifra se aparta de su sitio, todas miden lo mismo, y AM y PM van en línea.
+            assert not r["moved"] and r["sizes"] <= (2 if mode == "movil2" else 1), (mode, w, order, r["moved"], r["sizes"])
+            at = lambda t: [o["x"] for o in r["texts"] if o["t"] == t]
+            am, pm = at("AM"), at("PM")
+            assert len(am) == len(pm) == (2 if mode == "movil2" else 1)
+            assert all(abs(a-b) < .01 for a, b in zip(sorted(am), sorted(pm))), (mode, w, order, am, pm)
+            if mode == "fijo":
+                # La columna del horizonte: como mucho una abscisa a la derecha de la última cifra de arriba o de abajo.
+                far = max(o["x"] for o in r["texts"] if o["t"].isdigit())
+                assert len([o for o in r["texts"] if o["t"].isdigit() and abs(o["x"]-far) < .01]) >= 3, (w, order)
             # Ninguna línea da la vuelta por detrás ni entra en las muescas del colgante.
             assert r["wild"] == 0 and r["cut"] == 0, (mode, w, order, r["wild"], r["cut"])
             assert r["rows"]["straight"] == (order == "seguidos" or order == "auto" and r["rows"]["half"] >= 5.95)
@@ -50,6 +61,7 @@ with sync_playwright() as pw:
         for mode in ("fijo", "movil1", "movil2"):
             r = page.evaluate(CASE, [mode, 20, "auto", "auto", lat])
             assert r["wild"] == 0 and r["cut"] == 0 and r["guides"], (mode, lat)
+            if mode == "fijo": assert not r["moved"], (lat, r["moved"])
     # En el panel, los dos mandos cambian el grabado. Un proyecto antiguo se abre sin ellos.
     page.evaluate("changeMode('fijo',true);document.querySelector('#geometry').open=true")
     page.wait_for_function("p.mode==='fijo'&&!!document.querySelector('[data-key=order]')")

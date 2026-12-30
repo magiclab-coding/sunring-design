@@ -87,47 +87,95 @@ function ringEngravings(p,calculate,angle){
   }
   // Las líneas de las horas se cortan en los mecanizados.
   const holes=inner.boxes.slice(),free=(x,y)=>!holes.some(b=>x>b[0]&&x<b[2]&&y>b[1]&&y<b[3]);
+  const moved=[],wide=v=>Array.from(String(v)).reduce((sum,c)=>sum+(c==='1'?.5:.66),0);
   for(const [i,face] of faces.entries()){
-    const mid=(i+.5)*band,dir=face==='B'?-1:1,zone=[i*band,(i+1)*band];
+    const mid=(i+.5)*band,dir=face==='B'?-1:1,zone=[i*band,(i+1)*band],ends=[];
     let noon;
     for(let halfHour=8;halfHour<=24;halfHour++){
       const h=halfHour/2,whole=halfHour%2===0,valid=[];
       const start=straight?sunringDate(1,1):fixed?1:sunringDate(12,21),count=straight||fixed?144:90;
       const span=straight?sunringDate(12,31)-start:fixed?12:12+sunringDate(6,21)-start;
-      let prev=null;
+      let prev=null,path=[],run=0;
+      const trace=()=>{if(whole||run>=.6)for(const q of path)inner.line(...q);path=[];run=0};
       for(let j=0;j<=count;j++){
         const m=start+span*j/count,r=calculate(p,m,h,face);
-        if(!r.valid){prev=null;continue}
+        if(!r.valid){prev=null;trace();continue}
         const x=boreArc(r.hit,g.inner),y=w/2-r.targetZ;
-        if(!free(x,y)){prev=null;continue}
-        if(prev&&Math.abs(prev.x-x)<g.inner*.10&&Math.abs(prev.y-y)<w*.05)inner.line(prev.x,prev.y,x,y,whole?.12:.051);
+        if(!free(x,y)){prev=null;trace();continue}
+        if(prev&&Math.abs(prev.x-x)<g.inner*.10&&Math.abs(prev.y-y)<w*.05){path.push([prev.x,prev.y,x,y,whole?.12:.051]);run+=Math.hypot(prev.x-x,prev.y-y)}
         if(whole)marks.push({angle:r.hit,z:r.targetZ,hour:h,month:m,face});
         prev={x,y};valid.push(prev);
       }
+      // Una media hora que asoma menos de 0,6 mm sería una mota suelta.
+      trace();
       if(!whole||!valid.length)continue;
       valid.sort((a,b)=>a.y-b.y);
-      const size=digit;
-      if(h===12){
-        noon=valid.reduce((best,q)=>dir*q.x<dir*best.x?q:best);
-        // Con ida y vuelta en el fijo, el 12 va en el extremo de junio, como las demás horas. Si no, junto a su línea.
-        if(fixed&&!straight){
-          const side=noon===valid[0]||noon.y<mid?-1:1;
-          hours.unshift({value:12,x:noon.x-dir*size*.75,y:noon.y+side*size,size,dir,zone});
-        }else hours.unshift({value:12,x:noon.x-dir*size*1.14,y:straight&&fixed?noon.y:mid,size,dir,zone});
-      }else for(const [pt,side] of [[valid[0],-1],[valid[valid.length-1],1]]){
-        const value=side===-dir?h:24-h;
-        const y=pt.y+side*(String(value).length*.34+.32)*size;
-        hours.push({value,x:pt.x,y,size,dir,zone});
+      if(h===12)noon=valid.reduce((best,q)=>dir*q.x<dir*best.x?q:best);
+      if(h===12&&fixed&&(!straight||Math.abs(noon.y-mid)>sunringRows(p).half*.7))noon.side=noon===valid[0]||noon.y<mid?-1:1;
+      if(h!==12)ends.push(...[[valid[0],-1],[valid[valid.length-1],1]].map(([pt,side])=>({value:side===-dir?h:24-h,x:pt.x,y:pt.y,side,twin:h})));
+    }
+    // En el fijo, las curvas que mueren en el horizonte llevan su cifra al lado, en una sola columna.
+    const {half}=sunringRows(p),last=Math.max(...ends.map(q=>dir*q.x));
+    const column=fixed?ends.filter(q=>half-Math.abs(q.y-mid)>.03*w&&last-dir*q.x<digit*.5).sort((a,b)=>a.y-b.y):[];
+    // Al otro lado, las que se cortan junto al mediodía antes de llegar a la primera o la última fila.
+    const far=q=>half-Math.abs(q.y-mid)>digit*.8;
+    const cut=fixed?[...ends,...(noon?.side?[noon]:[])].filter(q=>!column.includes(q)&&far(q)):[],first=Math.min(...cut.map(q=>dir*q.x));
+    // Todas las cifras encogen a la vez hasta que la columna cabe sin mover ninguna.
+    let size=digit;
+    for(let k=1;k<column.length;k++)size=Math.min(size,(column[k].y-column[k-1].y-.4)/((wide(column[k].value)+wide(column[k-1].value))/2));
+    size=Math.max(size,digit*.75);
+    // Si alguna no cabe justo en su sitio, encogen todas un poco más.
+    // Las cifras de una fila arrancan del mismo borde aunque alguna curva acabe un poco antes.
+    const level=(y,side)=>{const edge=mid+side*half;return Math.abs(edge-y)<size*.8?edge:y};
+    const place=()=>{
+    const hours=[];
+    const row=[],put=(value,x,y,side=0)=>{const q={value,x,y,size,dir,zone};hours.push(q);if(side)row.push({q,side});return q},right=[],left=[];
+    if(noon){
+      // En el fijo, si el 12 acaba en un extremo va en la fila de las demás horas. Si no, junto a su línea.
+      if(cut.includes(noon))left.push(put(12,dir*(first-size*.56-.22),noon.y));
+      else if(noon.side)put(12,noon.x-dir*size*.75,level(noon.y,noon.side)+noon.side*size,noon.side);
+      else put(12,noon.x-dir*size*1.14,straight&&fixed?noon.y:mid);
+    }
+    for(const q of ends){
+      const pair=ends.find(o=>o!==q&&o.twin===q.twin),near=pair&&!column.includes(pair)&&Math.abs(pair.x-q.x)<size*.6;
+      if(column.includes(q))right.push(put(q.value,dir*(last+size*.56+.22),q.y));
+      else if(cut.includes(q))left.push(put(q.value,dir*(first-size*.56-.22),q.y));
+      // La mañana y la tarde de una misma curva quedan enfrentadas.
+      else put(q.value,near?(q.x+pair.x)/2:q.x,level(q.y,q.side)+q.side*(String(q.value).length*.34+.32)*size,q.side);
+    }
+    // Las cifras vecinas de una fila que se pisarían se separan lo mismo cada una, sin perder el orden.
+    for(const side of [-1,1]){
+      const near=row.filter(o=>o.side===side).map(o=>o.q).sort((a,b)=>a.x-b.x),gap=1.12*size+.26;
+      for(let turn=0;turn<200;turn++)for(let k=1;k<near.length;k++){
+        const lack=gap-(near[k].x-near[k-1].x);
+        if(lack>0&&Math.abs(near[k].y-near[k-1].y)<1.6*size){near[k].x+=lack/2;near[k-1].x-=lack/2}
       }
     }
+    // En las columnas, lo mismo a lo ancho del anillo.
+    for(const near of [right,left]){
+      near.sort((a,b)=>a.y-b.y);
+      for(let turn=0;turn<200;turn++)for(let k=1;k<near.length;k++){
+        const lack=(wide(near[k].value)+wide(near[k-1].value))/2*size+.26-(near[k].y-near[k-1].y);
+        if(lack>0){near[k].y+=lack/2;near[k-1].y-=lack/2}
+      }
+    }
+    return hours;
+    };
+    const full=size,draw=q=>inner.label(q.value,q.x,q.y,q.size,90*dir,{dir:-dir,zone,range:0,uniform:true});
+    let done=false;
+    for(let f=1;!done&&f>.6&&full*f>=Math.min(digit,.5);f-=.06){size=full*f;done=inner.attempt(()=>place().forEach(draw))}
+    if(!done){size=full;hours.push(...place())}
     const end=noon?noon.x:boreArc(face==='B'?290:250,g.inner);
-    legends.push({face,mid,dir,end,zone,noon:!!noon});
+    legends.push({face,mid,dir,end,zone,size,noon:!!noon});
   }
-  for(const a of hours)inner.label(a.value,a.x,a.y,a.size,90*a.dir,{dir:-a.dir,zone:a.zone,range:band*.2});
+  for(const a of hours){
+    const put=inner.label(a.value,a.x,a.y,a.size,90*a.dir,{dir:-a.dir,zone:a.zone,range:band*.2});
+    if(put&&Math.abs(put.x-a.x)>.01)moved.push([a.value,+(put.x-a.x).toFixed(2)]);
+  }
   const wanted=p.guides==='no'||p.guides==='solas'?[]:p.guides==='algunos'?[[3,6,9,12]]:
     straight?[[1,2,3,4,5,6,7,8,9,10,11,12],[1,3,5,7,9,11],[3,6,9,12]]:[[1,2,3,4,5,6,7,8,9,10,11,12]];
   const guides=[];
-  for(const {face,mid,dir,end,zone} of legends){
+  for(const {face,mid,dir,end,zone,size:figure} of legends){
     // Nombres de los meses al principio de su línea. Con ida y vuelta, en dos columnas: un semestre en cada una.
     const row=m=>w/2-calculate(p,m,12,face).targetZ,put={};
     const pitch=sunringRows(p).half*(straight?56/365:1/3),size=Math.max(.56,Math.min(.84,w*.064,(pitch-.24)/1.12));
@@ -143,11 +191,16 @@ function ringEngravings(p,calculate,angle){
       if(p.guides!=='no')guides.push({y,dir,from:label?dir*label.x+label.rx+.1:edge+.1,face});
     }
     const far=shown.length?Math.max(...shown.map(q=>dir*end-dir*q.x+q.rx)):1.9;
-    for(const side of [-1,1])inner.label(side===-dir?'AM':'PM',end-dir*1.28,fixed&&!straight?mid+side*(sunringRows(p).half+digit*.95):mid+side*band*.34,Math.min(.77,band*.075),90*dir,{dir:-dir,range:2,zone});
+    // AM y PM van siempre a la misma altura, y en línea con el 12 cuando está entre los dos.
+    const halves=(x,size)=>inner.attempt(()=>{for(const side of [-1,1])inner.label(side===-dir?'AM':'PM',x,fixed&&!straight?mid+side*(sunringRows(p).half+digit*.95):mid+side*band*.34,size,90*dir,{dir:-dir,range:0,uniform:true,zone})});
+    const spots=[1,.9,.8,.7,.6,.5].flatMap(f=>[...Array(25)].map((_,k)=>[end-dir*(1.14*figure+k*.1),f*Math.min(.77,band*.075)]));
+    // Sin sitio en línea, cada una donde quepa.
+    if(!spots.some(q=>halves(...q)))for(const side of [-1,1])inner.label(side===-dir?'AM':'PM',end-dir*1.28,mid+side*band*.34,Math.min(.77,band*.075),90*dir,{dir:-dir,range:4,zone});
     const site=siteFor(p,face),location=(site.place||'').toLocaleUpperCase('es'),sz=Math.min(1.4,band*.145);
     const clearWidth=fixed?w:(w-g.span)/2-.25;
     const legendY=fixed?mid:dual&&dir===1?clearWidth/2:w-clearWidth/2;
-    let offset=Math.max(fixed?4:dual?2:3.2,far+.95);
+    // Aire entre los nombres de los meses y la ciudad.
+    let offset=Math.max(fixed?4:dual?2:3.2,far+Math.min(sz,clearWidth*1.28/Math.max(1,location.length))*.56+(dual?.55:.8));
     for(const [label,limit] of [[location,sz],[coord(site.lat,'N','S'),sz*.80],[coord(site.lon,'E',gx('oeste')),sz*.68],['SunRing',sz*.95]]){
       const size=Math.min(limit,clearWidth*1.28/Math.max(1,label.length));
       inner.label(label,end-dir*offset,legendY,size,90*dir,{dir:-dir,range:dual?3:8,zone});
@@ -220,7 +273,7 @@ function ringEngravings(p,calculate,angle){
     return sheet.svg(tx("abanico-del-collar",[face]),'collar'+face);
   });
   return {marks,calendarLabels,innerBoxes:inner.boxes,outerBoxes:outer.boxes,
-    missing:[...inner.missing,...outer.missing],svg:inner.svg(tx("escala-horaria-interior"),'interior'),
+    moved,missing:[...inner.missing,...outer.missing],svg:inner.svg(tx("escala-horaria-interior"),'interior'),
     calendarSvg:outer.svg(fixed?tx("gnomon-fijo"):tx("calendario-exterior"),'exterior'),bandSvg};
 }
 
