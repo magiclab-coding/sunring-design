@@ -302,7 +302,7 @@ html body :is(#stage .toolbar,#tools3d,#lens) button{width:40px;min-width:40px;h
 html body :is(#stage .toolbar,#tools3d,#lens) button svg{color:inherit}
 html body :is(#stage .toolbar,#tools3d,#lens) button[aria-pressed=true]{background:#edc489!important;color:#221e15!important}
 /* Vistas y acciones: columna de iconos en el borde izquierdo del visor, frente a los mandos de la cámara. */
-html[data-theme] body .dock{position:absolute;z-index:4;left:10px;top:50%;transform:translateY(-50%);box-sizing:border-box;display:flex;flex-direction:column;flex-wrap:nowrap;gap:2px;width:auto;max-height:calc(100% - 16px);margin:0;padding:4px;overflow:hidden auto;scrollbar-width:none;border:1px solid var(--line);border-radius:13px;background:color-mix(in srgb,var(--panel) 94%,transparent)}
+html[data-theme] body .dock{position:absolute;z-index:4;left:10px;top:calc(50% + 15px);transform:translateY(-50%);box-sizing:border-box;display:flex;flex-direction:column;flex-wrap:nowrap;gap:2px;width:auto;max-height:calc(100% - 42px);margin:0;padding:4px;overflow:hidden auto;scrollbar-width:none;border:1px solid var(--line);border-radius:13px;background:color-mix(in srgb,var(--panel) 94%,transparent)}
 html[data-theme] body .dock[hidden],html[data-theme] body .dock button[hidden]{display:none}
 html[data-theme] body .dock button{box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;gap:0;width:36px;min-width:36px;height:36px;min-height:36px;margin:0;padding:0;border:0!important;border-radius:9px;background:transparent!important;color:var(--ink)!important;font-size:0;box-shadow:none!important}
 html[data-theme] body .dock button:hover{background:var(--paper)!important}
@@ -311,6 +311,19 @@ html[data-theme] body .dock button:not(:focus-visible){outline:0!important}
 html body .dock button::before{content:"";flex:none;width:21px;height:21px;background:currentColor;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
 .dockTip{position:absolute;z-index:5;left:62px;transform:translateY(-50%);padding:6px 10px;border-radius:8px;background:#0d1a1ef2;color:#fff4db;font:500 13px/1.2 system-ui;white-space:nowrap;pointer-events:none}
 .dockTip[hidden]{display:none}
+/* Datos del visor: arriba a la izquierda lo que cambia; el resto, en una ficha que abre la (i). */
+.corner{position:absolute;z-index:3;top:10px;left:10px;box-sizing:border-box;max-width:calc(100% - 72px);margin:0;padding:4px 10px;border-radius:9px;background:#0d1a1e8c;color:#f2eadd;font:400 13px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none}
+.corner::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:#ecbc62;box-shadow:0 0 12px #ecbc62}
+.corner[hidden],.cornerPanel[hidden]{display:none}
+html[data-theme] body .cornerInfo{position:absolute;z-index:6;top:10px;right:20px;box-sizing:border-box;display:block;width:28px;min-width:28px;height:27px;min-height:27px;margin:0;padding:0;border:0!important;border-radius:9px;background:#0d1a1e8c!important;color:#f2eadd!important;font:400 14px/27px system-ui,sans-serif;text-align:center;box-shadow:none!important}
+/* La letra es pequeña, pero se pulsa en 44 px. */
+.cornerInfo::after{content:"";position:absolute;inset:-9px -8px}
+html[data-theme] body .cornerInfo:is(:hover,[aria-expanded=true]){background:#0d1a1ed0!important}
+.cornerPanel{position:absolute;z-index:5;top:10px;right:62px;box-sizing:border-box;width:222px;max-height:calc(100% - 20px);overflow:hidden auto;scrollbar-width:thin;padding:7px 12px 9px;border-radius:9px;background:#0d1a1eb8;backdrop-filter:blur(5px);color:#f2eadd;font:400 13px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:left}
+.cornerPanel.cornerPanel b{display:block;margin:7px 0 1px;color:inherit;font-weight:400;opacity:.62}.cornerPanel.cornerPanel b:first-child{margin-top:0}
+.cornerPanel p{display:flex;justify-content:space-between;gap:12px;margin:0;padding:1px 0;font:inherit;color:inherit}
+.cornerPanel p span+span{text-align:right}
+@media(max-width:480px){.corner{top:6px;left:6px;max-width:calc(100% - 58px);padding:3px 8px;font-size:11px}html[data-theme] body .cornerInfo{top:6px;right:10px;width:26px;min-width:26px;height:22px;min-height:22px;font-size:12px;line-height:22px}.cornerPanel{top:34px;right:48px;width:190px;max-height:calc(100% - 40px);padding:5px 9px 6px;font-size:11px}.cornerPanel.cornerPanel b{margin-top:4px}}
 @media(max-width:480px){html[data-theme] body .dock{left:6px;padding:3px}.dockTip{left:54px}}
 /* Visor con las esquinas redondeadas en todos los talleres. En modo museo ocupa la pantalla entera. */
 html body:not(.museum) :is(#viewport,#stage .view),html body .visual #stage{margin:0;border-radius:12px;overflow:hidden}
@@ -397,6 +410,39 @@ SunIdentity.dock=function(bar,box){
  }
  box.append(bar,tip);separate(box);
 };
+// Datos del visor, iguales en los cinco talleres. Devuelve una función:
+// {state:[textos], reading:[[nombre,valor]], setup:[[nombre,valor]]}. La ficha recuerda si estaba abierta.
+SunIdentity.corners=function(box){
+ const make=(tag,name)=>{const e=document.createElement(tag);e.className=name;return e},key='solar.viewer.info';
+ const state=make('p','corner cornerState'),button=make('button','cornerInfo'),panel=make('div','cornerPanel');
+ button.type='button';button.setAttribute('aria-label','Datos del instrumento');button.title='Datos del instrumento';
+ button.textContent='i';
+ panel.setAttribute('role','region');panel.setAttribute('aria-label','Datos del instrumento');
+ box.append(state,button,panel);
+ const open=(on,save=true)=>{panel.hidden=!on;button.setAttribute('aria-expanded',on);if(save)try{localStorage.setItem(key,on?'1':'')}catch{}};
+ let start='';try{start=localStorage.getItem(key)}catch{}
+ // En un móvil la ficha tapa medio reloj: allí empieza cerrada.
+ open(!!start&&innerWidth>700,false);
+ button.onclick=()=>open(panel.hidden);
+ // Que arrastrar o usar la rueda sobre la ficha no mueva el reloj.
+ for(const type of ['pointerdown','wheel','touchstart','dblclick'])for(const e of [button,panel])e.addEventListener(type,v=>v.stopPropagation(),{passive:true});
+ box.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.stopPropagation();open(false);button.focus()}});
+ let last;
+ return d=>{
+  const text=d.state.filter(Boolean).join(' · ');if(state.textContent!==text)state.textContent=text;
+  const groups=[['Lectura',d.reading],['Diseño',d.setup]].map(([t,l])=>[t,(l||[]).filter(Boolean)]).filter(g=>g[1].length);
+  const now=JSON.stringify(groups);if(now===last)return;last=now;
+  panel.replaceChildren(...groups.flatMap(([title,list])=>{
+   const head=make('b','');head.textContent=title;
+   return [head,...list.map(row=>{const p=make('p','');p.append(...row.map(t=>{const e=make('span','');e.textContent=t;return e}));return p})];
+  }));
+ };
+};
+// Cifra con coma, sin decimales inútiles. La precisión baja a segundos cuando no llega al minuto.
+SunIdentity.figure=(n,d=1)=>String(+(+n).toFixed(d)).replace('.',',').replace('-','−');
+SunIdentity.margin=m=>m===null||!Number.isFinite(m)?'sin luz':m<.95?'±'+Math.round(m*60)+' s':'±'+SunIdentity.figure(m,m<10?1:0)+' min';
+SunIdentity.latitude=v=>SunIdentity.figure(Math.abs(v))+'° '+(v<0?'S':'N');
+SunIdentity.day=(day,month)=>+day+' '+'ENE FEB MAR ABR MAY JUN JUL AGO SEP OCT NOV DIC'.split(' ')[month-1];
 const glyph=k=>'<svg aria-hidden="true" viewBox="0 0 60 44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+modes[k][1]+'"/></svg>';
 SunIdentity.glyph=glyph;SunIdentity.about=k=>modes[k]?.[0]||'';
 // Ayuda: {title, art, lead, rows:[[control, texto]], link:[texto, dirección]}.
