@@ -315,15 +315,15 @@ html body .dock button::before{content:"";flex:none;width:21px;height:21px;backg
 .corner{position:absolute;z-index:3;top:10px;left:10px;box-sizing:border-box;max-width:calc(100% - 72px);margin:0;padding:4px 10px;border-radius:9px;background:#0d1a1e8c;color:#f2eadd;font:400 13px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none}
 .corner::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:#ecbc62;box-shadow:0 0 12px #ecbc62}
 .corner[hidden],.cornerPanel[hidden]{display:none}
-html[data-theme] body .cornerInfo{position:absolute;z-index:6;top:10px;right:14px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:40px;min-width:40px;height:40px;min-height:40px;margin:0;padding:0;border:1px solid var(--line)!important;border-radius:50%;background:var(--panel)!important;color:var(--ink)!important;box-shadow:none}
-html[data-theme] body .cornerInfo svg{width:20px;height:20px;color:inherit!important}
-html[data-theme] body .cornerInfo[aria-expanded=true]{background:#edc489!important;color:#221e15!important}
-.cornerPanel{position:absolute;z-index:5;top:10px;right:62px;box-sizing:border-box;width:236px;max-height:calc(100% - 20px);overflow:hidden auto;scrollbar-width:thin;padding:10px 14px 12px;border:1px solid var(--line);border-radius:13px;background:color-mix(in srgb,var(--panel) 96%,transparent);color:var(--ink);font:400 13px/1.35 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:left;box-shadow:0 10px 30px #0004}
-.cornerPanel.cornerPanel b{display:block;color:inherit;margin:10px 0 3px;font-size:12px;font-weight:650;opacity:.72}.cornerPanel.cornerPanel b:first-child{margin-top:0}
-.cornerPanel p{display:flex;justify-content:space-between;gap:12px;margin:0;padding:3px 0;font:inherit;color:inherit}
-.cornerPanel p+p{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
-.cornerPanel p span+span{font-weight:600;text-align:right}
-@media(max-width:480px){.corner{top:6px;left:6px;max-width:calc(100% - 58px);padding:3px 8px;font-size:11px}html[data-theme] body .cornerInfo{top:6px;right:6px;width:36px;min-width:36px;height:36px;min-height:36px}.cornerPanel{top:34px;right:48px;width:204px;max-height:calc(100% - 40px);padding:7px 11px 8px;font-size:12px;line-height:1.25}.cornerPanel p{padding:2px 0}.cornerPanel.cornerPanel b{margin:6px 0 1px;font-size:11px}}
+html[data-theme] body .cornerInfo{position:absolute;z-index:6;top:10px;right:20px;box-sizing:border-box;display:block;width:28px;min-width:28px;height:27px;min-height:27px;margin:0;padding:0;border:0!important;border-radius:9px;background:#0d1a1e8c!important;color:#f2eadd!important;font:400 14px/27px system-ui,sans-serif;text-align:center;box-shadow:none!important}
+/* La letra es pequeña, pero se pulsa en 44 px. */
+.cornerInfo::after{content:"";position:absolute;inset:-9px -8px}
+html[data-theme] body .cornerInfo:is(:hover,[aria-expanded=true]){background:#0d1a1ed0!important}
+.cornerPanel{position:absolute;z-index:5;top:10px;right:62px;box-sizing:border-box;width:222px;max-height:calc(100% - 20px);overflow:hidden auto;scrollbar-width:thin;padding:7px 12px 9px;border-radius:9px;background:#0d1a1eb8;backdrop-filter:blur(5px);color:#f2eadd;font:400 13px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:left}
+.cornerPanel.cornerPanel b{display:block;margin:7px 0 1px;color:inherit;font-weight:400;opacity:.62}.cornerPanel.cornerPanel b:first-child{margin-top:0}
+.cornerPanel p{display:flex;justify-content:space-between;gap:12px;margin:0;padding:1px 0;font:inherit;color:inherit}
+.cornerPanel p span+span{text-align:right}
+@media(max-width:480px){.corner{top:6px;left:6px;max-width:calc(100% - 58px);padding:3px 8px;font-size:11px}html[data-theme] body .cornerInfo{top:6px;right:10px;width:26px;min-width:26px;height:22px;min-height:22px;font-size:12px;line-height:22px}.cornerPanel{top:34px;right:48px;width:190px;max-height:calc(100% - 40px);padding:5px 9px 6px;font-size:11px}.cornerPanel.cornerPanel b{margin-top:4px}}
 @media(max-width:480px){html[data-theme] body .dock{left:6px;padding:3px}.dockTip{left:54px}}
 /* Visor con las esquinas redondeadas en todos los talleres. En modo museo ocupa la pantalla entera. */
 html body:not(.museum) :is(#viewport,#stage .view),html body .visual #stage{margin:0;border-radius:12px;overflow:hidden}
@@ -416,7 +416,7 @@ SunIdentity.corners=function(box){
  const make=(tag,name)=>{const e=document.createElement(tag);e.className=name;return e},key='solar.viewer.info';
  const state=make('p','corner cornerState'),button=make('button','cornerInfo'),panel=make('div','cornerPanel');
  button.type='button';button.setAttribute('aria-label','Datos del instrumento');button.title='Datos del instrumento';
- button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 11v7"/><path d="M12 6.2v.1" stroke-width="3"/></svg>';
+ button.textContent='i';
  panel.setAttribute('role','region');panel.setAttribute('aria-label','Datos del instrumento');
  box.append(state,button,panel);
  const open=(on,save=true)=>{panel.hidden=!on;button.setAttribute('aria-expanded',on);if(save)try{localStorage.setItem(key,on?'1':'')}catch{}};
