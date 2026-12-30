@@ -55,6 +55,7 @@ SunText.add(
  "se-calcula-para-la-latitud": "Calculated for the latitude of the place. On the double model, for city A.",
  "mapa-y-ciudades-de-geonames": "Map and cities from GeoNames and Natural Earth. After selecting a point, enter its elevation. The latitude determines the curves. The longitude is used to convert to UTC. The elevation is recorded as site data; the calculation uses a geometric horizon.",
  "impacto-a": "Light spot at {0}°",
+ "altura-del-sol-grados": "Altitude {0}°",
  "giro-grados": "Turn {0}°",
  "sin-lectura-util": "No usable reading",
  "altura-solar-utc": "Solar altitude {0}°  ·  {1}  ·  {2}:{3} UTC",
