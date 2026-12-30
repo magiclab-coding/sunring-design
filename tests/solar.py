@@ -6,7 +6,7 @@ from modo import choose_mode
 base = Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),args=['--enable-unsafe-swiftshader'])
-    page=browser.new_page(viewport=dict(width=1220,height=860))
+    page=browser.new_page(locale="es-ES",viewport=dict(width=1220,height=860))
     errors=[]
     page.on('pageerror',lambda e: errors.append(str(e)))
     page.on('console',lambda msg: print(msg.text[:500]) if msg.type=='error' else None)
@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     page.click('[data-tab=pattern]')
     page.evaluate('scrollTo(0,0)')
     snap('plano')
-    assert page.evaluate("!s.missing.length && ringMonthNames.every(m=>s.svg.includes('>'+m+'<'))")
+    assert page.evaluate("!s.missing.length && ringMonthNames().every(m=>s.svg.includes('>'+m+'<'))")
     assert page.evaluate("""() => {
       const t={...defaults,lat:23,d:23,t:1.5,hour:12};
       return !dayRay(t,172).valid && dayRay({...t,lat:41.6488},172).valid;

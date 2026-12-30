@@ -4,9 +4,9 @@
 let laserReady;
 const laserTool=()=>laserReady??=new Promise((ok,no)=>{
  const e=document.createElement('script');
- e.src='laser.js?v=0320';
+ e.src='laser.js?v=0330';
  e.onload=()=>ok(globalThis.sunLaserZip);
- e.onerror=()=>{laserReady=null;no(Error('Archivos para láser no disponibles'))};
+ e.onerror=()=>{laserReady=null;no(Error(tx("archivos-para-laser-no-disponibles")))};
  document.head.append(e);
 });
 // Un SVG importado puede traer los estilos en «style». El convertidor lee atributos.
@@ -31,7 +31,7 @@ function laserBands(p,key){
 function laserSheets(p,s){
  return Object.keys(s.art).map(key=>{
    const svg=s.art[key],[w,h]=dimensions(svg),{radius,collar}=mount(p,key),bands=laserBands(p,key);
-   const [top,end]=[bands[0][0],bands.at(-1)[1]],tall=roundMM(end-top),size='Ø '+real(p,2*radius).toFixed(2).replace('.',',')+' mm';
+   const [top,end]=[bands[0][0],bands.at(-1)[1]],tall=roundMM(end-top),size='Ø '+SunLang.number(real(p,2*radius).toFixed(2))+' mm';
    const edges=bands.map(([a,b])=>`<rect y="${a}" width="${w}" height="${b-a}"/>`).join('');
    // El cierre repite los trazos que lo cruzan: se recorta para no grabarlos dos veces.
    // Un anillo grande se amplía aquí a su medida: el convertidor toma el viewBox como milímetros.
@@ -41,9 +41,9 @@ function laserSheets(p,s){
      `<clipPath id="lamina"><rect y="${top}" width="${w}" height="${tall}"/></clipPath><g clip-path="url(#lamina)">`+
      `<g fill="none" stroke="#0000ff" stroke-width=".05" data-capa="referencia">${edges}${tooling(p,key,w,h).holes}</g>`+
      insideSvg(plainStyles(svg))+'</g>'+(grow?'</g>':'')+'</svg>';
-   const note=key==='interior'?'Cara interior de '+size+', vista desde dentro. Necesita un láser que alcance el interior del anillo.':
-     collar?'Exterior del collar, de '+size+'. Sirve con eje rotatorio. El agujero sale donde queda en la fecha elegida: haz coincidir con él el del collar.':
-     'Exterior de un cilindro de '+size+'. Sirve con eje rotatorio, con el giro en horizontal.'+(bands.length>1?' Graba los aros montados, o por separado con el borde azul de cada uno.':'');
-   return {name:key==='collarA'?'collar-a':key==='collarB'?'collar-b':key,title:surfaces[key],note:note+' El inicio, a la izquierda, es el eje del enganche.',sources:sheet};
+   const note=key==='interior'?tx("cara-interior-de-vista-desde",[size]):
+     collar?tx("exterior-del-collar-de-sirve",[size]):
+     tx("exterior-de-un-cilindro-de",[size,bands.length>1?` ${tx("graba-los-aros-montados-o")}`:'']);
+   return {name:key==='collarA'?'collar-a':key==='collarB'?'collar-b':key,title:surfaces[key],note:tx("el-inicio-a-la-izquierda",[note]),sources:sheet};
  });
 }

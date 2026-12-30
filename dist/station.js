@@ -1,14 +1,14 @@
 'use strict';
 function station(id){
  const box=document.createElement('section'),key=k=>k+id;
- box.innerHTML=`<h3>${id?'B':p.mode==='movil2'?'A':'Ubicación'}</h3>
- <label>Localidad<input id="place${id}" type="search" autocomplete="off" placeholder="Buscar ciudad" maxlength="24"></label>
+ box.innerHTML=`<h3>${id?'B':p.mode==='movil2'?'A':tx("ubicacion")}</h3>
+ <label>${tx("localidad")}<input id="place${id}" type="search" autocomplete="off" placeholder="${tx("buscar-ciudad")}" maxlength="24"></label>
  <div class="matches"></div>
- <svg class="world" viewBox="0 0 360 180" aria-label="Seleccionar coordenadas en el mapa">
+ <svg class="world" viewBox="0 0 360 180" aria-label="${tx("seleccionar-coordenadas-en-el-mapa")}">
  <path fill="#557575" fill-rule="evenodd" d="${coast}"/>
  <path stroke="#b2d8d5" opacity=".32" d="M0 90H360M180 0V180"/>
  <circle r="4" fill="#ffbf64" stroke="#151b1e" stroke-width="2"/></svg>
- <div class="fields">${num(key('lat'),'Latitud (° N)',-90,90,.0001)+num(key('lon'),'Longitud (° E)',-180,180,.0001)+num(key('elev'),'Altitud (m)',-430,6000,1)}</div>`;
+ <div class="fields">${num(key('lat'),tx("latitud-n"),-90,90,.0001)+num(key('lon'),tx("longitud-e"),-180,180,.0001)+num(key('elev'),tx("altitud-m"),-430,6000,1)}</div>`;
  const input=box.querySelector('input'),map=box.querySelector('svg'),matches=box.querySelector('.matches');
  function pin(){
    map.querySelector('circle').setAttribute('transform',`translate(${180+p[key('lon')]} ${90-p[key('lat')]})`);
@@ -42,7 +42,7 @@ function station(id){
 let trackKey,track;
 function syncYear(){
  const year=$('annual'),yaw=$('vertical');if(!year)return;
- year.value=dayNumber(p);year.previousElementSibling.value=p.day+' '+ringMonthNames[p.month-1];
+ year.value=dayNumber(p);year.previousElementSibling.value=p.day+' '+tx("meses-cortos").split(' ')[p.month-1];
  const sig=JSON.stringify([signature(p),p.face,p.hour,p.trimA,p.trimB]);
  if(trackKey!==sig&&!playing){
    trackKey=sig;track=Array.from({length:365},(_,i)=>({...dayRay(p,i+1),n:i+1})).filter(r=>r.valid);
@@ -76,24 +76,24 @@ function readable(){
 function warnings(){
  const g=ringGeometry(p),out=[],extra=slotReach(p);
  const axial=sunlightEngraving(p).mouthZ+extra;
- if(axial>=(p.mode==='fijo'?p.w/2:g.halfBand))out.push('La apertura alcanza el borde de la pieza.');
+ if(axial>=(p.mode==='fijo'?p.w/2:g.halfBand))out.push(tx("la-apertura-alcanza-el-borde"));
  for(const face of p.mode==='movil2'?['A','B']:['A']){
    const lat=Math.abs(siteFor(p,face).lat),win=sunringWindow(p,face);
-   if(lat>=66.56)out.push(face+' · Hay fechas sin salida o puesta del Sol.');
-   if(lat<=23.44||win.jump>3)out.push(face+' · Posible inversión o salto de las curvas. Comprueba los solsticios y el paso por el cenit.');
+   if(lat>=66.56)out.push(tx("hay-fechas-sin-salida-o",[face]));
+   if(lat<=23.44||win.jump>3)out.push(tx("posible-inversion-o-salto-de",[face]));
    if(p.mode!=='fijo'&&Math.abs(90-win.center)<=win.half&&p.hook==='muescas'&&g.center+g.windowHalf+1.42*g.notch>=p.w/2)
-     out.push(face+' · El vaciado intersecta las muescas.');
+     out.push(tx("el-vaciado-intersecta-las-muescas",[face]));
  }
- if(p.mode==='movil2'&&2*axial>=2*g.center)out.push('Se solapan las aperturas axiales de los dos collares.');
+ if(p.mode==='movil2'&&2*axial>=2*g.center)out.push(tx("se-solapan-las-aperturas-axiales"));
  // El disco del Sol mide medio grado: su mancha crece con el diámetro, no con el ancho.
  const blur=.0093*(g.inner+g.outer);
- if(blur>p.w*(p.mode==='movil2'?.1:.2))out.push('La mancha del Sol mide unos '+real(p,blur).toFixed(0)+' mm a este diámetro. Conviene un anillo más ancho.');
+ if(blur>p.w*(p.mode==='movil2'?.1:.2))out.push(tx("la-mancha-del-sol-mide",[real(p,blur).toFixed(0)]));
  const share=playing?1:readable();
- if(share<.6)out.push('Con estas medidas solo se lee el '+Math.round(100*share)+' % de las horas de sol del año. Ayuda una pared más fina o un anillo menos ancho.');
- if(s.missing.length)out.push('Sin espacio de grabado para '+[...new Set(s.missing)].join(', ')+'.');
- if(options.explode)out.unshift([...(p.mode==='movil2'?['Aro A','Collar A',g.separator?'Aro central':'','Cuerpo','Collar B','Aro B','Chaveta']:['Cuerpo','Collar A','Retenedor']),p.hook==='muescas'?'':'Asa superior'].filter(Boolean).join('  ·  '));
+ if(share<.6)out.push(tx("con-estas-medidas-solo-se",[Math.round(100*share)]));
+ if(s.missing.length)out.push(tx("sin-espacio-de-grabado-para",[[...new Set(s.missing)].join(', ')]));
+ if(options.explode)out.unshift([...(p.mode==='movil2'?[tx("aro-a"),tx("collar-a"),g.separator?tx("aro-central"):'',tx("cuerpo"),tx("collar-b"),tx("aro-b"),tx("chaveta")]:[tx("cuerpo"),tx("collar-a"),tx("retenedor")]),p.hook==='muescas'?'':tx("asa-superior")].filter(Boolean).join('  ·  '));
  if(p.hook!=='muescas'){
-   const a=suspension(p);out.push('Dos asientos Ø '+real(p,2*a.pocket).toFixed(2)+' × '+real(p,a.depth).toFixed(2)+' mm. Verifica el ajuste antes de soldar.');
+   const a=suspension(p);out.push(tx("dos-asientos-mm-verifica-el",[real(p,2*a.pocket).toFixed(2),real(p,a.depth).toFixed(2)]));
  }
  $('warnings').textContent=out.join(' ');
 }

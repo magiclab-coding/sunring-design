@@ -2,20 +2,20 @@
 (function () {
   "use strict";
   const number = value => {
-    if (!Number.isFinite(Number(value))) throw new Error("Parámetro CAD no finito.");
+    if (!Number.isFinite(Number(value))) throw new Error(tx("parametro-cad-no-finito"));
     return Number(Number(value).toFixed(7));
   };
   const literal = value => JSON.stringify(String(value));
   window.cad = function cad(p) {
     const geo=ringGeometry(p),A=sunringWindow(p),B=sunringWindow(p,'B'),hook=suspension(p);
     const months=Array.from({length:12},(_,i)=>number(window.sunringAngle(p,i+1,"A")));
-    return `// SunRing · modelo óptico y mecánico · unidades: milímetros
-// OpenSCAD: elegir pieza, renderizar (F6) y exportar STL.
-// Eje Z axial, +Y arriba. Ángulo desde +X en sentido antihorario.
-// Diámetro exterior acabado. La cadena apoya en las muescas de los cantos.
-// El SVG del proyecto se graba en la pared interior antes del montaje final.
-// Un anillo grande se dibuja reducido y se amplía al final: cada cota de este archivo se multiplica por escala.
-escala = ${number(p.scale||1)}; // conjunto acabado: Ø ${number(real(p,p.d))} × ${number(real(p,p.w))} mm, pared ${number(real(p,p.t))} mm
+    return `// ${tx("cad-01")}
+// ${tx("cad-02")}
+// ${tx("cad-03")}
+// ${tx("cad-04")}
+// ${tx("cad-05")}
+// ${tx("cad-06")}
+escala = ${number(p.scale||1)}; // ${tx("cad-conjunto",[number(real(p,p.d)),number(real(p,p.w)),number(real(p,p.t))])}
 d = ${number(p.d)};
 w = ${number(p.w)};
 t = ${number(p.t)};
@@ -23,19 +23,19 @@ enganche = ${literal(p.hook)}; // [muescas,redondo,oval,triangular]
 modo = ${literal(p.mode)}; // [fijo,movil1,movil2]
 forma = ${literal(p.shape)}; // [circular,ranura,cuadrado]
 diafragma = ${literal(p.gnomon)}; // [plano,cónico]
-apertura = ${number(p.ap)}; // ancho tangencial
-g = ${number(p.g)}; // espesor radial del diafragma
+apertura = ${number(p.ap)}; // ${tx("cad-07")}
+g = ${number(p.g)}; // ${tx("cad-08")}
 angulo = ${number(p.angle)};
 recorrido = ${number(p.offset)};
-// Posiciones para el día ${number(p.day||15)} de cada mes, limitado al último día del mes.
+// ${tx("cad-posiciones",[number(p.day||15)])}
 posiciones = ${JSON.stringify(months)};
 posiciones_B = ${JSON.stringify(months.map((_,i)=>number(sunringAngle(p,i+1,"B"))))};
 mes = ${number(p.month)}; // [1:12]
-collares = ${literal(['juntos','medida'].includes(p.collars)?p.collars:'separados')}; // [separados,medida,juntos] tres aros iguales, aro central a medida o sin él
-central = ${number(p.middle||3.8)}; // ancho del aro central con collares="medida"
-meses = ${literal(geo.bothSides?'dos':'uno')}; // [dos,uno] lados del collar con meses
+collares = ${literal(['juntos','medida'].includes(p.collars)?p.collars:'separados')}; // [separados,medida,juntos] ${tx("cad-09")}
+central = ${number(p.middle||3.8)}; // ${tx("cad-10")}
+meses = ${literal(geo.bothSides?'dos':'uno')}; // [dos,uno] ${tx("cad-11")}
 pieza = "montaje"; // [montaje,cuerpo,collar_A,collar_B,anillo_central,retenedor,retenedor_A,retenedor_B,chaveta,colgante]
-// Holguras radiales (por lado) y axiales, adaptables al proceso.
+// ${tx("cad-12")}
 juego_radial = ${number(geo.gap)};
 juego_axial = ${number(geo.axialGap)};
 juego_encolado = 0.06/sqrt(escala);
@@ -49,31 +49,31 @@ Rg = movil ? R-0.04-min(g,0.42*t) : Ri;
 Rc = Rg-juego_radial;
 Rlip = R;
 anillo = movil ? min(g,0.42*t) : g;
-// Cada collar del doble mide lo que pide su agujero. El resto son tres aros iguales, desde 3,8 mm cada uno.
+// ${tx("cad-13")}
 boca=apertura/2+(diafragma=="plano" ? 0 : anillo*tan(60));
 alargo=forma=="ranura" ? 0.7*apertura : 0;
 justo=2*(boca+alargo+0.225+juego_axial);
 acero=(w-2*justo)/3;
-minimo=2/escala; // del aro central a medida
-tope=w-2*justo-6; // deja 3 mm a cada aro extremo
-separador=!doble || collares=="juntos" ? 0 : // aro central, desmontable
+minimo=2/escala;
+tope=w-2*justo-6; // ${tx("cad-14")}
+separador=!doble || collares=="juntos" ? 0 : // ${tx("cad-15")}
   collares=="medida" ? (tope>=minimo ? max(minimo,min(tope,central)) : 0) : acero>=3.8 ? acero : 0;
 zona=doble ? (separador>0 ? justo : w*0.20) : w*0.32;
 span=doble ? 2*zona+separador : zona;
 labio=(w-span)/2;
-asiento=doble ? Rc : Rc-min(0.28,(Rc-Ri)*0.38); // en el doble, los tres aros tienen el mismo grosor
+asiento=doble ? Rc : Rc-min(0.28,(Rc-Ri)*0.38); // ${tx("cad-16")}
 ancho_col=zona-2*juego_axial;
-// Achata el avellanado a lo ancho si no cabe en el collar. Deja 0,12 mm de borde.
+// ${tx("cad-17")}
 achatado=movil && boca>apertura/2 ? max(0,min(1,(ancho_col/2-0.12-alargo-apertura/2)/(boca-apertura/2))) : 1;
-assert(Ri>0 && t>0 && g>0 && w>0 && apertura>0,"Dimensiones incompatibles");
-assert(!movil || ancho_col>0,"Anchura insuficiente para las holguras");
+assert(Ri>0 && t>0 && g>0 && w>0 && apertura>0,"${tx("cad-dimen")}");
+assert(!movil || ancho_col>0,"${tx("cad-anchu")}");
 function posicion(B) = B ? posiciones_B[mes-1]+${number(p.trimB)} : posiciones[mes-1]+${number(p.trimA)};
 function zopt(B) = doble ? (B ? -1 : 1)*(zona+separador)/2 : 0;
 function axial(B) = zopt(B);
 function ventana_z()=ancho_col-0.20;
 function barrido(B)=B?${number(B.half)}:${number(A.half)};
 function centro(B)=B?${number(B.center)}:${number(A.center)};
-// Taladros ciegos de fondo plano. Verificar tolerancias antes de soldar.
+// ${tx("cad-18")}
 module patas(hueco){
   prof=${number(hook.depth)}-(hueco?0:.05);
   for(sign=[-1,1]) translate([0,R-prof,sign*(w+span)/4]) rotate([-90,0,0])
@@ -93,7 +93,7 @@ module muescas(){
       cylinder(r=radio,h=t+2,$fn=64);
   }
 }
-// Ajustar el asa sobre los dos hombros después de colocar el retenedor.
+// ${tx("cad-19")}
 module colgante(){
   patas(false);
   a=(w+span)/4; hilo=min(.85,w*.052); h=a*(enganche=="oval"?1.35:.85);
@@ -114,14 +114,14 @@ function perfil(e) = let(q=apertura/2+e,v=apertura/2+achatado*e)
 module perforacion(r,tpared,a,z) {
   esp=min(g,tpared);
   largo=max(0,tpared-esp);
-  // Un cono recto dejaría ovalada la boca sobre el cilindro. Cada estación se curva con el anillo para que
-  // salga redonda. En paredes muy gruesas no cabe y se vuelve poco a poco al cono recto.
+  // ${tx("cad-29")}
+  // ${tx("cad-30")}
   final=r+tpared+0.2;
   fondo=diafragma=="plano" ? (largo>eps ? largo+0.2 : 0)*tan(60) : (tpared+0.2)*tan(60);
   u=min(1,max(0,((apertura/2+fondo)/(r+tpared)-0.4)/0.3)); redonda=1-u*u*(3-2*u);
   function curva(s,y)=s-redonda*(s-sqrt(max(0,s*s-y*y)));
   // One watertight cutter, with a single vertex per profile station.
-  // Estación: radio, ensanche y si es plana. La primera y la última lo son, para cerrar con caras planas.
+  // ${tx("cad-31")}
   arranque=diafragma=="plano" ? r+esp : r;
   estaciones=concat([[r-max(0.25,apertura*apertura/r),0,true]],
     fondo>0 ? [for(i=[0:8]) [arranque+(final-arranque)*i/8,fondo*i/8,false]] : [],
@@ -152,13 +152,13 @@ module cuerpo(){
     else perforacion(Ri,t,angulo,0);
   }
 }
-// Una sola chaveta, de cara a cara, abajo y frente al colgante. Impide que giren los tres aros.
-// Bajo los collares va rebajada. Cada collar tiene una ranura interior que la deja pasar al montar.
-// Al girar los collares a su fecha, los dientes los sujetan a lo largo y ellos retienen la chaveta.
+// ${tx("cad-20")}
+// ${tx("cad-21")}
+// ${tx("cad-22")}
 ch_hondo=min(0.5,0.4*(Rc-Ri));
 ch_alto=juego_radial+anillo/2-0.05;
 ch_ancho=max(1,min(2,d/30));
-// Bloque entre los radios r1 y r2, y entre z1 y z2, sobre la generatriz inferior.
+// ${tx("cad-23")}
 module bloque(r1,r2,z1,z2,ancho){translate([-ancho/2,-r2,z1])cube([ancho,r2-r1,z2-z1]);}
 module ranura_cuerpo(){bloque(Rc-ch_hondo-0.03,R,-w,w,ch_ancho+0.06);}
 module ranura_aro(){bloque(Ri,Rc+ch_alto+0.05,-w,w,ch_ancho+0.06);}
@@ -170,7 +170,7 @@ module chaveta(){difference(){
 module anillo_central(){difference(){
   aro(Rc+juego_encolado,R,-separador/2,separador/2);
   ranura_aro();}}
-// El doble lleva un aro desmontable en cada extremo: A en +Z y B en -Z.
+// ${tx("cad-24")}
 module retenedor(A=false){difference(){
   if(A)aro(asiento+juego_encolado,R,span/2+0.035,w/2);else aro(asiento+juego_encolado,R,-w/2,-span/2-0.035);
   if(doble)ranura_aro();
@@ -182,15 +182,15 @@ module collar(B) {
     perforacion(Rg,anillo,a,zopt(B));
     if(doble)rotate([0,0,a+giro_ranura(B)+90])ranura_aro();
     // Tiny index nick at the collar edge adjacent to its fixed date scale.
-    // Con los meses a los dos lados, la muesca se repite en ambos bordes.
+    // ${tx("cad-25")}
     for(lado=doble && meses=="dos" ? [-1,1] : [indice]) rotate([0,0,a]) translate([Rg+anillo-min(0.24,anillo/3),-0.14,
       lado>0 ? z+ancho_col/2-min(0.65,ancho_col*0.10) : z-ancho_col/2-eps])
       cube([0.6,0.28,min(0.65,ancho_col*0.10)+2*eps]);
   }
 }
-// En el doble, deslizar el aro central, los collares y los retenedores. Con todas las ranuras abajo, meter la chaveta por una cara.
-// Después girar los collares a su fecha y fijar los dos retenedores.
-// En el simple todo entra por -Z y se fija solo el retenedor sobre su asiento.
+// ${tx("cad-26")}
+// ${tx("cad-27")}
+// ${tx("cad-28")}
 scale(escala){
 if (enganche!="muescas" && (pieza=="montaje" || pieza=="colgante")) colgante();
 if (pieza=="montaje" || pieza=="cuerpo") color(${literal(p.metal==='bronce'?'#B98753':'#BFC6C9')}) cuerpo();

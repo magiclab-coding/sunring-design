@@ -8,7 +8,7 @@ folder=root/"docs"/"planos"
 folder.mkdir(exist_ok=True)
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM"),args=["--disable-webgl"])
-    page=browser.new_page()
+    page=browser.new_page(locale="es-ES")
     page.goto((root/"dist/index.html").as_uri())
     page.click("[data-tab=pattern]")
     for key in ["interior","exterior","collarA"]:
