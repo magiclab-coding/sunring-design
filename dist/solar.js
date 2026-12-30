@@ -154,6 +154,31 @@
     // turn: el mismo giro visto por la cámara. En la cara B el Sol llega por el otro lado y cambia de signo.
     return {yaw,turn:b?-yaw:yaw,alt,angle:a,rg,ri,z,targetZ,hit,length,valid:!reason,reason};
   }
+  // Precisión de lectura, en minutos: medio borde borroso del Sol y un cuarto de
+  // milímetro de vista, entre lo que avanza el punto de luz por minuto. No cuenta la fabricación.
+  // Cerca del mediodía el Sol casi no sube, el punto se frena y la duda crece.
+  function doubt(p,m,hour,face,manual){
+    const now=ray(p,m,hour,face,manual);
+    if(!now.valid)return null;
+    // Si un lado se queda sin luz, basta con el otro.
+    const side=[-1,1].map(i=>({h:hour+i/12,r:ray(p,m,hour+i/12,face,manual)})).filter(o=>o.r.valid);
+    if(!side.length)return null;
+    const a=side[0],b=side[1]||{h:hour,r:now};
+    const turn=Math.abs(mod(a.r.hit-b.r.hit+180,360)-180)*rad*real(p,now.ri),pace=turn/(Math.abs(a.h-b.h)*60);
+    // A las 12 el punto se da la vuelta: el avance medido es cero y no hay hora que leer.
+    return pace>1e-4?Math.min(60,Math.hypot(.0093*real(p,now.length)/2,.25)/pace):60;
+  }
+  window.sunringPrecision=p=>doubt(p,dateIndex(p.month,p.day||15),p.hour,p.face,true);
+  let typicalKey='',typical=null;
+  // Mediana del año, cada media hora del día 15 de cada mes.
+  window.sunringTypical=p=>{
+    const place=siteFor(p,p.face),key=[p.mode,p.scale,p.d,p.t,p.w,p.middle,p.g,p.clearance,p.angle,p.ap,p.gnomon,p.collars,p.months,p.face,place.lat].join('/');
+    if(key===typicalKey)return typical;
+    const all=[];
+    for(let m=1;m<=12;m++)for(let h=4;h<=20;h+=.5){const e=doubt(p,m,h,p.face,false);if(e!==null)all.push(e)}
+    all.sort((a,b)=>a-b);typicalKey=key;
+    return typical=all.length?all[all.length>>1]:null;
+  };
   let lastKey='',lastPattern;
   window.solar = function(p) {
     const key=JSON.stringify([p.d,p.w,p.t,p.mode,p.angle,p.offset,p.lat,p.lon,p.place,p.latB,p.lonB,p.placeB,p.shape,p.g,p.clearance,p.gnomon,p.ap,p.hook,p.flourish,p.months,p.collars,p.middle,p.scale]);
