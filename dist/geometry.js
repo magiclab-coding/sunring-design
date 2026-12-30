@@ -34,7 +34,8 @@ function ringGeometry(p){
     const fitted=2*(funnelMouth(p,bandWall)+slotReach(p)+.225+axialGap),steel=(p.w-2*fitted)/3;
     if(p.collars==='medida'){
       // Con el ancho a mano, los aros extremos se reparten el resto y conservan al menos 3 mm para el colgante.
-      const least=3.8/(p.scale||1),most=p.w-2*fitted-6;
+      // A mano, el central baja hasta 2 mm.
+      const least=2/(p.scale||1),most=p.w-2*fitted-6;
       if(most>=least){collar=fitted;separator=Math.max(least,Math.min(most,p.middle))}
     }else if(steel>=3.8){collar=fitted;separator=steel}
   }
@@ -50,7 +51,7 @@ function ringGeometry(p){
 // Margen del aro central a medida, en milímetros reducidos. Vacío si no cabe.
 function middleRange(p){
   const g=ringGeometry({...p,collars:'medida',middle:1e9});
-  return g.separator?[3.8/(p.scale||1),g.separator]:null;
+  return g.separator?[2/(p.scale||1),g.separator]:null;
 }
 // Despiece del doble: cuánto sale cada pieza para que el hueco entre vecinas sea siempre el mismo.
 // Hacia +Z salen el aro central, el collar A y el aro A. Hacia -Z, el collar B y el aro B.

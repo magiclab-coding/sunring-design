@@ -17,11 +17,11 @@ if(p.referenceVersion!==3&&p.mode!=='fijo'&&p.angle===36)p.angle=15;
 p.day=Math.max(1,Math.min(sunringDays(p.month),p.day||15));
 p.referenceVersion=3;
 // Lo elegido en «Perspectiva» vale para las visitas siguientes.
-const options={perspective:localStorage.getItem('sunring.perspective')!=='no',rays:true,reset:0,zoom:1,view:'iso',dateFocus:0};
+const options={perspective:SunIdentity.perspective.on,rays:true,reset:0,zoom:1,view:'iso',dateFocus:0};
 let tab='model',s,frame=0;
 const months='Enero Febrero Marzo Abril Mayo Junio Julio Agosto Septiembre Octubre Noviembre Diciembre'.split(' ');
 // Medidas que se escriben en milímetros reales y se guardan reducidas, con sus topes en un anillo de escala 1.
-const lengths={d:ringLimits.d,w:ringLimits.w,t:ringLimits.t,clearance:[.05,.30,.01],ap:[.3,2,.1],g:[.1,1,.05],middle:[3.8,30,.1]};
+const lengths={d:ringLimits.d,w:ringLimits.w,t:ringLimits.t,clearance:[.05,.30,.01],ap:[.3,2,.1],g:[.1,1,.05],middle:[2,30,.1]};
 const span=key=>key==='d'?ringLimits.d:key in ringLimits?[ringLimits[key][0],ringMost(key,real(p,p.d))]:(key==='middle'&&middleRange(p)||lengths[key]).map(v=>real(p,v));
 const shown=key=>+real(p,key==='middle'?ringGeometry(p).separator||p.middle:p[key]).toFixed(p.scale>1||key==='middle'?2:4);
 // Tras cambiar una medida, las demás pueden tener otro valor y otros topes.
@@ -48,8 +48,8 @@ function forms(first=false){
  if($('variant'))$('variant').value=p.mode;
  const opened=new Set(first?['geometry']:Array.from(document.querySelectorAll('details[open]'),x=>x.id));
  const fresh=document.createElement('template');
- fresh.innerHTML=group('geometry','Medidas y acabado','',`<div class="model"><button class="textbtn" data-preset="${p.mode}">↺ Medidas de referencia · Ø ${p.mode==='fijo'?23:24} mm</button></div>`+'<div class="fields">'+num('d','Ø exterior (mm)',0,0,.5)+num('w','Ancho (mm)',0,0,.5)+num('t','Pared total (mm)',0,0,.1)+select('hook','Colgante',{muescas:'Muescas en U',redondo:'Arco redondo',oval:'Arco oval',triangular:'Triangular'})+select('metal','Cuerpo',{acero:'Acero satinado',bronce:'Bronce'})+(p.mode==='fijo'?'':select('band','Collar',{oro:'Oro',acero:'Acero pulido'}))+'</div>')+
- group('aperture','Óptica y ajuste','','<div class="fields">'+(p.mode==='fijo'?'':num('clearance','Juego radial (mm)',.05,.30,.01))+num('angle','Ángulo base (°)',10,65,.5)+num('ap','Abertura (mm)',.3,2,.1)+select('shape','Perforación',{circular:'Circular',ranura:'Ranura',cuadrado:'Cuadrada'})+select('gnomon','Diafragma',{plano:'Plano','cónico':'Cónico'})+num('g','Espesor óptico (mm)',.1,1,.1)+(p.mode==='movil2'?select('collars','Collares',{separados:'Con aro central, tres aros iguales',medida:'Con aro central a medida',juntos:'Juntos, sin aro central'})+num('middle','Grosor del aro central (mm)',0,0,.1)+select('months','Meses',{dos:'A los dos lados del collar',uno:'A un lado del collar'}):'')+'</div>')+
+ fresh.innerHTML=group('geometry','Medidas y acabado','',`<div class="model"><button class="textbtn" data-preset="${p.mode}">↺ Medidas de referencia · Ø ${p.mode==='fijo'?23:24} mm</button></div>`+'<div class="fields">'+num('d','Ø exterior (mm)',0,0,.5)+num('w','Ancho (mm)',0,0,.5)+num('t','Pared total (mm)',0,0,.1)+select('hook','Colgante',{muescas:'Muescas en U',redondo:'Arco redondo',oval:'Arco oval',triangular:'Triangular'})+select('metal','Cuerpo',{acero:'Acero satinado',bronce:'Bronce'})+(p.mode==='fijo'?'':select('band','Collar',{oro:'Oro',acero:'Acero pulido'}))+(p.mode==='movil2'?select('collars','Collares',{separados:'Con aro central, tres aros iguales',medida:'Con aro central a medida',juntos:'Juntos, sin aro central'})+num('middle','Grosor del aro central (mm)',0,0,.1)+select('months','Meses',{dos:'A los dos lados del collar',uno:'A un lado del collar'}):'')+'</div>')+
+ group('aperture','Óptica y ajuste','','<div class="fields">'+(p.mode==='fijo'?'':num('clearance','Juego radial (mm)',.05,.30,.01))+num('angle','Ángulo base (°)',10,65,.5)+num('ap','Abertura (mm)',.3,2,.1)+select('shape','Perforación',{circular:'Circular',ranura:'Ranura',cuadrado:'Cuadrada'})+select('gnomon','Diafragma',{plano:'Plano','cónico':'Cónico'})+num('g','Espesor óptico (mm)',.1,1,.1)+'</div>')+
  group('location','Lugar de uso','pin','');
  // Cada sección se renueva donde esté: puede haberse movido a otra columna.
  for(const el of [...fresh.content.children]){const old=$(el.id);if(old)old.replaceWith(el);else $('forms').before(el)}
@@ -176,12 +176,7 @@ $('rays').onchange=e=>{options.rays=e.target.checked;schedule()};
 $('plus').onclick=()=>{options.zoom=Math.min(3,options.zoom*1.15);schedule()};$('minus').onclick=()=>{options.zoom=Math.max(.45,options.zoom/1.15);schedule()};
 // Siempre lleva al frente, también tras mover la cámara o cambiar la fecha. Para volver está «Restablecer vista».
 $('front').onclick=()=>{options.aim=false;options.spinAngle=0;options.view='front';options.reset++;schedule()};
-$('perspective').setAttribute('aria-pressed',options.perspective);
-$('perspective').onclick=()=>{
- options.perspective=!options.perspective;$('perspective').setAttribute('aria-pressed',options.perspective);
- try{localStorage.setItem('sunring.perspective',options.perspective?'sí':'no')}catch{}
- schedule();
-};
+addEventListener('perspective',()=>{options.perspective=SunIdentity.perspective.on;schedule()});
 $('reset').onclick=()=>{options.zoom=1;options.focusMonth=false;options.dateFocus++;options.aim=false;options.spinAngle=0;options.view='iso';options.reset++;schedule()};
 $('faces').onclick=e=>{if(e.target.dataset.id){k=e.target.dataset.id;resetSheet=true;message='';schedule()}};
 // El plano se abre dentro del visor, como «Desplegada» en SunDigital. Así la columna

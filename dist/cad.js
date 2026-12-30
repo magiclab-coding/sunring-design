@@ -54,7 +54,7 @@ boca=apertura/2+(diafragma=="plano" ? 0 : anillo*tan(60));
 alargo=forma=="ranura" ? 0.7*apertura : 0;
 justo=2*(boca+alargo+0.225+juego_axial);
 acero=(w-2*justo)/3;
-minimo=3.8/escala;
+minimo=2/escala; // del aro central a medida
 tope=w-2*justo-6; // deja 3 mm a cada aro extremo
 separador=!doble || collares=="juntos" ? 0 : // aro central, desmontable
   collares=="medida" ? (tope>=minimo ? max(minimo,min(tope,central)) : 0) : acero>=3.8 ? acero : 0;
@@ -114,7 +114,6 @@ function perfil(e) = let(q=apertura/2+e,v=apertura/2+achatado*e)
 module perforacion(r,tpared,a,z) {
   esp=min(g,tpared);
   largo=max(0,tpared-esp);
-  entrada=diafragma=="plano" ? 0 : esp*tan(60);
   // Un cono recto dejaría ovalada la boca sobre el cilindro. Cada estación se curva con el anillo para que
   // salga redonda. En paredes muy gruesas no cabe y se vuelve poco a poco al cono recto.
   final=r+tpared+0.2;

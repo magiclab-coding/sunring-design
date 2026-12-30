@@ -1,4 +1,4 @@
-# SunRing Design · 0.17.0
+# SunRing Design · 0.19.0
 
 Arrastra para girar, usa Ctrl + ruleta (⌘ + ruleta en Mac) para ampliar y el botón central o la mano para desplazar. La ruleta sola desplaza la página. En pantallas táctiles, desliza en vertical para recorrer la página, empieza en horizontal o mantén pulsado para girar, y usa dos dedos para desplazar y ampliar. El doble toque recupera la vista inicial.
 
@@ -18,12 +18,14 @@ Las dimensiones del fijo y del móvil simple proceden de las fichas [Helios II](
 
 Apoyar la cadena en las dos muescas de los cantos. El móvil simple reserva el 32 % de la anchura para la pista. Los meses de enero a junio y de julio a diciembre se graban en hombros opuestos. En el interior se leen las curvas AM/PM. La localidad y la latitud se graban en grados y minutos. El fijo conserva la escala anual por meses.
 
+La boca del avellanado es redonda sobre la superficie curva. Una broca cónica la dejaría ovalada, así que pide fresado CNC o impresión. En paredes muy gruesas pasa poco a poco al cono recto.
+
 ### Móvil doble
 
 - **Collares:** desde unos 17,3 mm de ancho, cada collar mide lo que pide el avellanado de su agujero, 2,76 mm con la abertura de 0,4 mm. Una abertura mayor los ensancha.
 - **Dos posiciones:** en «Simulación solar» se elige el calendario A o B, cada uno con su ciudad. La cámara, el rayo, la lectura y el ajuste fino pasan a ser los de ese collar.
 - **Aros de acero:** el resto del ancho se reparte en tres aros iguales, de 3,8 mm como mínimo. Tienen también el mismo grosor y los tres se desmontan.
-- **Aro central a medida:** en «Óptica y ajuste», «Grosor del aro central» fija su ancho, desde 3,8 mm. Los dos aros extremos se reparten el resto y conservan al menos 3 mm. Así cabe desde unos 15,4 mm de ancho.
+- **Aro central a medida:** en «Medidas y acabado», «Grosor del aro central» fija su ancho, desde 2 mm. Los dos aros extremos se reparten el resto y conservan al menos 3 mm. Así cabe desde unos 13,6 mm de ancho. Con meses a los dos lados, su letra depende de este aro: con 2 mm mide unos 0,5 mm de alto, la mitad que con tres aros iguales.
 - **Calendario:** la opción «Meses» los pone a los dos lados de cada collar o a uno solo. A los dos lados, julio a diciembre queda en uno y enero a junio en el otro, con una muesca de índice en cada borde. A un lado, los doce van en el aro del extremo.
 - **Collares juntos:** la opción «Collares» quita el aro central. Con los meses a los dos lados, el segundo medio año va en el aro opuesto y se lee por encima del otro collar.
 - **Chaveta:** una sola, de una cara circular a la otra, abajo y frente al colgante. Encaja en el cuerpo y en los tres aros de acero, y no se ve por fuera salvo en las dos caras. Bajo los collares va rebajada para que giren.
@@ -39,7 +41,7 @@ Elegir la pieza en «Al arrastrar» y arrastrar sobre el visor. Los controles an
 
 En el patrón el eje X mide el arco desde +Y, horario en el interior y antihorario en el exterior visto desde +Z. El eje Y mide desde el borde +Z. El plano de referencia incorpora reglas fuera del área útil.
 
-El botón **Perspectiva**, a la derecha del visor, alterna entre la perspectiva y la vista en paralelo, donde las medidas no se deforman. La elección se recuerda.
+El botón **Perspectiva**, a la derecha del visor, alterna entre la perspectiva y la vista en paralelo, donde las medidas no se deforman. La elección se recuerda y vale para los cinco talleres.
 
 ## Tamaños
 
