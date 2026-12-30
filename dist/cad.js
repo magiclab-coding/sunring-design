@@ -7,7 +7,7 @@
   };
   const literal = value => JSON.stringify(String(value));
   window.cad = function cad(p) {
-    const geo=ringGeometry(p),A=sunringWindow(p),B=sunringWindow(p,'B'),hook=suspension(p);
+    const geo=ringGeometry(p),A=sunringWindow(p),B=sunringWindow(p,'B'),hook=pendant(p),n=number;
     const months=Array.from({length:12},(_,i)=>number(window.sunringAngle(p,i+1,"A")));
     return `// ${tx("cad-01")}
 // ${tx("cad-02")}
@@ -19,7 +19,7 @@ escala = ${number(p.scale||1)}; // ${tx("cad-conjunto",[number(real(p,p.d)),numb
 d = ${number(p.d)};
 w = ${number(p.w)};
 t = ${number(p.t)};
-enganche = ${literal(p.hook)}; // [muescas,redondo,oval,triangular]
+enganche = ${literal(p.hook)}; // [muescas,asa,pomo,fronton,marca]
 modo = ${literal(p.mode)}; // [fijo,movil1,movil2]
 forma = ${literal(p.shape)}; // [circular,ranura,cuadrado]
 diafragma = ${literal(p.gnomon)}; // [plano,cónico]
@@ -34,8 +34,11 @@ mes = ${number(p.month)}; // [1:12]
 collares = ${literal(['juntos','medida'].includes(p.collars)?p.collars:'separados')}; // [separados,medida,juntos] ${tx("cad-09")}
 central = ${number(p.middle||3.8)}; // ${tx("cad-10")}
 meses = ${literal(geo.bothSides?'dos':'uno')}; // [dos,uno] ${tx("cad-11")}
-pieza = "montaje"; // [montaje,cuerpo,collar_A,collar_B,anillo_central,retenedor,retenedor_A,retenedor_B,chaveta,colgante]
+pieza = "montaje"; // [montaje,cuerpo,collar_A,collar_B,anillo_central,retenedor,retenedor_A,retenedor_B,chaveta,colgante,pomo,remache,argolla]
 // ${tx("cad-12")}
+// ${tx("cad-32")}
+desvio = ${n(balance(p))};
+u = ${n(hook.u)}; // ${tx("cad-33")}
 juego_radial = ${number(geo.gap)};
 juego_axial = ${number(geo.axialGap)};
 juego_encolado = 0.06/sqrt(escala);
@@ -75,9 +78,9 @@ function barrido(B)=B?${number(B.half)}:${number(A.half)};
 function centro(B)=B?${number(B.center)}:${number(A.center)};
 // ${tx("cad-18")}
 module patas(hueco){
-  prof=${number(hook.depth)}-(hueco?0:.05);
-  for(sign=[-1,1]) translate([0,R-prof,sign*(w+span)/4]) rotate([-90,0,0])
-    cylinder(r=hueco?${number(hook.pocket)}:${number(hook.pin)},h=prof+.35,$fn=48);
+  prof=${n(hook.depth)}-(hueco?0:.05);
+  for(sign=[-1,1]) translate([desvio,R-prof,sign*(w+span)/4]) rotate([-90,0,0])
+    cylinder(r=hueco?${n(hook.pocket)}:${n(hook.pin)},h=prof+(hueco?1:.35),$fn=48);
 }
 module aro(r1,r2,z1,z2) {
   redondeo=min(0.12,(r2-r1)*0.14,(z2-z1)*0.06);
@@ -86,24 +89,91 @@ module aro(r1,r2,z1,z2) {
     offset(r=redondeo,$fn=16) square([r2-r1-2*redondeo,z2-z1-2*redondeo]);
 }
 module muescas(){
-  if(enganche!="muescas")patas(true);
+  if(enganche=="pomo"||enganche=="fronton")patas(true);
   radio=min(1.45,w*.09);
-  if(enganche=="muescas")for(sign=[-1,1]) hull(){
-    for(prof=[-radio,radio*.42])translate([0,R+1,sign*(w/2-prof)]) rotate([90,0,0])
+  if(enganche=="muescas"||enganche=="asa")for(sign=[-1,1]) hull(){
+    for(prof=[-radio,radio*.42])translate([desvio,R+1,sign*(w/2-prof)]) rotate([90,0,0])
       cylinder(r=radio,h=t+2,$fn=64);
   }
+  // ${tx("cad-34")}
+  if(enganche=="marca")for(sign=[-1,1])let(h=${n(hook.mark.depth)},l=${n(hook.mark.length)},e=.5,k=h+e)
+    polyhedron(points=[[-k-h*e/l,R+e,sign*(w/2+e)],[0,R-h-h*e/l,sign*(w/2+e)],[k+h*e/l,R+e,sign*(w/2+e)],
+      [-e,R+e,sign*(w/2-l)],[0,R,sign*(w/2-l)],[e,R+e,sign*(w/2-l)]],
+      faces=[for(f=[[0,1,2],[5,4,3],[0,3,4],[0,4,1],[1,4,5],[1,5,2],[2,5,3],[2,3,0]])sign>0?f:[f[2],f[1],f[0]]]);
 }
 // ${tx("cad-19")}
-module colgante(){
-  patas(false);
-  a=(w+span)/4; hilo=min(.85,w*.052); h=a*(enganche=="oval"?1.35:.85);
-  function punto(i)=let(u=i/6-1) enganche=="triangular" ? [0,R+.15+h*(1-abs(u)),-a*u] :
-    [0,R+.15+h*sin(15*i),a*cos(15*i)];
-  difference(){
-    union()for(i=[0:11])hull(){for(j=[i,i+1])translate(punto(j))sphere(r=hilo,$fn=24);}
-    translate([0,0,-w])cylinder(r=R,h=2*w);
+function curva2(a,b,c,k)=(1-k)*(1-k)*a+2*k*(1-k)*b+k*k*c;
+// ${tx("cad-35")}
+module hilo(a,b,c,r1,r2,n=10)for(i=[0:n-1])hull()for(j=[i,i+1])let(q=curva2(a,b,c,j/n))
+  translate([0,q[1],q[0]])sphere(r=r1+(r2-r1)*j/n,$fn=24);
+module toro(a,r)rotate_extrude($fn=64)translate([a,0])circle(r=r,$fn=24);
+module colgante(){translate([desvio,0,0]){
+  if(enganche=="asa")asa();
+  if(enganche=="pomo")puente();
+  if(enganche=="fronton")fronton();
+}
+if(enganche=="pomo"||enganche=="fronton")patas(false);}
+module asa(){
+  union(){
+${(hook.wires||[]).map(([a,b,c,r1,r2])=>`    for(m=[0,1])mirror([0,0,m])hilo([${a.map(n)}],[${b.map(n)}],[${c.map(n)}],${n(r1)},${n(r2)});`).join('\n')}
+    for(m=[0,1])mirror([0,0,m])translate([0,Ri-${n(1.2*hook.wire+(hook.under||0))},${n((hook.reach||0)-1.75*hook.u)}])sphere(r=${n(1.18*hook.wire)},$fn=32);
+    translate([0,${n(hook.eye||0)},0])rotate([0,90,0])toro(1.15*u,${n(.8*hook.wire)});
   }
 }
+pie=${n(hook.foot)}; zapata=${n(hook.shoe)};
+module zapatas(alto)for(z=[-pie,pie])intersection(){
+  translate([0,0,z])rotate([-90,0,0])cylinder(r=zapata,h=R+2*u,$fn=48);
+  translate([-desvio,0,0])cylinder(r=R+alto,h=2*w,center=true);
+}
+// ${tx("cad-36")}
+module libre(alto)translate([-desvio,0,0])union(){cylinder(r=R,h=3*w,center=true);cylinder(r=R+alto,h=span+.2*u,center=true);}
+module puente(){difference(){
+  union(){
+    for(m=[0,1])mirror([0,0,m])for(i=[0:15])hull()for(j=[i,i+1])let(k=j/16,s=k*k*(3-2*k),
+      q=curva2([pie+.3*u,R-.1*u],[.62*pie,R+2.1*u],[0,R+2.05*u],k),b=(zapata-.1*u)*(1-s)+1.15*u*s)
+      translate([0,q[1],q[0]])rotate([0,90,0])cylinder(r=.42*u,h=2*b,center=true,$fn=24);
+    zapatas(.3*u);
+    translate([0,R+1.7*u,0])rotate([-90,0,0])cylinder(r=1.45*u,h=1.05*u,$fn=64);
+  }
+  libre(.4*u);
+  translate([0,R,0])rotate([-90,0,0])cylinder(r=.65*u,h=4*u,$fn=48);
+}}
+// ${tx("cad-37")}
+module pomo()translate([desvio,R,0])rotate([-90,0,0]){
+  rotate_extrude($fn=64)polygon(concat([[0,1.1*u],[.38*u,1.1*u],[.38*u,1.47*u],[.55*u,1.47*u],[.55*u,2.9*u],[1.05*u,2.9*u],[1.15*u,3*u],[1.15*u,3.18*u],[1.05*u,3.28*u],[.6*u,3.34*u]],
+    [for(i=[-5:7])[.98*u*cos(i*10),4.15*u+.8*u*sin(i*10)]],[[.5*u,4.9*u],[.62*u,5*u],[.62*u,5.1*u],[.42*u,5.25*u],[0,5.3*u]]));
+  translate([0,0,6.35*u])rotate([0,90,0])toro(1.15*u,.36*u);
+}
+module remache()translate([desvio,R+1.05*u,0])rotate([-90,0,0])difference(){cylinder(r=.85*u,h=.4*u,$fn=48);translate([0,0,-1])cylinder(r=.42*u,h=3,$fn=32);}
+// ${tx("cad-38")}
+module silueta(){
+  f=pie+.35*u; H=5*u;
+  function media(k)=k<.42 ? f*(.5+.5*sqrt(max(0,1-pow(k/.42,2)))) : f*.5+(.5*u-f*.5)*sin(90*(k-.42)/.58);
+  // [z,y]
+  difference(){
+    offset(r=-.3*u,$fn=32)offset(delta=.3*u)union(){
+      polygon(concat([for(i=[0:32])[media(i/32),i/32*H]],[for(i=[32:-1:0])[-media(i/32),i/32*H]]));
+      translate([0,H])circle(r=1.05*u,$fn=48);
+      for(s=[-1,1])translate([s*.56*f,2.35*u])circle(r=.5*u,$fn=32);
+    }
+    translate([0,H+.12*u])circle(r=.46*u,$fn=32);
+    hull(){translate([0,1.85*u])circle(r=.66*u,$fn=32);translate([0,3.3*u])circle(r=.1*u,$fn=16);}
+    for(s=[-1,1])for(i=[0:7])hull()for(j=[i,i+1])let(q=curva2([1.55*u,1.28*u],[.52*f,1.42*u],[.75*f,u],j/8))
+      translate([s*q[0],q[1]])circle(r=.26*u,$fn=20);
+  }
+}
+module fronton(){difference(){
+  union(){
+    intersection(){
+      translate([0,R,0])rotate([0,-90,0])linear_extrude(height=2*u,center=true,convexity=8)silueta();
+      linear_extrude(height=2*w,center=true)polygon([[-.8*u,R-u],[.8*u,R-u],[.8*u,R],[.42*u,R+5*u],[.42*u,R+7*u],[-.42*u,R+7*u],[-.42*u,R+5*u],[-.8*u,R]]);
+    }
+    zapatas(.42*u);
+  }
+  libre(.5*u);
+}}
+// ${tx("cad-39")}
+module argolla()translate([desvio,R+6.9*u,0])difference(){toro(1.75*u,.3*u);translate([0,1.75*u,0])cube([.12*u,2*u,2*u],center=true);}
 // Local extrusion axis X, local profile axes tangential Y and axial Z.
 // A slot is a capsule elongated axially; apertura is always tangential width.
 function perfil(e) = let(q=apertura/2+e,v=apertura/2+achatado*e)
@@ -192,7 +262,10 @@ module collar(B) {
 // ${tx("cad-27")}
 // ${tx("cad-28")}
 scale(escala){
-if (enganche!="muescas" && (pieza=="montaje" || pieza=="colgante")) colgante();
+if (pieza=="montaje" || pieza=="colgante") colgante();
+if (enganche=="pomo" && (pieza=="montaje" || pieza=="pomo")) color("#DAB56D") pomo();
+if (enganche=="pomo" && (pieza=="montaje" || pieza=="remache")) color("#DAB56D") remache();
+if (enganche=="fronton" && (pieza=="montaje" || pieza=="argolla")) color("#DAB56D") argolla();
 if (pieza=="montaje" || pieza=="cuerpo") color(${literal(p.metal==='bronce'?'#B98753':'#BFC6C9')}) cuerpo();
 if (movil && (pieza=="montaje" || pieza=="collar_A")) color(${literal(p.band==='acero'?'#C4CCCE':'#DAB56D')}) collar(false);
 if (doble && (pieza=="montaje" || pieza=="collar_B")) color(${literal(p.band==='acero'?'#C4CCCE':'#DAB56D')}) collar(true);

@@ -18,7 +18,7 @@ Taller paramétrico de relojes solares anulares. Abre `dist/index.html` y selecc
 
 Las dimensiones del fijo y del móvil simple proceden de las fichas [Helios II](https://www.helios-sonnenuhren.de/en/helios-solar-ring-ii) y [Helios I](https://www.helios-sonnenuhren.de/en/helios-solar-ring-i?sku=BR006). El doble es una variante propia. Las cotas excluyen el enganche.
 
-Apoyar la cadena en las dos muescas de los cantos. El móvil simple reserva el 32 % de la anchura para la pista. Los meses de enero a junio y de julio a diciembre se graban en hombros opuestos. En el interior se leen las curvas AM/PM. AM y PM no pasan del ancho de una hora de dos cifras. La localidad y la latitud se graban en grados y minutos. El fijo conserva la escala anual por meses.
+Hay cinco opciones de colgante: muescas en U para una cadena, asa de quita y pon que se engancha en ellas, pomo giratorio, frontón calado con argolla y sin colgante, solo con dos marcas en lo más alto. El punto de cuelgue se aparta del centro para quedar sobre el centro de gravedad. El móvil simple reserva el 32 % de la anchura para la pista. Los meses de enero a junio y de julio a diciembre se graban en hombros opuestos. En el interior se leen las curvas AM/PM. AM y PM no pasan del ancho de una hora de dos cifras. La localidad y la latitud se graban en grados y minutos. El fijo conserva la escala anual por meses.
 
 La boca del avellanado es redonda sobre la superficie curva. Una broca cónica la dejaría ovalada, así que pide fresado CNC o impresión. En paredes muy gruesas pasa poco a poco al cono recto.
 

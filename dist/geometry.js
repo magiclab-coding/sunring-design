@@ -99,24 +99,70 @@ function readingBand(p){
 // A 3,2 radios, lo más cercano se ve como mucho 1,9 veces mayor que lo más lejano.
 function ringView(p,gap,near){
   const dual=p.mode==='movil2',half=!gap?p.w/2:dual?ringSpread(p).length/2:1.5*gap+p.w/2;
-  const top=p.hook==='muescas'?p.d/2:Math.max(...suspension(p).points.map(q=>q[1]))+gap;
+  const above=pendant(p).top-p.d/2,top=p.d/2+(above?above+gap:0);
   const radius=Math.hypot(half,top);
   // Marco: de ancho y de alto. Un anillo largo o un despiece largo piden más que el diámetro.
-  const pieces=p.d*1.37+p.w*(p.hook==='muescas'?.24:.48);
+  const pieces=p.d*1.37+p.w*.24+.9*above;
   let wide,tall;
-  if(gap&&dual){wide=Math.max(pieces+2*half-p.w,2.24*half+.5*p.d);tall=pieces+(p.hook==='muescas'?0:2*gap)}
+  if(gap&&dual){wide=Math.max(pieces+2*half-p.w,2.24*half+.5*p.d);tall=pieces+(above?2*gap:0)}
   else wide=tall=Math.max(pieces+gap*2.45,2*radius*(near?1.08:1));
   // En perspectiva lo cercano crece y necesita aire.
   const air=near?1.05:1;
   return {radius,distance:3.2*radius,far:Math.max(2*p.d,1.1*radius),wide:wide*air,tall:tall*air};
 }
-function suspension(p){
-  const g=ringGeometry(p),r=Math.min(.85,p.w*.052),a=(p.w+g.span)*.25;
-  const y=g.outer+.15,h=p.hook==='oval'?a*1.35:a*.85;
-  const points=Array.from({length:13},(_,i)=>{
-    const t=Math.PI*i/12;
-    return p.hook==='triangular'?[a*(1-i/6),y+h*(1-Math.abs(1-i/6))]:[a*Math.cos(t),y+h*Math.sin(t)];
-  });
-  const depth=Math.min(.48,(p.mode==='fijo'?p.t:g.outer-g.seat-.06)*.57);
-  return {r,points,depth,pin:r*.58,pocket:r*.58+.035};
+// Colgantes. «muescas» y «asa» usan las muescas en U; «pomo» y «fronton» van sobre dos patas; «marca» no cuelga.
+const pendantKinds=['muescas','asa','pomo','fronton','marca'];
+const hasNotches=p=>p.hook==='muescas'||p.hook==='asa';
+// Piezas sueltas de cada colgante, con su nombre en OpenSCAD.
+const pendantParts=p=>({asa:['colgante'],pomo:['colgante','pomo','remache'],fronton:['colgante','argolla']})[p.hook]||[];
+const hasLegs=p=>p.hook==='pomo'||p.hook==='fronton';
+// Cuánto se aparta el centro de gravedad del eje, hacia un lado. El vaciado del cuerpo o el avellanado
+// quitan peso de uno de ellos: para que lo alto quede arriba, el punto de cuelgue se aparta lo mismo.
+function balance(p){
+  const g=ringGeometry(p),rad=Math.PI/180;
+  let volume=Math.PI*(g.outer**2-g.inner**2)*p.w,moment=0;
+  if(p.mode==='fijo'){
+    const m=funnelMouth(p,p.t),a=p.ap/2,v=Math.PI/3*(m*m+m*a+a*a)*p.t;
+    volume-=v;moment-=v*(g.outer-p.t/3)*Math.cos(p.angle*rad);
+  }else{
+    volume-=Math.PI*(g.optical**2-g.track**2)*g.span;
+    for(const face of p.mode==='movil2'?['A','B']:['A']){
+      const win=sunringWindow(p,face),half=win.half*rad,wide=2*g.windowHalf;
+      volume-=half*(g.track**2-g.inner**2)*wide;
+      moment-=(g.track**3-g.inner**3)/3*wide*2*Math.sin(half)*Math.cos(win.center*rad);
+    }
+  }
+  return moment/volume;
+}
+// Punto de una curva de Bézier cuadrática.
+const curve=(a,b,c,t)=>a.map((v,i)=>(1-t)**2*v+2*t*(1-t)*b[i]+t*t*c[i]);
+// Medidas del colgante, en milímetros reducidos. u es su módulo: crece con el anillo sin comérselo.
+// Las alturas se cuentan desde el eje del anillo y shift lo lleva a la vertical del centro de gravedad.
+function pendant(p){
+  const g=ringGeometry(p),u=Math.min(p.w/14,p.d/20),R=g.outer,foot=(p.w+g.span)/4,lip=(p.w-g.span)/2;
+  const wire=Math.min(.52*u,.45*g.notch),pin=.42*u;
+  const shape={kind:p.hook,u,foot,wire,pin,pocket:pin+.035,shoe:Math.min(1.35*u,lip/2-.1),
+    // Las patas entran casi tres cuartos de pared: cruzan el retenedor y lo sujetan al cuerpo.
+    depth:Math.min(.7*p.t,2.6*u),shift:p.hook==='marca'?0:balance(p),
+    mark:{depth:Math.min(.75*u,.4*p.t),length:2.3*u},top:R};
+  if(p.hook==='asa'){
+    // Fuera del centro la pared cae: las puntas bajan lo justo para no rozarla.
+    const under=g.inner-Math.sqrt(g.inner**2-(Math.abs(shape.shift)+1.2*wire)**2)+.02*u;
+    shape.under=shape.depth=under;
+    const z=p.w/2-1.42*g.notch+wire+.12*u,eye=R+6.55*u;
+    shape.eye=eye;shape.top=eye+1.15*u+wire;shape.reach=z;
+    // Tramos [extremo, tirador, extremo, radio, radio] en el plano (z,y), para +z. El otro lado es su espejo.
+    shape.wires=[[[z-1.7*u,g.inner-wire-under],[z,g.inner-wire-under-.1*u],[z,g.inner+.35*u],.92*wire,wire],
+      [[z,g.inner+.35*u],[z,R+.4*u],[z+.1*u,R+u],wire,wire],
+      [[z+.1*u,R+u],[z+.35*u,R+3.1*u],[z-2.4*u,R+3.5*u],wire,.9*wire],
+      [[z-2.4*u,R+3.5*u],[.9*u,R+3.9*u],[.62*u,eye-.97*u],.9*wire,.8*wire]];
+  }
+  if(p.hook==='pomo'){shape.bridge=[[foot+.3*u,R-.1*u],[.62*foot,R+2.1*u],[0,R+2.05*u]];shape.top=R+7.9*u}
+  if(p.hook==='fronton'){shape.height=5*u;shape.top=R+8.95*u}
+  return shape;
+}
+// Media anchura del frontón a cada altura: cae recto en las zapatas y sube fino hasta la corona.
+function pedimentHalf(h,k){
+  const f=h.foot+.35*h.u;
+  return k<.42?f*(.5+.5*Math.sqrt(Math.max(0,1-(k/.42)**2))):f*.5+(.5*h.u-f*.5)*Math.sin(Math.PI/2*(k-.42)/.58);
 }

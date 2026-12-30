@@ -3,9 +3,11 @@
 (() => {
 const vertex='attribute vec2 position;void main(){gl_Position=vec4(position,0.,1.);}';
 const fragment=`precision highp float;
-uniform vec2 size,panOffset,orbit,bailPath[13];uniform float bailRadius,fast;
+uniform vec2 size,panOffset,orbit,bailShift; // cuánto se aparta el punto de cuelgue y altura del colgante
+uniform float fast;
+uniform vec4 bail,bailMark; // módulo, pata, alambre y hondo del pasador (en el asa, lo que bajan las puntas); hondo y largo de la marca, zapata y pasador
 uniform vec4 geom,optics,lightRay,other;
-uniform vec3 view;uniform float zoom,mode,clearance,split,valid,hook,shape,conic,baseAngle,sweep,seatDepth;
+uniform vec3 view;uniform float zoom,mode,clearance,split,valid,hook,shape,conic,baseAngle,sweep;
 uniform vec3 bodyColor,bandColor;
 uniform float probe,accentPart;
 uniform sampler2D innerMap,outerMap,bandA,bandB;
@@ -25,7 +27,6 @@ float slot(vec3 p,float a,float r1,float r2,float play){
  vec2 n=vec2(cos(a),sin(a)),q=abs(vec2(dot(p.xy,vec2(-n.y,n.x)),dot(p.xy,n)-.5*(r1+r2)))-vec2(keySize.x+play,.5*(r2-r1));
  return length(max(q,0.))+min(max(q.x,q.y),0.);
 }
-float wire(vec3 p,vec3 a,vec3 b){vec3 v=b-a;return length(p-a-v*clamp(dot(p-a,v)/dot(v,v),0.,1.));}
 float cut(vec3 p,float a,float rad,float z,float depth){
  vec2 n=vec2(cos(a),sin(a)); float along=dot(p.xy,n),u=along-rad;
  // Un cono recto cortado por el cilindro deja una boca ovalada. Si la hondura se mide desde el eje
@@ -48,6 +49,69 @@ float windowCut(vec3 p,float a,float z,float extent){
 }
 float notch(vec3 p,float a,float z,float r){
  vec2 n=vec2(cos(a),sin(a));return max(max(abs(dot(p.xy,vec2(-n.y,n.x)))-.14,r-dot(p.xy,n)),abs(p.z-z)-.24);
+}
+float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+// Distancia a una curva de Bézier cuadrática en el plano (z,y). Devuelve distancia y parámetro.
+vec2 bez(vec2 pos,vec2 A,vec2 B,vec2 C){
+ vec2 a=B-A,b=A-2.*B+C,c=a*2.,d=A-pos;float kk=1./max(dot(b,b),1e-5),kx=kk*dot(a,b),ky=kk*(2.*dot(a,a)+dot(d,b))/3.,kz=kk*dot(d,a);
+ float P=ky-kx*kx,p3=P*P*P,q=kx*(2.*kx*kx-3.*ky)+kz,h=q*q+4.*p3;
+ if(h>=0.){h=sqrt(h);vec2 x=(vec2(h,-h)-q)/2.;vec2 uv=sign(x)*pow(abs(x),vec2(1./3.));float t=clamp(uv.x+uv.y-kx,0.,1.);vec2 e=d+(c+b*t)*t;return vec2(length(e),t);}
+ float z=sqrt(-P),v=acos(clamp(q/(P*z*2.),-1.,1.))/3.,m=cos(v),n=sin(v)*1.732050808;
+ vec2 t=clamp(vec2(m+m,-n-m)*z-kx,0.,1.);vec2 e=d+(c+b*t.x)*t.x,f=d+(c+b*t.y)*t.y;
+ float l=length(e),r=length(f);return l<r?vec2(l,t.x):vec2(r,t.y);
+}
+float tube(vec3 p,vec2 A,vec2 B,vec2 C,float r1,float r2){vec2 h=bez(vec2(abs(p.z),p.y),A,B,C);return length(vec2(h.x,p.x))-mix(r1,r2,h.y);}
+float torusX(vec3 p,float y,float a,float r){vec3 q=p-vec3(0.,y,0.);return length(vec2(length(q.yz)-a,q.x))-r;}
+float torusZ(vec3 p,float y,float a,float r){vec3 q=p-vec3(0.,y,0.);return length(vec2(length(q.xy)-a,q.z))-r;}
+float cyl(vec3 p,float y1,float y2,float r,float b){vec2 d=vec2(length(p.xz)-r,abs(p.y-.5*(y1+y2))-.5*(y2-y1))+b;return length(max(d,0.))+min(max(d.x,d.y),0.)-b;}
+// Gota: dos círculos de distinto radio y su envolvente.
+float drop(vec2 p,float r1,float r2,float h){
+ p.x=abs(p.x);float b=(r1-r2)/h,a=sqrt(1.-b*b),k=dot(p,vec2(-b,a));
+ return k<0.?length(p)-r1:k>a*h?length(p-vec2(0.,h))-r2:dot(p,vec2(a,b))-r1;
+}
+vec2 pick(vec2 a,float d,float m){return d<a.x?vec2(d,m):a;}
+// Colgante. p va centrado en el punto de cuelgue y rim es la distancia real al eje del anillo. 3 acero, 3.3 dorado.
+vec2 pendant(vec3 p,float rim){
+ vec2 res=vec2(1000.,3.);float u=bail.x,foot=bail.y;
+ if(hook<1.5){
+   float rw=bail.z,z=W*.5-1.42*min(1.45,.09*W)+rw+.12*u,eye=R+6.55*u;
+   float d=tube(p,vec2(z-1.7*u,I-rw-bail.w),vec2(z,I-rw-bail.w-.1*u),vec2(z,I+.35*u),rw*.92,rw);
+   d=min(d,length(vec3(p.x,p.y-I+1.2*rw+bail.w,abs(p.z)-z+1.75*u))-rw*1.18);
+   d=min(d,tube(p,vec2(z,I+.35*u),vec2(z,R+.4*u),vec2(z+.10*u,R+u),rw,rw));
+   d=min(d,tube(p,vec2(z+.10*u,R+u),vec2(z+.35*u,R+3.1*u),vec2(z-2.4*u,R+3.5*u),rw,rw*.9));
+   d=min(d,tube(p,vec2(z-2.4*u,R+3.5*u),vec2(.9*u,R+3.9*u),vec2(.62*u,eye-.97*u),rw*.9,rw*.8));
+   return pick(res,smin(d,torusX(p,eye,1.15*u,rw*.8),.35*u),3.3);
+ }
+ float shoe=bailMark.z,arch=(W-2.*lip)*.5;
+ float d,legs=max(length(vec2(p.x,abs(p.z)-foot))-bailMark.w,max(R-bail.w+.05-p.y,p.y-R-.35));
+ if(hook<2.5){
+   // Puente bajo y pomo torneado que gira sobre la vertical.
+   vec2 h=bez(vec2(abs(p.z),p.y),vec2(foot+.3*u,R-.1*u),vec2(foot*.62,R+2.1*u),vec2(0.,R+2.05*u));
+   vec2 e=vec2(h.x-.42*u,abs(p.x)-mix(shoe-.1*u,1.15*u,smoothstep(0.,1.,h.y)))+.25*u;
+   d=length(max(e,0.))+min(max(e.x,e.y),0.)-.25*u;
+   d=smin(d,max(length(vec2(p.x,abs(p.z)-foot))-shoe,max(rim-R-.30*u,R-.05-rim)),.6*u);
+   d=smin(d,cyl(p,R+1.7*u,R+2.75*u,1.45*u,.15*u),.5*u);
+   d=max(d,min(R+.40*u-rim,arch+.1*u-abs(p.z)));
+   float y=R+2.90*u,k=cyl(p,y,y+.38*u,1.15*u,.12*u);
+   k=min(k,cyl(p,y-1.6*u,y+1.2*u,.55*u,.05*u));
+   vec3 s=p-vec3(0.,y+1.25*u,0.);k=smin(k,(length(s/vec3(1.,.82,1.))-.98*u)*.82,.25*u);
+   k=min(k,cyl(p,y+2.*u,y+2.25*u,.62*u,.1*u));
+   k=smin(k,torusX(p,y+3.45*u,1.15*u,.36*u),.25*u);
+   res=pick(res,min(k,cyl(p,R+1.05*u,R+1.45*u,.85*u,.1*u)),3.3);
+ }else{
+   // Frontón calado sobre los dos aros de acero, con argolla, como el trono de un astrolabio.
+   vec2 q=vec2(abs(p.z),p.y-R);float f=foot+.35*u,H=5.*u,k=clamp(q.y/H,0.,1.);
+   float side=k<.42?f*(.5+.5*sqrt(max(0.,1.-pow(k/.42,2.)))):mix(f*.5,.5*u,sin(1.5708*(k-.42)/.58));
+   d=max((q.x-side)*.55,q.y-H);
+   d=smin(d,length(q-vec2(0.,H))-1.05*u,.7*u);
+   d=smin(d,length(q-vec2(f*.56,2.35*u))-.5*u,.35*u);
+   d=max(d,-min(min(length(q-vec2(0.,H+.12*u))-.46*u,drop(q-vec2(0.,1.85*u),.66*u,.10*u,1.45*u)),bez(q,vec2(1.55*u,1.28*u),vec2(f*.52,1.42*u),vec2(f*.75,1.*u)).x-.26*u));
+   vec2 e=vec2(d,abs(p.x)-mix(.80,.42,k)*u)+.16*u;d=length(max(e,0.))+min(max(e.x,e.y),0.)-.16*u;
+   d=smin(d,max(length(vec2(p.x,abs(p.z)-foot))-shoe,max(rim-R-.42*u,R-.05-rim)),.6*u);
+   d=max(d,min(R+.5*u-rim,arch+.1*u-abs(p.z)));
+   res=pick(res,torusZ(p,R+H+1.9*u,1.75*u,.30*u),3.3);
+ }
+ return pick(res,min(max(d,R-rim-.02),legs),3.);
 }
 vec2 scene(vec3 p){
  float body=shell(p,I,R,0.,W*.5),band=1000.,key=1000.;
@@ -88,19 +152,18 @@ vec2 scene(vec3 p){
    band=max(shell(q,dr,dr+G,center,halfBand),-cut(q,other.x,dr,center,G)*.5);
    if(mode>1.5){band=max(band,-slot(q,slotAt.x,I,slotTop,.03));q=p;q.z+=outB.x;band=min(band,max(max(shell(q,dr,dr+G,-center,halfBand),-slot(q,slotAt.y,I,slotTop,.03)),-cut(q,other.y,dr,-center,G)*.5));}
  }
- if(hook<.5&&endPoint.y>0.){float r=min(1.45,.09*W);body=max(body,r-length(vec2(endPoint.x,max(0.,W*.5-abs(endPoint.z)-.42*r))));}
- if(hook>.5){
-   float foot=bailPath[0].x;
-   float socket=length(vec2(endPoint.x,abs(endPoint.z)-foot))-bailRadius*.58;
-   body=max(body,min(.035-socket,endPoint.y-R+seatDepth));
-   vec3 q=p;q.y-=split;float bound=max(abs(q.x)-bailRadius,R-q.y-bailRadius);float bail=bound;
-   if(bound<.25){
-     bail=1000.;
-     for(int j=0;j<12;j++)bail=min(bail,wire(q,vec3(0.,bailPath[j].yx),vec3(0.,bailPath[j+1].yx))-bailRadius);
-     bail=max(bail,R-length(q.xy));
-   }
-   bail=min(bail,max(length(vec2(q.x,abs(q.z)-foot))-bailRadius*.58,max(R-seatDepth+.05-q.y,q.y-R-.35)));
-   if(bail<min(body,band))return vec2(bail,3.);
+ // Las muescas en U sirven a la cadena y al asa. La de referencia es un corte en V que muere hacia dentro.
+ float side=endPoint.x-bailShift.x;
+ if(endPoint.y>0.){
+   if(hook<1.5){float r=min(1.45,.09*W);body=max(body,r-length(vec2(side,max(0.,W*.5-abs(endPoint.z)-.42*r))));}
+   else if(hook>3.5){float edge=W*.5-abs(endPoint.z);body=max(body,-max((abs(side)-length(endPoint.xy)+R-bailMark.x*(1.-edge/bailMark.y))*.7,-edge-1.));}
+   else body=max(body,-max(length(vec2(side,abs(endPoint.z)-bail.y))-bailMark.w-.035,R-bail.w-endPoint.y));
+ }
+ if(hook>.5&&hook<3.5){
+   vec3 q=p;q.y-=split;float rim=length(q.xy);q.x-=bailShift.x;
+   float away=max(max(I-2.*bail.x-q.y,q.y-bailShift.y),abs(q.x)-3.*bail.x),least=min(body,band);
+   if(away<.25){vec2 it=pendant(q,rim);if(it.x<least)return it;}
+   else if(away<least)return vec2(away,3.);
  }
  if(key<min(body,band))return vec2(key,4.);
  return band<body?vec2(band,2.):vec2(body,1.);
@@ -118,7 +181,7 @@ void main(){
  vec3 eye=vec3(sin(orbit.x)*cos(orbit.y),sin(orbit.y),cos(orbit.x)*cos(orbit.y));
  vec3 right=vec3(cos(orbit.x),0.,-sin(orbit.x)),up=cross(eye,right);
  vec2 uv=(gl_FragCoord.xy-panOffset-size*.5)/min(size.x,size.y);
- vec3 aim=vec3(0.,hook>.5?R*.095:-R*.06,mode>1.5?viewShift:-1.5*split),pane=right*uv.x*zoom+up*uv.y*zoom;
+ vec3 aim=vec3(0.,bailShift.y>R?.4*(bailShift.y-R)-.02*R:-R*.06,mode>1.5?viewShift:-1.5*split),pane=right*uv.x*zoom+up*uv.y*zoom;
  vec3 o=view.x>0.?aim+eye*view.x:aim+eye*view.y+pane;
  vec3 d=view.x>0.?normalize(pane-eye*view.x):-eye;vec2 hit=trace(o,d,view.z);
  if(probe>.5){gl_FragColor=vec4(max(hit.y,0.)/8.,0.,0.,1.);return;}
@@ -126,7 +189,7 @@ void main(){
  if(hit.y>.5){
    vec3 p=o+d*hit.x;vec2 e=vec2(.018,0.);
    vec3 n=normalize(vec3(scene(p+e.xyy).x-scene(p-e.xyy).x,scene(p+e.yxy).x-scene(p-e.yxy).x,scene(p+e.yyx).x-scene(p-e.yyx).x));
-   vec3 ref=reflect(d,n),tint=hit.y<1.5?bodyColor:hit.y<2.5||hit.y>3.5?bandColor:bodyColor;
+   vec3 ref=reflect(d,n),tint=hit.y<1.5?bodyColor:hit.y<2.5||hit.y>3.2?bandColor:bodyColor;
    float a=atan(p.y,p.x),u=fract((a-pi*.5)/(2.*pi)+1.);
    float z=p.z;
    if(mode>1.5){if(split>.01&&abs(p.z)>W*.5+.01&&hit.y<1.5)z-=p.z<0.?-outB.y:p.z<outA.y+trackSize.z?outA.x:outA.z;}
@@ -211,15 +274,15 @@ function studio(canvas){
    const scale=Math.min(fast?.78:Math.min(2,Math.max(1.55,devicePixelRatio)),Math.sqrt((fast?145000:1900000)/(w*h)));
    if(canvas.width!==Math.round(w*scale))canvas.width=Math.round(w*scale);
    if(canvas.height!==Math.round(h*scale))canvas.height=Math.round(h*scale);
-   const bail=suspension(p);gl.uniform2fv(loc('bailPath[0]'),new Float32Array(bail.points.flat()));u('bailRadius',bail.r);u('fast',fast?1:0);
+   const bail=pendant(p);u('bail',bail.u,bail.foot,bail.wire,bail.depth);u('bailMark',bail.mark.depth,bail.mark.length,bail.shoe,bail.pin);u('bailShift',bail.shift,bail.top);u('fast',fast?1:0);
    gl.viewport(0,0,canvas.width,canvas.height);
    u('size',canvas.width,canvas.height);
    u('panOffset',controls.panX*canvas.width/w,-controls.panY*canvas.height/h);const orbit=yaw+(o.spinAngle||0)+(o.explode||frontal?0:(s.turn||0)*deg);u('orbit',orbit,pitch);drawRose(p,s,orbit,pitch,!o.explode);u('geom',p.d,p.t,p.w,g.bandWall);u('trackSize',g.optical,g.halfBand,g.center,g.windowHalf);u('separator',g.separator);u('lip0',(p.w-g.span)*.5);
    const key=ringKey(p),slotAngle=face=>(sunringAngle(p,p.month,face)+collarSlot(p,face))*deg;
    u('keySize',key.width/2,key.deep,key.high);u('slotAt',slotAngle('A'),slotAngle('B'));u('optics',p.ap,p.g,sunlightEngraving(p).flat,(s.hit||0)*deg);
-   const A=sunringWindow(p),B=sunringWindow(p,'B');u('seatDepth',bail.depth);
+   const A=sunringWindow(p),B=sunringWindow(p,'B');
    u('lightRay',s.angle*deg,s.targetZ,s.rg,s.z);u('other',sunringAngle(p,p.month,'A')*deg,sunringAngle(p,p.month,'B')*deg,B.center*deg,B.half*deg);
-   u('shape',['circular','cuadrado','ranura'].indexOf(p.shape));u('hook',['muescas','redondo','oval','triangular'].indexOf(p.hook));u('conic',Number(p.gnomon==='cónico'));
+   u('shape',['circular','cuadrado','ranura'].indexOf(p.shape));u('hook',pendantKinds.indexOf(p.hook));u('conic',Number(p.gnomon==='cónico'));
    u('clearance',g.gap);u('mode',['fijo','movil1','movil2'].indexOf(p.mode));u('valid',Number(s.valid&&o.rays));
    u('baseAngle',A.center*deg);u('sweep',A.half*deg);
    const dual=p.mode==='movil2',out=ringSpread(p),on=o.explode?1:0;

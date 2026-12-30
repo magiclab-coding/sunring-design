@@ -149,10 +149,13 @@ function tooling(p,key,w,h){
  };
  if(!collar){
    for(const z of [0,h]){
-     const sign=z? -1:1,r=g.notch;
-     if(p.hook==='muescas'){
-       holes+=wrap(0,r,c=>`<path transform="translate(${c} ${z}) scale(1 ${sign})" d="M${-r} 0v${.42*r}a${r} ${r} 0 0 0 ${2*r} 0V0Z"/>`);
-     }else if(!inner)holes+=wrap(0,suspension(p).pocket,c=>`<circle cx="${c}" cy="${z+sign*(h-g.span)/4}" r="${suspension(p).pocket}"/>`);
+     const sign=z? -1:1,r=g.notch,bail=pendant(p);
+     // El punto de cuelgue se aparta del origen para quedar en la vertical del centro de gravedad.
+     const lean=Math.acos(bail.shift/radius)*180/Math.PI,at=(inner?boreArc:ringArc)(lean,radius);
+     if(hasNotches(p)){
+       holes+=wrap(at,r,c=>`<path transform="translate(${c} ${z}) scale(1 ${sign})" d="M${-r} 0v${.42*r}a${r} ${r} 0 0 0 ${2*r} 0V0Z"/>`);
+     }else if(!inner&&hasLegs(p))holes+=wrap(at,bail.pocket,c=>`<circle cx="${c}" cy="${z+sign*(h-g.span)/4}" r="${bail.pocket}"/>`);
+     else if(!inner){const {depth:d,length:l}=bail.mark;holes+=wrap(0,d,c=>`<path d="M${c-d} ${z}L${c} ${z+sign*l}L${c+d} ${z}Z"/>`)}
    }
  }
  if(!mobile||collar){

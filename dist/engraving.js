@@ -74,9 +74,13 @@ function ringEngravings(p,calculate,angle){
   const calendarLabels={},marks=[],legends=[],hours=[];
   const coord=(v,pos,neg)=>{const a=Math.round(Math.abs(v)*60);return Math.floor(a/60)+'°'+String(a%60).padStart(2,'0')+'′'+(v<0?neg:pos)};
   const {mouth}=sunlightEngraving(p),{straight}=sunringRows(p),{digit}=readingBand(p);
+  const bail=pendant(p),lean=radius=>Math.acos(bail.shift/radius)*180/Math.PI;
   for(const sheet of [inner,outer])for(const y of [0,w]){
-    if(p.hook==='muescas')sheet.block(0,y,g.notch+.16,1.42*g.notch+.16);
-    else sheet.block(0,y===0?(w-g.span)/4:w-(w-g.span)/4,suspension(p).r+.2,suspension(p).r+.2);
+    const x=sheet===inner?boreArc(lean(g.inner),g.inner):ringArc(lean(g.outer),g.outer),deep=1.42*g.notch+.16;
+    // El asa apoya además bajo la pared, con sus dos puntas.
+    if(hasNotches(p))sheet.block(x,y,g.notch+.16,p.hook==='asa'&&sheet===inner?Math.max(deep,w/2-bail.reach+1.75*bail.u+1.3*bail.wire):deep);
+    else if(sheet===outer&&hasLegs(p))sheet.block(x,y===0?(w-g.span)/4:w-(w-g.span)/4,bail.shoe+.1,bail.shoe+.1);
+    else if(sheet===outer)sheet.block(0,y,bail.mark.depth+.15,bail.mark.length+.15);
   }
   if(fixed){
     const extra=p.shape==='ranura'?.7*p.ap:0;
@@ -228,7 +232,7 @@ function ringEngravings(p,calculate,angle){
   const slots=[];
   // Ciudad y coordenadas por fuera. p.cities: auto, arriba (entre el dibujo y el colgante), abajo o no.
   const inscription=face=>{const site=siteFor(p,face);return {face,side:face==='B'?-1:1,name:(site.place||'').trim().toLocaleUpperCase('es'),where:coord(site.lat,'N','S')+'  '+coord(site.lon,'E',gx('oeste'))}};
-  const hanger=(p.hook==='muescas'?g.notch:suspension(p).r)+.4;
+  const bail=pendant(p),hanger=(hasNotches(p)?g.notch:hasLegs(p)?bail.shoe:bail.mark.length/2)+Math.abs(bail.shift)+.4;
   // Doble: cada ciudad en el aro de su lado, a lo largo, como en una sortija: a lo ancho, un nombre
   // de ocho letras no pasaría de 0,6 mm de alto. Las dos llevan la misma letra y están a la misma altura.
   function citiesOutside(){
