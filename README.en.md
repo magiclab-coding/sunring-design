@@ -1,6 +1,6 @@
 [Español](README.md) · **English**
 
-# SunRing Design · 0.19.0
+# SunRing Design · 0.20.0
 
 Drag to rotate, use Ctrl + wheel (⌘ + wheel on Mac) to zoom, and the middle button or the hand to pan. The wheel alone scrolls the page. On touch screens, swipe vertically to scroll the page, start horizontally or press and hold to rotate, and use two fingers to pan and zoom. A double tap restores the initial view.
 
