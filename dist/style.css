@@ -162,7 +162,8 @@ dialog::backdrop{background:#04090ac9;backdrop-filter:blur(5px)}
 #stage .proof{display:none}
 #stage{scroll-margin-top:70px}
 #stage.flat{background:var(--panel);container-type:inline-size}
-#stage.flat :is(#canvas,.corner,.cornerInfo,.cornerPanel,.toolbar,#rose){display:none}
+#stage.flat :is(#canvas,.corner,.cornerInfo,.cornerPanel,.toolbar>:not(#maximize),#rose){display:none}
+#stage.flat .toolbar{top:8px;right:8px;transform:none}#stage.flat #detail{margin-right:46px}
 #stage.flat .proof{box-sizing:border-box;height:100%;margin:0;padding:8px 8px 8px 62px;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) clamp(150px,24%,230px);gap:10px}
 #stage.flat .sheet{min-width:0;min-height:0}
 #stage.flat #patternview{height:100%;min-height:0}
@@ -174,3 +175,5 @@ dialog::backdrop{background:#04090ac9;backdrop-filter:blur(5px)}
 #stage.flat .proof{padding:4px 4px 4px 54px;grid-template:minmax(0,1fr) minmax(88px,auto)/minmax(0,1fr);gap:8px}
 #stage.flat .sheet{grid-row:2}
 }
+/* Con poca altura la columna de iconos llega abajo: la rosa se aparta. */
+@media(max-height:480px){#stage #rose{left:70px}}

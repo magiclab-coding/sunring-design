@@ -4,7 +4,7 @@
 let laserReady;
 const laserTool=()=>laserReady??=new Promise((ok,no)=>{
  const e=document.createElement('script');
- e.src='laser.js?v=0290';
+ e.src='laser.js?v=0300';
  e.onload=()=>ok(globalThis.sunLaserZip);
  e.onerror=()=>{laserReady=null;no(Error('Archivos para láser no disponibles'))};
  document.head.append(e);
