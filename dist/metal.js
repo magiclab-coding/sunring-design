@@ -50,6 +50,7 @@ float windowCut(vec3 p,float a,float z,float extent){
 float notch(vec3 p,float a,float z,float r){
  vec2 n=vec2(cos(a),sin(a));return max(max(abs(dot(p.xy,vec2(-n.y,n.x)))-.14,r-dot(p.xy,n)),abs(p.z-z)-.24);
 }
+#if PENDANT
 float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
 // Distancia a una curva de Bézier cuadrática en el plano (z,y). Devuelve distancia y parámetro.
 vec2 bez(vec2 pos,vec2 A,vec2 B,vec2 C){
@@ -73,7 +74,7 @@ vec2 pick(vec2 a,float d,float m){return d<a.x?vec2(d,m):a;}
 // Colgante. p va centrado en el punto de cuelgue y rim es la distancia real al eje del anillo. 3 acero, 3.3 dorado.
 vec2 pendant(vec3 p,float rim){
  vec2 res=vec2(1000.,3.);float u=bail.x,foot=bail.y;
- if(hook<1.5){
+ #if PENDANT==1
    float rw=bail.z,z=W*.5-1.42*min(1.45,.09*W)+rw+.12*u,eye=R+6.55*u;
    float d=tube(p,vec2(z-1.7*u,I-rw-bail.w),vec2(z,I-rw-bail.w-.1*u),vec2(z,I+.35*u),rw*.92,rw);
    d=min(d,length(vec3(p.x,p.y-I+1.2*rw+bail.w,abs(p.z)-z+1.75*u))-rw*1.18);
@@ -81,10 +82,10 @@ vec2 pendant(vec3 p,float rim){
    d=min(d,tube(p,vec2(z+.10*u,R+u),vec2(z+.35*u,R+3.1*u),vec2(z-2.4*u,R+3.5*u),rw,rw*.9));
    d=min(d,tube(p,vec2(z-2.4*u,R+3.5*u),vec2(.9*u,R+3.9*u),vec2(.62*u,eye-.97*u),rw*.9,rw*.8));
    return pick(res,smin(d,torusX(p,eye,1.15*u,rw*.8),.35*u),3.3);
- }
+ #else
  float shoe=bailMark.z,arch=(W-2.*lip)*.5;
  float d,legs=max(length(vec2(p.x,abs(p.z)-foot))-bailMark.w,max(R-bail.w+.05-p.y,p.y-R-.35));
- if(hook<2.5){
+ #if PENDANT==2
    // Puente bajo y pomo torneado que gira sobre la vertical.
    vec2 h=bez(vec2(abs(p.z),p.y),vec2(foot+.3*u,R-.1*u),vec2(foot*.62,R+2.1*u),vec2(0.,R+2.05*u));
    vec2 e=vec2(h.x-.42*u,abs(p.x)-mix(shoe-.1*u,1.15*u,smoothstep(0.,1.,h.y)))+.25*u;
@@ -98,7 +99,7 @@ vec2 pendant(vec3 p,float rim){
    k=min(k,cyl(p,y+2.*u,y+2.25*u,.62*u,.1*u));
    k=smin(k,torusX(p,y+3.45*u,1.15*u,.36*u),.25*u);
    res=pick(res,min(k,cyl(p,R+1.05*u,R+1.45*u,.85*u,.1*u)),3.3);
- }else{
+ #else
    // Frontón calado sobre los dos aros de acero, con argolla, como el trono de un astrolabio.
    vec2 q=vec2(abs(p.z),p.y-R);float f=foot+.35*u,H=5.*u,k=clamp(q.y/H,0.,1.);
    float side=k<.42?f*(.5+.5*sqrt(max(0.,1.-pow(k/.42,2.)))):mix(f*.5,.5*u,sin(1.5708*(k-.42)/.58));
@@ -110,9 +111,11 @@ vec2 pendant(vec3 p,float rim){
    d=smin(d,max(length(vec2(p.x,abs(p.z)-foot))-shoe,max(rim-R-.42*u,R-.05-rim)),.6*u);
    d=max(d,min(R+.5*u-rim,arch+.1*u-abs(p.z)));
    res=pick(res,torusZ(p,R+H+1.9*u,1.75*u,.30*u),3.3);
- }
+ #endif
  return pick(res,min(max(d,R-rim-.02),legs),3.);
+ #endif
 }
+#endif
 vec2 scene(vec3 p){
  float body=shell(p,I,R,0.,W*.5),band=1000.,key=1000.;
  float extra=separator>.01?1.:0.;
@@ -159,12 +162,12 @@ vec2 scene(vec3 p){
    else if(hook>3.5){float edge=W*.5-abs(endPoint.z);body=max(body,-max((abs(side)-length(endPoint.xy)+R-bailMark.x*(1.-edge/bailMark.y))*.7,-edge-1.));}
    else body=max(body,-max(length(vec2(side,abs(endPoint.z)-bail.y))-bailMark.w-.035,R-bail.w-endPoint.y));
  }
- if(hook>.5&&hook<3.5){
+ #if PENDANT
    vec3 q=p;q.y-=split;float rim=length(q.xy);q.x-=bailShift.x;
    float away=max(max(I-2.*bail.x-q.y,q.y-bailShift.y),abs(q.x)-3.*bail.x),least=min(body,band);
    if(away<.25){vec2 it=pendant(q,rim);if(it.x<least)return it;}
    else if(away<least)return vec2(away,3.);
- }
+ #endif
  if(key<min(body,band))return vec2(key,4.);
  return band<body?vec2(band,2.):vec2(body,1.);
 }
@@ -249,7 +252,9 @@ function studio(canvas){
    gl.useProgram(program);
    ['innerMap','outerMap','bandA','bandB'].forEach((name,i)=>gl.uniform1i(gl.getUniformLocation(program,name),i));
  }
- use(fragment);
+ // Cada colgante tiene su programa: compilarlos todos juntos retrasaba el arranque un segundo.
+ const ringShader=p=>`#define PENDANT ${[1,2,3].includes(pendantKinds.indexOf(p.hook))?pendantKinds.indexOf(p.hook):0}\n`+fragment;
+ use(ringShader({hook:'muescas'}));
  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
  const loc=name=>gl.getUniformLocation(program,name);
@@ -294,7 +299,7 @@ function studio(canvas){
    const scale=Math.min(fast?.78:Math.min(2,Math.max(1.55,devicePixelRatio)),Math.sqrt((fast?145000:1900000)/(w*h)));
    if(canvas.width!==Math.round(w*scale))canvas.width=Math.round(w*scale);
    if(canvas.height!==Math.round(h*scale))canvas.height=Math.round(h*scale);
-   const stand=onPedestal(p);use(stand?pedestalShader(p):fragment);
+   const stand=onPedestal(p);use(stand?pedestalShader(p):ringShader(p));
    if(stand)pedestalUniforms(gl,loc,u,p,s,o,{yaw,pitch,zoom,w,h});
    else{
    const bail=pendant(p);u('bail',bail.u,bail.foot,bail.wire,bail.depth);u('bailMark',bail.mark.depth,bail.mark.length,bail.shoe,bail.pin);u('bailShift',bail.shift,bail.top);
